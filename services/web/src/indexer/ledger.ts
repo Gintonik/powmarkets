@@ -77,7 +77,7 @@ export function marketResults(
     string,
     { paid: bigint; received: bigint; yesRedeemed: bigint; h: Holding | null }
   >();
-  const entry = (string) => {
+  const entry = (owner: string) => {
     let e = acc.get(owner);
     if (!e) {
       e = { paid: 0n, received: 0n, yesRedeemed: 0n, h: null };

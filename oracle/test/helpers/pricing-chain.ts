@@ -172,7 +172,7 @@ export const yesReport = (value: number, until: bigint): Partial<MarketFields> =
   reportObservedUntil: until,
 });
 
-/** Encodes `f` with the real IDL encoder and puts it at `address` (the program unless given). */
+/** Encodes `f` with the real IDL encoder and puts it at `address` (owner: the program unless given). */
 export async function putMarket(
   chain: FakeChain,
   address: string,

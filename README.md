@@ -123,7 +123,8 @@ public `/api/markets` endpoint.
 
 ## Quickstart
 
-Prerequisites: Rust, the Solana (Agave) CLI, Anchor 1.1.2 (via `avm`) and Node.js 24 (tested with 24.10.0 and its npm 11.6).
+Prerequisites: Rust, the Solana (Agave) CLI, Anchor 1.1.2 (via `avm`) and Node.js 24.23 or newer (older Node 24 releases carry
+time-zone data from before British Columbia's 2026 clock change, and the station tests check it).
 [`scripts/setup-wsl.sh`](scripts/setup-wsl.sh) installs them on Ubuntu or WSL2. No keys and no `.env` are needed
 for anything below, and nothing here touches devnet.
 

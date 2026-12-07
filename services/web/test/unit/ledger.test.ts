@@ -28,7 +28,7 @@ let sigN = 0;
 function flow(owner: string, kind: Flow["kind"], amount: bigint, slot = 100, marketId = 7n): Flow {
   return { signature: `sig${sigN++}`, slot, ixIndex: 0, marketId, owner, kind, amount, ix: "buy" };
 }
-const H = (string, yes = 0n, no = 0n, lp = 0n) => ({ owner, yes, no, lp });
+const H = (owner: string, yes = 0n, no = 0n, lp = 0n) => ({ owner, yes, no, lp });
 
 function market(
   outcome: "Yes" | "No" | "Void",

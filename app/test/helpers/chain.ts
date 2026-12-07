@@ -64,7 +64,7 @@ export function expMarketPdas(market: PublicKey) {
     bondEscrow: s("bond"),
   };
 }
-export const expAta = (PublicKey, mint: PublicKey): PublicKey =>
+export const expAta = (owner: PublicKey, mint: PublicKey): PublicKey =>
   pda([owner.toBuffer(), TOKEN_PROGRAM.toBuffer(), mint.toBuffer()], ATA_PROGRAM);
 
 /** PowCoder (services/common/src/idl.ts interface) for the tests. */
