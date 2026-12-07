@@ -1,0 +1,41 @@
+# Source 410 with allowed_hosts lacking the station host wcc.sc.egov.usda.gov (docs/pricing.md
+# §11.10 test 13). The sources loader pins nrcs-snotel to that host, so it refuses this file itself.
+version: 1
+sources:
+  - id: 410
+    key: snotel-alyeska-depth
+    status: enabled
+    settlement: manual
+    kind: station
+    resort: "Alyeska"
+    region: "Alaska"
+    name: "NRCS SNOTEL Mt. Alyeska (1103:AK:SNTL), hourly snow depth"
+    publisher: "USDA Natural Resources Conservation Service (NRCS) SNOTEL"
+    url: "https://wcc.sc.egov.usda.gov/nwcc/site?sitenum=1103"
+    named_by_resort: false
+    resort_lat: 60.9705
+    resort_lon: -149.098
+    resort_base_m: 76
+    resort_top_m: 838
+    station:
+      name: "Mt. Alyeska SNOTEL 1103"
+      network: nrcs-snotel
+      station_id: "1103:AK:SNTL"
+      data_tz: "Etc/GMT+9"
+      lat: 60.95842
+      lon: -149.08858
+      elevation_m: 457
+      distance_km: 1.44
+    history: true
+    metric: DEPTH_GAIN
+    tz: "America/Anchorage"
+    day: { tz: "America/Anchorage", ends_at: "08:00", label: end }
+    units: in
+    decimal_comma: false
+    encoding: utf8
+    markers: { zero: [], trace: [], missing: [""], not_final: [] }
+    max_daily_mm: 1000
+    max_hs_mm: 6000
+    allowed_hosts: ["www.nrcs.usda.gov"]
+    endpoint: "https://www.nrcs.usda.gov/x"
+    notes: "NRCS Report Generator hourly CSV, element SNWD (snow depth, whole inches), rows 'YYYY-MM-DD HH:MM,<value>' in Alaska standard time, fixed UTC-9 with no DST (NRCS metadata dataTimeZone -9.0); an empty value is missing. Provisional data, may be revised; the first readings we saved count. Depth-gain market (rules v4): 08:00 AKST anchors, lower median of readings 06:00-10:00. Station 1500 ft = 457 m, mid-mountain, about 1.4 km from the base (resort point approximate). Honest UA; robots.txt is 404."

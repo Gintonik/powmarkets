@@ -1,0 +1,21 @@
+{
+  "name": "Crystal Mountain YES · 24.1cm",
+  "symbol": "POW-YES",
+  "description": "YES share in pow.markets market #4: Will Crystal Mountain get at least 24.1 cm of new snow between 2026-12-08 08:00 and 2026-12-10 08:00 (America/Los_Angeles)? Pays 1 powUSD if YES. Devnet test token, no real value.",
+  "image": "https://pow.markets/brand/tokens/yes.png",
+  "external_url": "https://pow.markets/m/?id=4",
+  "attributes": [
+    {
+      "trait_type": "Market id",
+      "value": "4"
+    },
+    {
+      "trait_type": "Resort",
+      "value": "Crystal Mountain"
+    },
+    {
+      "trait_type": "Side",
+      "value": "YES"
+    }
+  ]
+}

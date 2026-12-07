@@ -1,0 +1,56 @@
+[
+  {
+    "body": "body-8989044-20261204T114419Z.csv",
+    "content_type": "text/csv; charset=utf-8",
+    "fetched_at": "2026-12-04T11:44:19Z",
+    "label": "real response of the 2026-12-04 research run (2026-12-02T07:00..2026-12-04T11:00Z)",
+    "result": {
+      "ok": true,
+      "days": [
+        {
+          "day": "2026-12-04",
+          "mm": 200,
+          "final": true,
+          "stamp": "2026-12-04T11:00:00Z"
+        }
+      ],
+      "stamp": "2026-12-04T11:00:00Z"
+    }
+  },
+  {
+    "body": "body-8989044-window-20261204T0900Z.csv",
+    "content_type": "text/csv; charset=utf-8",
+    "fetched_at": "2026-12-04T09:07:00Z",
+    "label": "32 h window ending 2026-12-04T09:00Z cut from the real response",
+    "result": {
+      "ok": true,
+      "days": [
+        {
+          "day": "2026-12-04",
+          "mm": 200,
+          "final": true,
+          "stamp": "2026-12-04T09:00:00Z"
+        }
+      ],
+      "stamp": "2026-12-04T09:00:00Z"
+    }
+  },
+  {
+    "body": "body-8989044-window-20261203T0900Z.csv",
+    "content_type": "text/csv; charset=utf-8",
+    "fetched_at": "2026-12-03T09:07:00Z",
+    "label": "window ending 2026-12-03T09:00Z cut from the real response (the real rows start 2026-12-02T07:00, after FROM 01:00)",
+    "result": {
+      "ok": true,
+      "days": [
+        {
+          "day": "2026-12-03",
+          "mm": 210,
+          "final": true,
+          "stamp": "2026-12-03T09:00:00Z"
+        }
+      ],
+      "stamp": "2026-12-03T09:00:00Z"
+    }
+  }
+]

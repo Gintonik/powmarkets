@@ -1,0 +1,59 @@
+[
+  {
+    "body": "body-2-20261202T1007Z.json",
+    "url": "https://api-la-dok.bayern.de/public/weatherWeb/2",
+    "content_type": "application/json",
+    "fetched_at": "2026-12-02T10:07:00Z",
+    "result": {
+      "ok": true,
+      "days": [
+        {
+          "day": "2026-12-02",
+          "mm": 422,
+          "final": true,
+          "stamp": "2026-12-02T09:50:00Z"
+        }
+      ],
+      "stamp": "2026-12-02T09:50:00Z"
+    },
+    "label": "round at 2026-12-02 10:07Z cut from the real rows (rows published by then: up to 09:50Z)"
+  },
+  {
+    "body": "body-2-20261203T1007Z.json",
+    "url": "https://api-la-dok.bayern.de/public/weatherWeb/2",
+    "content_type": "application/json",
+    "fetched_at": "2026-12-03T10:07:00Z",
+    "result": {
+      "ok": true,
+      "days": [
+        {
+          "day": "2026-12-03",
+          "mm": 413,
+          "final": true,
+          "stamp": "2026-12-03T09:50:00Z"
+        }
+      ],
+      "stamp": "2026-12-03T09:50:00Z"
+    },
+    "label": "round at 2026-12-03 10:07Z cut from the real rows (rows published by then: up to 09:50Z)"
+  },
+  {
+    "body": "body-2-20261204T192914Z.json",
+    "url": "https://api-la-dok.bayern.de/public/weatherWeb/2",
+    "content_type": "application/json",
+    "fetched_at": "2026-12-04T19:29:14Z",
+    "result": {
+      "ok": true,
+      "days": [
+        {
+          "day": "2026-12-04",
+          "mm": 412,
+          "final": true,
+          "stamp": "2026-12-04T19:10:00Z"
+        }
+      ],
+      "stamp": "2026-12-04T19:10:00Z"
+    },
+    "label": "the real response saved 2026-12-04 (fetched 19:29:14Z, newest row 20:10 CET)"
+  }
+]

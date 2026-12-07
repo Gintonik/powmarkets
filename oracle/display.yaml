@@ -1,0 +1,1156 @@
+# pow.markets display data (docs/oracle.md section 13.3, D34). Display only: never read by signers, never part of rules
+# text, pins or reports. One entry per source_id in sources.yaml. For D21 stations lat, lon and elevation_m are the
+# station's. For own resort reports they are the resort point named in place; elevation_m is a DEM value at that
+# point (USGS 3DEP, NRCan CDEM or GSI DEM), not the measuring spot.
+version: 1
+sources:
+  100:
+    name: "Alta Ski Area weather page"
+    url: "https://www.alta.com/weather"
+    field_label: "New snow (daily snowfall history)"
+    place: "Alta, Utah"
+    region: "Rockies"
+    lat: 40.5882
+    lon: -111.6384
+    elevation_m: 2604
+    units_hint: us
+  101:
+    name: "Snowbird mountain report"
+    url: "https://www.snowbird.com/the-mountain/mountain-report/current-conditions-weather/"
+    field_label: "24 Hour Total"
+    place: "Snowbird, Utah"
+    region: "Rockies"
+    lat: 40.5808
+    lon: -111.6573
+    elevation_m: 2463
+    units_hint: us
+  102:
+    name: "NOAA COOP Silver Lake Brighton (427846)"
+    url: "https://data.rcc-acis.org/StnData?sid=427846&elems=snow&sdate=2026-11-01&edate=2026-11-30&output=json"
+    field_label: "Snowfall (ACIS element snow)"
+    place: "Brighton, Utah"
+    region: "Rockies"
+    lat: 40.6012
+    lon: -111.58393
+    elevation_m: 2664
+    units_hint: us
+  103:
+    name: "Park City Mountain snow report"
+    url: "https://www.parkcitymountain.com/the-mountain/mountain-conditions/weather-report.aspx"
+    field_label: "24 Hour Snowfall"
+    place: "Park City, Utah"
+    region: "Rockies"
+    lat: 40.6541
+    lon: -111.5624
+    elevation_m: 2565
+    units_hint: us
+  104:
+    name: "Snowbasin mountain report"
+    url: "https://www.snowbasin.com/the-mountain/mountain-report/"
+    field_label: "24 hours"
+    place: "Snowbasin, Utah"
+    region: "Rockies"
+    lat: 41.2004
+    lon: -111.8653
+    elevation_m: 2402
+    units_hint: us
+  105:
+    name: "Vail Mountain snow report"
+    url: "https://www.vail.com/the-mountain/mountain-conditions/snow-and-weather-report.aspx"
+    field_label: "24 Hour Snowfall"
+    place: "Vail, Colorado"
+    region: "Rockies"
+    lat: 39.6391
+    lon: -106.3767
+    elevation_m: 2522
+    units_hint: us
+  106:
+    name: "Beaver Creek snow report"
+    url: "https://www.beavercreek.com/the-mountain/mountain-conditions/snow-and-weather-report.aspx"
+    field_label: "24 Hour Snowfall"
+    place: "Beaver Creek, Colorado"
+    region: "Rockies"
+    lat: 39.5947
+    lon: -106.5254
+    elevation_m: 2601
+    units_hint: us
+  107:
+    name: "Breckenridge snow report"
+    url: "https://www.breckenridge.com/the-mountain/mountain-conditions/snow-and-weather-report.aspx"
+    field_label: "24 Hour Snowfall"
+    place: "Breckenridge, Colorado"
+    region: "Rockies"
+    lat: 39.4829
+    lon: -106.0465
+    elevation_m: 2915
+    units_hint: us
+  108:
+    name: "Keystone snow report"
+    url: "https://www.keystoneresort.com/the-mountain/mountain-conditions/snow-and-weather-report.aspx"
+    field_label: "24 Hour Snowfall"
+    place: "Keystone, Colorado"
+    region: "Rockies"
+    lat: 39.6046
+    lon: -105.9538
+    elevation_m: 2830
+    units_hint: us
+  110:
+    name: "Copper Mountain snow report"
+    url: "https://www.coppercolorado.com/the-mountain/conditions-weather/snow-report/"
+    field_label: "24 Hour Total"
+    place: "Copper Mountain, Colorado"
+    region: "Rockies"
+    lat: 39.4994
+    lon: -106.1563
+    elevation_m: 2975
+    units_hint: us
+  111:
+    name: "Crested Butte snow report"
+    url: "https://www.skicb.com/the-mountain/mountain-conditions/weather-report.aspx"
+    field_label: "24 Hour Snowfall"
+    place: "Crested Butte, Colorado"
+    region: "Rockies"
+    lat: 38.897
+    lon: -106.9447
+    elevation_m: 3143
+    units_hint: us
+  112:
+    name: "Wolf Creek snow report"
+    url: "https://wolfcreekski.com/wcs-snow-report/"
+    field_label: "Snowfall in the last 24 hours"
+    place: "Wolf Creek, Colorado"
+    region: "Rockies"
+    lat: 37.4647
+    lon: -106.7865
+    elevation_m: 3235
+    units_hint: us
+  113:
+    name: "Jackson Hole mountain report"
+    url: "https://www.jacksonhole.com/mountain-report"
+    field_label: "Past 24 Hours (Tram Summit)"
+    place: "Teton Village, Wyoming"
+    region: "Rockies"
+    lat: 43.588
+    lon: -110.828
+    elevation_m: 1930
+    units_hint: us
+  114:
+    name: "Sun Valley snow report"
+    url: "https://www.sunvalley.com/"
+    field_label: "24 hours (Bald Mountain)"
+    place: "Sun Valley, Idaho"
+    region: "Rockies"
+    lat: 43.6962
+    lon: -114.3531
+    elevation_m: 1812
+    units_hint: us
+  115:
+    name: "Stevens Pass snow report"
+    url: "https://www.stevenspass.com/the-mountain/mountain-conditions/weather-report.aspx"
+    field_label: "24 Hour Snowfall"
+    place: "Stevens Pass, Washington"
+    region: "Pacific NW"
+    lat: 47.7456
+    lon: -121.0892
+    elevation_m: 1240
+    units_hint: us
+  116:
+    name: "NOAA COOP Alyeska (500243)"
+    url: "https://data.rcc-acis.org/StnData?sid=500243&elems=snow&sdate=2026-11-01&edate=2026-11-30&output=json"
+    field_label: "Snowfall (ACIS element snow)"
+    place: "Girdwood, Alaska"
+    region: "Alaska"
+    lat: 60.9583
+    lon: -149.11079
+    elevation_m: 83
+    units_hint: us
+  117:
+    name: "Whistler Blackcomb snow report"
+    url: "https://www.whistlerblackcomb.com/the-mountain/mountain-conditions/snow-and-weather-report.aspx"
+    field_label: "24 Hour Snowfall"
+    place: "Whistler, British Columbia"
+    region: "Pacific NW"
+    lat: 50.1147
+    lon: -122.956
+    elevation_m: 677
+    units_hint: us
+  120:
+    name: "Lake Louise snow conditions"
+    url: "https://www.skilouise.com/snow-conditions/"
+    field_label: "Last 24 Hours (Upper Mountain Snowfall)"
+    place: "Lake Louise, Alberta"
+    region: "Rockies"
+    lat: 51.4423
+    lon: -116.1619
+    elevation_m: 1654
+    units_hint: metric
+  121:
+    name: "Mt. Bachelor snow report"
+    url: "https://www.mtbachelor.com/the-mountain/mountain-report/"
+    field_label: "24 Hour Total"
+    place: "Mt. Bachelor, Oregon"
+    region: "Pacific NW"
+    lat: 43.9794
+    lon: -121.6885
+    elevation_m: 2764
+    units_hint: us
+  200:
+    name: "MeteoSwiss Zermatt (ZER)"
+    url: "https://data.geo.admin.ch/ch.meteoschweiz.ogd-nime/zer/ogd-nime_zer_d_recent.csv"
+    field_label: "Fresh snow, daily (hns000d0)"
+    place: "Zermatt, Valais"
+    region: "Alps"
+    lat: 46.029272
+    lon: 7.752433
+    elevation_m: 1638
+    units_hint: metric
+  201:
+    name: "MeteoSwiss Pontresina (PON)"
+    url: "https://data.geo.admin.ch/ch.meteoschweiz.ogd-nime/pon/ogd-nime_pon_d_recent.csv"
+    field_label: "Fresh snow, daily (hns000d0)"
+    place: "Pontresina (St. Moritz), Graubuenden"
+    region: "Alps"
+    lat: 46.509394
+    lon: 9.887825
+    elevation_m: 1787
+    units_hint: metric
+  202:
+    name: "MeteoSwiss Davos (DAV)"
+    url: "https://data.geo.admin.ch/ch.meteoschweiz.ogd-nime/dav/ogd-nime_dav_d_recent.csv"
+    field_label: "Fresh snow, daily (hns000d0)"
+    place: "Davos, Graubuenden"
+    region: "Alps"
+    lat: 46.812969
+    lon: 9.843558
+    elevation_m: 1594
+    units_hint: metric
+  203:
+    name: "MeteoSwiss Flims (FLI)"
+    url: "https://data.geo.admin.ch/ch.meteoschweiz.ogd-nime/fli/ogd-nime_fli_d_recent.csv"
+    field_label: "Fresh snow, daily (hns000d0)"
+    place: "Flims (Laax), Graubuenden"
+    region: "Alps"
+    lat: 46.833558
+    lon: 9.283106
+    elevation_m: 1056
+    units_hint: metric
+  204:
+    name: "MeteoSwiss Grindelwald (GWA)"
+    url: "https://data.geo.admin.ch/ch.meteoschweiz.ogd-nime/gwa/ogd-nime_gwa_d_recent.csv"
+    field_label: "Fresh snow, daily (hns000d0)"
+    place: "Grindelwald, Bern"
+    region: "Alps"
+    lat: 46.619056
+    lon: 8.0067
+    elevation_m: 1107
+    units_hint: metric
+  205:
+    name: "MeteoSwiss Engelberg (ENG)"
+    url: "https://data.geo.admin.ch/ch.meteoschweiz.ogd-nime/eng/ogd-nime_eng_d_recent.csv"
+    field_label: "Fresh snow, daily (hns000d0)"
+    place: "Engelberg, Obwalden"
+    region: "Alps"
+    lat: 46.821639
+    lon: 8.410514
+    elevation_m: 1036
+    units_hint: metric
+  206:
+    name: "MeteoSwiss Andermatt (ANT)"
+    url: "https://data.geo.admin.ch/ch.meteoschweiz.ogd-nime/ant/ogd-nime_ant_d_recent.csv"
+    field_label: "Fresh snow, daily (hns000d0)"
+    place: "Andermatt, Uri"
+    region: "Alps"
+    lat: 46.630914
+    lon: 8.580553
+    elevation_m: 1435
+    units_hint: metric
+  207:
+    name: "MeteoSwiss Montana (MVE)"
+    url: "https://data.geo.admin.ch/ch.meteoschweiz.ogd-nime/mve/ogd-nime_mve_d_recent.csv"
+    field_label: "Fresh snow, daily (hns000d0)"
+    place: "Montana (Crans-Montana), Valais"
+    region: "Alps"
+    lat: 46.298806
+    lon: 7.460814
+    elevation_m: 1423
+    units_hint: metric
+  208:
+    name: "GeoSphere Obergurgl (66)"
+    url: "https://dataset.api.hub.geosphere.at/v1/station/historical/klima-v2-1d?parameters=shneu_manu,shneu_manu_flag&station_ids=66&start=2026-11-01&end=2026-11-30&output_format=csv"
+    field_label: "New snow, manual daily (shneu_manu)"
+    place: "Obergurgl, Tirol"
+    region: "Alps"
+    lat: 46.86694
+    lon: 11.02444
+    elevation_m: 1941
+    units_hint: metric
+  209:
+    name: "GeoSphere Mayrhofen (15001)"
+    url: "https://dataset.api.hub.geosphere.at/v1/station/historical/klima-v2-1d?parameters=shneu_manu,shneu_manu_flag&station_ids=15001&start=2026-11-01&end=2026-11-30&output_format=csv"
+    field_label: "New snow, manual daily (shneu_manu)"
+    place: "Mayrhofen, Tirol"
+    region: "Alps"
+    lat: 47.159443
+    lon: 11.850555
+    elevation_m: 643
+    units_hint: metric
+  210:
+    name: "GeoSphere Zell am See (113)"
+    url: "https://dataset.api.hub.geosphere.at/v1/station/historical/klima-v2-1d?parameters=shneu_manu,shneu_manu_flag&station_ids=113&start=2026-11-01&end=2026-11-30&output_format=csv"
+    field_label: "New snow, manual daily (shneu_manu)"
+    place: "Zell am See, Salzburg"
+    region: "Alps"
+    lat: 47.29
+    lon: 12.78639
+    elevation_m: 754
+    units_hint: metric
+  211:
+    name: "Meteo-France Chamonix-Obs (74056400)"
+    url: "https://meteofrance.s3.sbg.io.cloud.ovh.net/data/synchro_ftp/BASE/QUOT/Q_74_latest-2025-2026_autres-parametres.csv.gz"
+    field_label: "Fresh snow height (HNEIGEF)"
+    place: "Chamonix, Haute-Savoie"
+    region: "Alps"
+    lat: 45.923333
+    lon: 6.867333
+    elevation_m: 1043
+    units_hint: metric
+  212:
+    name: "Meteo-France Val d'Isere Joseray (73304404)"
+    url: "https://meteofrance.s3.sbg.io.cloud.ovh.net/data/synchro_ftp/BASE/QUOT/Q_73_latest-2025-2026_autres-parametres.csv.gz"
+    field_label: "Fresh snow height (HNEIGEF)"
+    place: "Val d'Isere, Savoie"
+    region: "Alps"
+    lat: 45.445
+    lon: 6.978167
+    elevation_m: 1854
+    units_hint: metric
+  213:
+    name: "Meteo-France Tignes (73296400)"
+    url: "https://meteofrance.s3.sbg.io.cloud.ovh.net/data/synchro_ftp/BASE/QUOT/Q_73_latest-2025-2026_autres-parametres.csv.gz"
+    field_label: "Fresh snow height (HNEIGEF)"
+    place: "Tignes, Savoie"
+    region: "Alps"
+    lat: 45.468333
+    lon: 6.908333
+    elevation_m: 2080
+    units_hint: metric
+  300:
+    name: "Niseko Grand Hirafu snow report"
+    url: "https://www.grand-hirafu.jp/snow/"
+    field_label: "24時間降雪"
+    place: "Niseko, Hokkaido"
+    region: "Japan"
+    lat: 42.862
+    lon: 140.6984
+    elevation_m: 316
+    units_hint: metric
+  302:
+    name: "Hoshino Resorts Tomamu snow conditions"
+    url: "https://www.snowtomamu.jp/winter/ski/ski-slope/condition/"
+    field_label: "24時間降雪"
+    place: "Tomamu, Hokkaido"
+    region: "Japan"
+    lat: 43.0658
+    lon: 142.6326
+    elevation_m: 586
+    units_hint: metric
+  303:
+    name: "Sapporo Teine snow information"
+    url: "https://sapporo-teine.com/snow/"
+    field_label: "24時間降雪量"
+    place: "Sapporo, Hokkaido"
+    region: "Japan"
+    lat: 43.0867
+    lon: 141.2042
+    elevation_m: 340
+    units_hint: metric
+  304:
+    name: "JMA Nozawa Onsen (48031)"
+    url: "https://www.data.jma.go.jp/stats/etrn/view/daily_a1.php?prec_no=48&block_no=0393&year=2026&month=11&day=&view="
+    field_label: "降雪の深さの合計"
+    place: "Nozawa Onsen, Nagano"
+    region: "Japan"
+    lat: 36.911667
+    lon: 138.441667
+    elevation_m: 576
+    units_hint: metric
+  305:
+    name: "JMA Yuzawa (54841)"
+    url: "https://www.data.jma.go.jp/stats/etrn/view/daily_a1.php?prec_no=54&block_no=0544&year=2026&month=11&day=&view="
+    field_label: "降雪の深さの合計"
+    place: "Yuzawa, Niigata"
+    region: "Japan"
+    lat: 36.941667
+    lon: 138.81
+    elevation_m: 340
+    units_hint: metric
+  410:
+    name: "NRCS SNOTEL Mt. Alyeska (1103)"
+    url: "https://wcc.sc.egov.usda.gov/nwcc/site?sitenum=1103"
+    field_label: "Snow depth (daily rise at 08:00)"
+    place: "Mt. Alyeska, Alaska"
+    region: "Alaska"
+    lat: 60.95842
+    lon: -149.08858
+    elevation_m: 457
+    units_hint: us
+    station_note: "Measured at the Mt. Alyeska SNOTEL station (457 m), mid-mountain. Daily readings at 08:00 local."
+  411:
+    name: "JMA AMeDAS Sounkyo (12471)"
+    url: "https://www.jma.go.jp/bosai/amedas/#amdno=12471"
+    field_label: "積雪の深さ (snow depth, daily rise at 08:00)"
+    place: "Sounkyo, Hokkaido"
+    region: "Japan"
+    lat: 43.7533
+    lon: 142.93
+    elevation_m: 540
+    units_hint: metric
+    station_note: "Measured at the official weather station in Sounkyo, Kurodake's base village (540 m). Daily readings at 08:00 local."
+  412:
+    name: "NWAC Mt. Baker - Heather Meadows"
+    url: "https://nwac.us/weather/stations/mt-baker-ski-area"
+    field_label: "Snow depth (daily rise at 08:00)"
+    place: "Mt. Baker Ski Area, Washington"
+    region: "Pacific NW"
+    lat: 48.86302
+    lon: -121.67785
+    elevation_m: 1283
+    units_hint: us
+    station_note: "NWAC Heather Meadows station (1283 m), inside the ski area near the base. Daily readings at 08:00 local. Data: Northwest Avalanche Center (nwac.us)."
+  413:
+    name: "NWAC Crystal - Green Valley"
+    url: "https://nwac.us/weather/stations/crystal-mt-green-valley"
+    field_label: "Snow depth (daily rise at 08:00)"
+    place: "Crystal Mountain, Washington"
+    region: "Pacific NW"
+    lat: 46.93943
+    lon: -121.49433
+    elevation_m: 1899
+    units_hint: us
+    station_note: "NWAC Green Valley station (1899 m), inside the ski area near the top. Daily readings at 08:00 local. Data: Northwest Avalanche Center (nwac.us)."
+  414:
+    name: "NWAC Stevens Pass - Grace Lakes"
+    url: "https://nwac.us/weather/stations/grace-lakes"
+    field_label: "Snow depth (daily rise at 08:00)"
+    place: "Stevens Pass, Washington"
+    region: "Pacific NW"
+    lat: 47.74085
+    lon: -121.11708
+    elevation_m: 1460
+    units_hint: us
+    station_note: "NWAC Grace Lakes station (1460 m), inside the ski area, mid-mountain. Daily readings at 08:00 local. Data: Northwest Avalanche Center (nwac.us)."
+  415:
+    name: "NRCS SNOTEL Schweitzer Basin (738)"
+    url: "https://wcc.sc.egov.usda.gov/nwcc/site?sitenum=738"
+    field_label: "Snow depth (daily rise at 08:00)"
+    place: "Schweitzer, Idaho"
+    region: "Rockies"
+    lat: 48.37428
+    lon: -116.63917
+    elevation_m: 1856
+    units_hint: us
+    station_note: "Measured at the Schweitzer Basin SNOTEL station (1856 m), upper mountain. Daily readings at 08:00 local."
+  416:
+    name: "NRCS SNOTEL Mt. Alyeska (1103)"
+    url: "https://wcc.sc.egov.usda.gov/nwcc/site?sitenum=1103"
+    field_label: "Snow depth (daily rise at 08:00)"
+    place: "Mt. Alyeska, Alaska"
+    region: "Alaska"
+    lat: 60.95842
+    lon: -149.08858
+    elevation_m: 457
+    units_hint: us
+    station_note: "Measured at the Mt. Alyeska SNOTEL station (457 m), mid-mountain. Daily readings at 08:00 local."
+  417:
+    name: "JMA AMeDAS Sounkyo (12471)"
+    url: "https://www.jma.go.jp/bosai/amedas/#amdno=12471"
+    field_label: "積雪の深さ (snow depth, daily rise at 08:00)"
+    place: "Sounkyo, Hokkaido"
+    region: "Japan"
+    lat: 43.7533
+    lon: 142.93
+    elevation_m: 540
+    units_hint: metric
+    station_note: "Measured at the official weather station in Sounkyo, Kurodake's base village (540 m). Daily readings at 08:00 local."
+  418:
+    name: "SLF IMIS Triftchumme (ZER2)"
+    url: "https://www.slf.ch/en/avalanche-bulletin-and-snow-situation/measured-values/"
+    field_label: "Snow depth (daily rise at 08:00)"
+    place: "Zermatt, Valais"
+    region: "Alps"
+    lat: 46.04218
+    lon: 7.72741
+    elevation_m: 2752
+    units_hint: metric
+    station_note: "SLF IMIS station ZER2 (2752 m), upper mountain. Daily readings at 08:00 local. Data: WSL Institute for Snow and Avalanche Research SLF (slf.ch)."
+  419:
+    name: "SLF IMIS Lac des Vaux (ATT2)"
+    url: "https://www.slf.ch/en/avalanche-bulletin-and-snow-situation/measured-values/"
+    field_label: "Snow depth (daily rise at 08:00)"
+    place: "Verbier, Valais"
+    region: "Alps"
+    lat: 46.10529
+    lon: 7.26992
+    elevation_m: 2550
+    units_hint: metric
+    station_note: "SLF IMIS station ATT2 (2550 m), upper mountain. Daily readings at 08:00 local. Data: WSL Institute for Snow and Avalanche Research SLF (slf.ch)."
+  420:
+    name: "SLF IMIS Weissfluhjoch (WFJ2)"
+    url: "https://www.slf.ch/en/avalanche-bulletin-and-snow-situation/measured-values/"
+    field_label: "Snow depth (daily rise at 08:00)"
+    place: "Davos Parsenn, Graubünden"
+    region: "Alps"
+    lat: 46.82964
+    lon: 9.80929
+    elevation_m: 2536
+    units_hint: metric
+    station_note: "SLF IMIS station WFJ2 (2536 m), upper mountain. Daily readings at 08:00 local. Data: WSL Institute for Snow and Avalanche Research SLF (slf.ch)."
+  421:
+    name: "SLF IMIS Hanengretji (DAV3)"
+    url: "https://www.slf.ch/en/avalanche-bulletin-and-snow-situation/measured-values/"
+    field_label: "Snow depth (daily rise at 08:00)"
+    place: "Davos Jakobshorn, Graubünden"
+    region: "Alps"
+    lat: 46.78883
+    lon: 9.77399
+    elevation_m: 2455
+    units_hint: metric
+    station_note: "SLF IMIS station DAV3 (2455 m), upper mountain. Daily readings at 08:00 local. Data: WSL Institute for Snow and Avalanche Research SLF (slf.ch)."
+  422:
+    name: "SLF IMIS Tscheppa (LAG2)"
+    url: "https://www.slf.ch/en/avalanche-bulletin-and-snow-situation/measured-values/"
+    field_label: "Snow depth (daily rise at 08:00)"
+    place: "St. Moritz, Graubünden"
+    region: "Alps"
+    lat: 46.45136
+    lon: 9.74458
+    elevation_m: 2730
+    units_hint: metric
+    station_note: "SLF IMIS Tscheppa station (2730 m), upper mountain. Daily readings at 08:00 local. Data: WSL Institute for Snow and Avalanche Research SLF (slf.ch)."
+  423:
+    name: "SLF IMIS Titlisboden (TIT2)"
+    url: "https://www.slf.ch/en/avalanche-bulletin-and-snow-situation/measured-values/"
+    field_label: "Snow depth (daily rise at 08:00)"
+    place: "Engelberg, Obwalden"
+    region: "Alps"
+    lat: 46.78601
+    lon: 8.40948
+    elevation_m: 2149
+    units_hint: metric
+    station_note: "SLF IMIS station TIT2 (2149 m), upper mountain. Daily readings at 08:00 local. Data: WSL Institute for Snow and Avalanche Research SLF (slf.ch)."
+  424:
+    name: "SLF IMIS Ravaischer Salaas (SMN2)"
+    url: "https://www.slf.ch/en/avalanche-bulletin-and-snow-situation/measured-values/"
+    field_label: "Snow depth (daily rise at 08:00)"
+    place: "Samnaun, Graubünden (Silvretta Arena Ischgl)"
+    region: "Alps"
+    lat: 46.95638
+    lon: 10.33834
+    elevation_m: 2512
+    units_hint: metric
+    station_note: "SLF IMIS station SMN2 (2512 m), upper mountain. Daily readings at 08:00 local. Data: WSL Institute for Snow and Avalanche Research SLF (slf.ch)."
+  425:
+    name: "SLF IMIS Motta Bianca (BER2)"
+    url: "https://www.slf.ch/en/avalanche-bulletin-and-snow-situation/measured-values/"
+    field_label: "Snow depth (daily rise at 08:00)"
+    place: "Bernina, Graubünden (for Livigno)"
+    region: "Alps"
+    lat: 46.42057
+    lon: 10.0292
+    elevation_m: 2447
+    units_hint: metric
+    station_note: "SLF IMIS station BER2 (2447 m), upper mountain. Daily readings at 08:00 local. Data: WSL Institute for Snow and Avalanche Research SLF (slf.ch)."
+  426:
+    name: "SLF IMIS Bärgtälli (MLB2)"
+    url: "https://www.slf.ch/en/avalanche-bulletin-and-snow-situation/measured-values/"
+    field_label: "Snow depth (daily rise at 08:00)"
+    place: "Malbun, Liechtenstein"
+    region: "Alps"
+    lat: 47.08847
+    lon: 9.61177
+    elevation_m: 1974
+    units_hint: metric
+    station_note: "SLF IMIS Bärgtälli station (1974 m), upper mountain. Daily readings at 08:00 local. Data: WSL Institute for Snow and Avalanche Research SLF (slf.ch)."
+  427:
+    name: "Südtirol Meteo Piz La Ila (61690SF)"
+    url: "https://meteo.provincia.bz.it/"
+    field_label: "Snow depth (daily rise at 08:00)"
+    place: "Alta Badia, South Tyrol"
+    region: "Alps"
+    lat: 46.565
+    lon: 11.9036
+    elevation_m: 2050
+    units_hint: metric
+    station_note: "Südtirol Meteo station Piz La Ila (2050 m). Daily readings at 08:00 local. Data: Provincia autonoma di Bolzano (CC0)."
+  428:
+    name: "Südtirol Meteo Seiser Alm Zallinger (74200MS)"
+    url: "https://meteo.provincia.bz.it/"
+    field_label: "Snow depth (daily rise at 08:00)"
+    place: "Seiser Alm, South Tyrol (for Val Gardena)"
+    region: "Alps"
+    lat: 46.5119
+    lon: 11.6888
+    elevation_m: 2055
+    units_hint: metric
+    station_note: "Südtirol Meteo station Seiser Alm Zallinger (2055 m). Daily readings at 08:00 local. Data: Provincia autonoma di Bolzano (CC0)."
+  429:
+    name: "Südtirol Meteo Kreuzkofeljoch (62270SF)"
+    url: "https://meteo.provincia.bz.it/"
+    field_label: "Snow depth (daily rise at 08:00)"
+    place: "Kreuzkofeljoch, South Tyrol (for Kronplatz)"
+    region: "Alps"
+    lat: 46.6377
+    lon: 11.8122
+    elevation_m: 2297
+    units_hint: metric
+    station_note: "Südtirol Meteo station Kreuzkofeljoch (2297 m). Daily readings at 08:00 local. Data: Provincia autonoma di Bolzano (CC0)."
+  430:
+    name: "NRCS SNOTEL Powder Mountain (1300)"
+    url: "https://wcc.sc.egov.usda.gov/nwcc/site?sitenum=1300"
+    field_label: "Snow depth (daily rise at 08:00)"
+    place: "Powder Mountain, Utah"
+    region: "Rockies"
+    lat: 41.37428
+    lon: -111.76673
+    elevation_m: 2588
+    units_hint: us
+    station_note: "Measured at the Powder Mountain SNOTEL station (2588 m), at the resort, upper mountain. Daily readings at 08:00 local."
+  431:
+    name: "NRCS SNOTEL Indian Pass (946)"
+    url: "https://wcc.sc.egov.usda.gov/nwcc/site?sitenum=946"
+    field_label: "Snow depth (daily rise at 08:00)"
+    place: "Alpenglow (Arctic Valley), Alaska"
+    region: "Alaska"
+    lat: 61.06577
+    lon: -149.48543
+    elevation_m: 732
+    units_hint: us
+    station_note: "Measured at the Indian Pass SNOTEL station (732 m), about 20 km south-east, mid elevation. Daily readings at 08:00 local."
+  432:
+    name: "NRCS SNOTEL Waterhole (974)"
+    url: "https://wcc.sc.egov.usda.gov/nwcc/site?sitenum=974"
+    field_label: "Snow depth (daily rise at 08:00)"
+    place: "Hurricane Ridge, Washington"
+    region: "Pacific NW"
+    lat: 47.94485
+    lon: -123.42594
+    elevation_m: 1527
+    units_hint: us
+    station_note: "Measured at the Waterhole SNOTEL station (1527 m), in the Olympics, 5.9 km from the ridge, at the resort top elevation. Daily readings at 08:00 local."
+  433:
+    name: "NRCS SNOTEL Olallie Meadows (672)"
+    url: "https://wcc.sc.egov.usda.gov/nwcc/site?sitenum=672"
+    field_label: "Snow depth (daily rise at 08:00)"
+    place: "Alpental, Washington"
+    region: "Pacific NW"
+    lat: 47.37406
+    lon: -121.44213
+    elevation_m: 1222
+    units_hint: us
+    station_note: "Measured at the Olallie Meadows SNOTEL station (1222 m), 7.3 km south, mid elevation. Daily readings at 08:00 local."
+  434:
+    name: "NRCS SNOTEL Pigtail Peak (692)"
+    url: "https://wcc.sc.egov.usda.gov/nwcc/site?sitenum=692"
+    field_label: "Snow depth (daily rise at 08:00)"
+    place: "White Pass, Washington"
+    region: "Pacific NW"
+    lat: 46.62153
+    lon: -121.38643
+    elevation_m: 1768
+    units_hint: us
+    station_note: "Measured at the Pigtail Peak SNOTEL station (1768 m), at the resort, upper mountain. Daily readings at 08:00 local."
+  435:
+    name: "NRCS SNOTEL Mt Hood Test Site (651)"
+    url: "https://wcc.sc.egov.usda.gov/nwcc/site?sitenum=651"
+    field_label: "Snow depth (daily rise at 08:00)"
+    place: "Timberline, Oregon"
+    region: "Pacific NW"
+    lat: 45.32097
+    lon: -121.7158
+    elevation_m: 1640
+    units_hint: us
+    station_note: "Measured at the Mt Hood Test Site SNOTEL station (1640 m), 1.5 km from the lodge, mid-upper elevation. Daily readings at 08:00 local."
+  436:
+    name: "NRCS SNOTEL Mt Hood Test Site (651)"
+    url: "https://wcc.sc.egov.usda.gov/nwcc/site?sitenum=651"
+    field_label: "Snow depth (daily rise at 08:00)"
+    place: "Mt. Hood Meadows, Oregon"
+    region: "Pacific NW"
+    lat: 45.32097
+    lon: -121.7158
+    elevation_m: 1640
+    units_hint: us
+    station_note: "Measured at the Mt Hood Test Site SNOTEL station (1640 m), 4.5 km west, mid-upper elevation. Daily readings at 08:00 local."
+  437:
+    name: "NRCS SNOTEL Mt Hood Test Site (651)"
+    url: "https://wcc.sc.egov.usda.gov/nwcc/site?sitenum=651"
+    field_label: "Snow depth (daily rise at 08:00)"
+    place: "Mt. Hood Skibowl, Oregon"
+    region: "Pacific NW"
+    lat: 45.32097
+    lon: -121.7158
+    elevation_m: 1640
+    units_hint: us
+    station_note: "Measured at the Mt Hood Test Site SNOTEL station (1640 m), 5.5 km east, above the resort top. Daily readings at 08:00 local."
+  438:
+    name: "NRCS SNOTEL Red Hill (712)"
+    url: "https://wcc.sc.egov.usda.gov/nwcc/site?sitenum=712"
+    field_label: "Snow depth (daily rise at 08:00)"
+    place: "Cooper Spur, Oregon"
+    region: "Pacific NW"
+    lat: 45.4643
+    lon: -121.70428
+    elevation_m: 1344
+    units_hint: us
+    station_note: "Measured at the Red Hill SNOTEL station (1344 m), 9.6 km north-west, about the resort elevation. Daily readings at 08:00 local."
+  439:
+    name: "NRCS SNOTEL Irish Taylor (545)"
+    url: "https://wcc.sc.egov.usda.gov/nwcc/site?sitenum=545"
+    field_label: "Snow depth (daily rise at 08:00)"
+    place: "Willamette Pass, Oregon"
+    region: "Pacific NW"
+    lat: 43.80368
+    lon: -121.94793
+    elevation_m: 1689
+    units_hint: us
+    station_note: "Measured at the Irish Taylor SNOTEL station (1689 m), 22.8 km north, above mid-mountain. Daily readings at 08:00 local."
+  440:
+    name: "NRCS SNOTEL Bear Grass (1166)"
+    url: "https://wcc.sc.egov.usda.gov/nwcc/site?sitenum=1166"
+    field_label: "Snow depth (daily rise at 08:00)"
+    place: "Hoodoo, Oregon"
+    region: "Pacific NW"
+    lat: 44.3253
+    lon: -122.0938
+    elevation_m: 1439
+    units_hint: us
+    station_note: "Measured at the Bear Grass SNOTEL station (1439 m), 19.1 km west, about the resort base. Daily readings at 08:00 local."
+  480:
+    name: "JMA AMeDAS Koganeyu (14191)"
+    url: "https://www.jma.go.jp/bosai/amedas/#amdno=14191"
+    field_label: "積雪の深さ (snow depth, daily rise at 08:00)"
+    place: "Jozankei, Hokkaido"
+    region: "Japan"
+    lat: 42.96333
+    lon: 141.21667
+    elevation_m: 230
+    units_hint: metric
+    station_note: "Official weather station in the Jozankei valley (230 m), 17 km from Sapporo Kokusai; reads less than the slopes. Daily readings at 08:00 local."
+  490:
+    name: "LWD Vorarlberg Zürs Hexenboden (ZURS1)"
+    url: "https://lawinen.at/"
+    field_label: "Snow depth (daily rise at 08:00)"
+    place: "Zürs, Lech Zürs (Arlberg)"
+    region: "Alps"
+    lat: 47.173592
+    lon: 10.170777
+    elevation_m: 1920
+    units_hint: metric
+    station_note: "Zürs Hexenboden (1920 m), upper mountain, run with Ski Zürs AG (resort-controlled). Readings at 08:00 local. Data: LWD Vorarlberg / lawinen.at."
+  491:
+    name: "LWD Vorarlberg Langen Blasegg (LANG1)"
+    url: "https://lawinen.at/"
+    field_label: "Snow depth (daily rise at 08:00)"
+    place: "Langen am Arlberg (for Lech Zürs)"
+    region: "Alps"
+    lat: 47.140591
+    lon: 10.117937
+    elevation_m: 1850
+    units_hint: metric
+    station_note: "Langen Blasegg (1850 m), upper mountain, run by ÖBB. Daily readings at 08:00 local. Data: LWD Vorarlberg / lawinen.at."
+  492:
+    name: "GeoSphere TAWES Warth"
+    url: "https://data.hub.geosphere.at/dataset/tawes-v1-10min"
+    field_label: "Snow depth (daily rise at 08:00)"
+    place: "Warth, Vorarlberg (for Lech Zürs)"
+    region: "Alps"
+    lat: 47.25583
+    lon: 10.18611
+    elevation_m: 1478
+    units_hint: metric
+    station_note: "GeoSphere TAWES station Warth (1478 m), village level. Daily readings at 08:00 local. Data: GeoSphere Austria (CC BY 4.0)."
+  493:
+    name: "LWD Oberösterreich Hoesskogel Hinterstoder (HOES1)"
+    url: "https://lawinen.at/"
+    field_label: "Snow depth (daily rise at 08:00)"
+    place: "Hinterstoder, Upper Austria"
+    region: "Alps"
+    lat: 47.6672
+    lon: 14.1758
+    elevation_m: 1850
+    units_hint: metric
+    station_note: "Hösskogel (1850 m), on the ski area, upper mountain. Daily readings at 08:00 local. Data: LWD Oberösterreich / lawinen.at."
+  494:
+    name: "GeoSphere TAWES Windischgarsten"
+    url: "https://data.hub.geosphere.at/dataset/tawes-v1-10min"
+    field_label: "Snow depth (daily rise at 08:00)"
+    place: "Windischgarsten, Upper Austria (for Hinterstoder)"
+    region: "Alps"
+    lat: 47.72028
+    lon: 14.32611
+    elevation_m: 600
+    units_hint: metric
+    station_note: "GeoSphere TAWES station Windischgarsten (600 m), valley. Daily readings at 08:00 local. Data: GeoSphere Austria (CC BY 4.0)."
+  495:
+    name: "LWD Oberösterreich Toerleckbahn Gosau (TOGO2)"
+    url: "https://lawinen.at/"
+    field_label: "Snow depth (daily rise at 08:00)"
+    place: "Gosau, Dachstein West"
+    region: "Alps"
+    lat: 47.5334
+    lon: 13.4812
+    elevation_m: 1365
+    units_hint: metric
+    station_note: "Törleckbahn Gosau (1365 m), on the Dachstein West ski area. Daily readings at 08:00 local. Data: LWD Oberösterreich / lawinen.at."
+  496:
+    name: "LWD Salzburg Zwoelferhorn Sesselbahn Bergstation (ZWOE1)"
+    url: "https://lawinen.at/"
+    field_label: "Snow depth (daily rise at 08:00)"
+    place: "St. Gilgen, Salzburg (for Dachstein West)"
+    region: "Alps"
+    lat: 47.74194444
+    lon: 13.35416667
+    elevation_m: 1487
+    units_hint: metric
+    station_note: "Zwölferhorn (1487 m), 23 km from Dachstein West. Daily readings at 08:00 local. Data: LWD Salzburg / lawinen.at."
+  497:
+    name: "GeoSphere TAWES Abtenau"
+    url: "https://data.hub.geosphere.at/dataset/tawes-v1-10min"
+    field_label: "Snow depth (daily rise at 08:00)"
+    place: "Abtenau, Salzburg (for Dachstein West)"
+    region: "Alps"
+    lat: 47.56667
+    lon: 13.34333
+    elevation_m: 709
+    units_hint: metric
+    station_note: "GeoSphere TAWES station Abtenau (709 m), valley. Daily readings at 08:00 local. Data: GeoSphere Austria (CC BY 4.0)."
+  485:
+    name: "JMA AMeDAS Kutchan (16217)"
+    url: "https://www.jma.go.jp/bosai/amedas/#amdno=16217"
+    field_label: "積雪の深さ (snow depth, daily rise at 08:00)"
+    place: "Kutchan, Hokkaido"
+    region: "Japan"
+    lat: 42.9
+    lon: 140.756667
+    elevation_m: 176
+    units_hint: metric
+    station_note: "Official weather station in Kutchan town (176 m), 6.4 km from Niseko Grand Hirafu, below the base; reads less than the slopes. Daily readings at 08:00 local."
+  486:
+    name: "JMA AMeDAS Kimobetsu (16286)"
+    url: "https://www.jma.go.jp/bosai/amedas/#amdno=16286"
+    field_label: "積雪の深さ (snow depth, daily rise at 08:00)"
+    place: "Kimobetsu, Hokkaido"
+    region: "Japan"
+    lat: 42.793333
+    lon: 140.948333
+    elevation_m: 264
+    units_hint: metric
+    station_note: "Official weather station in Kimobetsu town (264 m), 7.9 km from Rusutsu, below the base (about 400 m); reads less than the slopes. Daily readings at 08:00 local."
+  500:
+    name: "Avalanche Canada Bosworth Lower (110)"
+    url: "https://avalanche.ca/weather/stations/110"
+    field_label: "Snow depth (daily rise at 08:00)"
+    place: "Lake Louise, Alberta"
+    region: "Rockies"
+    lat: 51.45722
+    lon: -116.357834
+    elevation_m: 2210
+    units_hint: metric
+    station_note: "Station Bosworth Lower (2210 m), 15.4 km from Lake Louise; operated by Parks Canada, republished by Avalanche Canada. Daily readings at 08:00 local."
+  501:
+    name: "Avalanche Canada Sunshine (122)"
+    url: "https://avalanche.ca/weather/stations/122"
+    field_label: "Snow depth (daily rise at 08:00)"
+    place: "Banff Sunshine Village, Alberta"
+    region: "Rockies"
+    lat: 51.078358
+    lon: -115.782455
+    elevation_m: 2200
+    units_hint: metric
+    station_note: "Station Sunshine (2200 m), 1.25 km from Sunshine Village; operated by Parks Canada, republished by Avalanche Canada. Daily readings at 08:00 local."
+  502:
+    name: "Avalanche Canada Klotz (165)"
+    url: "https://avalanche.ca/weather/stations/165"
+    field_label: "Snow depth (daily rise at 08:00)"
+    place: "Revelstoke, British Columbia"
+    region: "Rockies"
+    lat: 51.062191
+    lon: -117.973927
+    elevation_m: 1975
+    units_hint: metric
+    station_note: "Station Klotz (1975 m), 14.78 km from Revelstoke; operated by Parks Canada, republished by Avalanche Canada. Daily readings at 08:00 local."
+  503:
+    name: "Avalanche Canada Morrissey High (130)"
+    url: "https://avalanche.ca/weather/stations/130"
+    field_label: "Snow depth (daily rise at 08:00)"
+    place: "Fernie, British Columbia"
+    region: "Rockies"
+    lat: 49.3725
+    lon: -115.046944
+    elevation_m: 1998
+    units_hint: metric
+    station_note: "Station Morrissey High (1998 m), 10.02 km from Fernie; operated by BC Ministry of Transportation and Infrastructure, republished by Avalanche Canada. Daily readings at 08:00 local."
+  504:
+    name: "Avalanche Canada Strawberry Pass (75)"
+    url: "https://avalanche.ca/weather/stations/75"
+    field_label: "Snow depth (daily rise at 08:00)"
+    place: "Rossland, British Columbia"
+    region: "Rockies"
+    lat: 49.20444
+    lon: -117.89664
+    elevation_m: 1575
+    units_hint: metric
+    station_note: "Station Strawberry Pass (1575 m), 11.55 km from Red Mountain; operated by BC Ministry of Transportation and Infrastructure, republished by Avalanche Canada. Daily readings at 08:00 local."
+  505:
+    name: "Avalanche Canada Southridge (22)"
+    url: "https://avalanche.ca/weather/stations/22"
+    field_label: "Snow depth (daily rise at 08:00)"
+    place: "Nelson, British Columbia"
+    region: "Rockies"
+    lat: 49.41778
+    lon: -117.16111
+    elevation_m: 1990
+    units_hint: metric
+    station_note: "Station Southridge (1990 m), 2.5 km from Whitewater; operated by BC Ministry of Transportation and Infrastructure, republished by Avalanche Canada. Daily readings at 08:00 local."
+  506:
+    name: "Avalanche Canada Little Dragon Snow (87)"
+    url: "https://avalanche.ca/weather/stations/87"
+    field_label: "Snow depth (daily rise at 08:00)"
+    place: "Panorama, British Columbia"
+    region: "Rockies"
+    lat: 50.43056
+    lon: -116.31972
+    elevation_m: 2250
+    units_hint: metric
+    station_note: "Station Little Dragon Snow (2250 m), 7.58 km from Panorama; operated by BC Ministry of Transportation and Infrastructure, republished by Avalanche Canada. Daily readings at 08:00 local."
+  507:
+    name: "Avalanche Canada East End of Rundle (159)"
+    url: "https://avalanche.ca/weather/stations/159"
+    field_label: "Snow depth (daily rise at 08:00)"
+    place: "Banff, Alberta"
+    region: "Rockies"
+    lat: 51.07323
+    lon: -115.40978
+    elevation_m: 1700
+    units_hint: metric
+    station_note: "Station East End of Rundle (1700 m), 19.99 km from Banff Norquay; operated by Kananaskis Country, republished by Avalanche Canada. Daily readings at 08:00 local."
+  441:
+    name: "NRCS SNOTEL Phillips Bench (689)"
+    url: "https://wcc.sc.egov.usda.gov/nwcc/site?sitenum=689"
+    field_label: "Snow depth (daily rise at 08:00)"
+    place: "Jackson Hole, Wyoming"
+    region: "Rockies"
+    lat: 43.51687
+    lon: -110.91258
+    elevation_m: 2490
+    units_hint: us
+    station_note: "Measured at the Phillips Bench SNOTEL station on Teton Pass (2490 m), 10.3 km south-west, mid-mountain height. Daily readings at 08:00 local."
+  442:
+    name: "NRCS SNOTEL Casper Mtn. (389)"
+    url: "https://wcc.sc.egov.usda.gov/nwcc/site?sitenum=389"
+    field_label: "Snow depth (daily rise at 08:00)"
+    place: "Hogadon, Wyoming"
+    region: "Rockies"
+    lat: 42.73362
+    lon: -106.31789
+    elevation_m: 2420
+    units_hint: us
+    station_note: "Measured at the Casper Mountain SNOTEL station (2420 m), 2.4 km away, at summit height. Daily readings at 08:00 local."
+  443:
+    name: "NRCS SNOTEL Magic Mountain (610)"
+    url: "https://wcc.sc.egov.usda.gov/nwcc/site?sitenum=610"
+    field_label: "Snow depth (daily rise at 08:00)"
+    place: "Magic Mountain, Idaho"
+    region: "Rockies"
+    lat: 42.18071
+    lon: -114.28665
+    elevation_m: 2115
+    units_hint: us
+    station_note: "Measured at the Magic Mountain SNOTEL station (2115 m), 0.6 km away, at the base area. Daily readings at 08:00 local."
+  450:
+    name: "SLF IMIS Donin du Jour (VDS2)"
+    url: "https://www.slf.ch/en/avalanche-bulletin-and-snow-situation/measured-values/"
+    field_label: "Snow depth (daily rise at 08:00)"
+    place: "Crans-Montana, Valais"
+    region: "Alps"
+    lat: 46.32151
+    lon: 7.3675
+    elevation_m: 2385
+    units_hint: metric
+    station_note: "SLF IMIS station VDS2 (2385 m), 9.8 km west. Daily readings at 08:00 local. Data: WSL Institute for Snow and Avalanche Research SLF (slf.ch)."
+  451:
+    name: "SLF IMIS Les Collines (ILI2)"
+    url: "https://www.slf.ch/en/avalanche-bulletin-and-snow-situation/measured-values/"
+    field_label: "Snow depth (daily rise at 08:00)"
+    place: "Avoriaz, Haute-Savoie"
+    region: "Alps"
+    lat: 46.19136
+    lon: 6.8278
+    elevation_m: 2022
+    units_hint: metric
+    station_note: "SLF IMIS station ILI2 (2022 m), 4.2 km east. Daily readings at 08:00 local. Data: WSL Institute for Snow and Avalanche Research SLF (slf.ch)."
+  452:
+    name: "Südtirol Meteo Pfunders Stutzenalm (66100SF)"
+    url: "https://meteo.provincia.bz.it/"
+    field_label: "Snow depth (daily rise at 08:00)"
+    place: "Gitschberg Jochtal, South Tyrol"
+    region: "Alps"
+    lat: 46.9254
+    lon: 11.6882
+    elevation_m: 2050
+    units_hint: metric
+    station_note: "Südtirol Meteo station Pfunders Stutzenalm (2050 m), 10.1 km north. Daily readings at 08:00 local. Data: Provincia autonoma di Bolzano (CC0)."
+  453:
+    name: "Südtirol Meteo Weissenbach Fadner Alm (53200SF)"
+    url: "https://meteo.provincia.bz.it/"
+    field_label: "Snow depth (daily rise at 08:00)"
+    place: "Speikboden, South Tyrol"
+    region: "Alps"
+    lat: 46.9256
+    lon: 11.8614
+    elevation_m: 2155
+    units_hint: metric
+    station_note: "Südtirol Meteo station Weissenbach Fadner Alm (2155 m), 3.5 km west-southwest. Daily readings at 08:00 local. Data: Provincia autonoma di Bolzano (CC0)."
+  481:
+    name: "BC ASWS Callaghan Creek (3A20P)"
+    url: "https://www.env.gov.bc.ca/wsd/data_searches/snow/asws/"
+    field_label: "Snow depth (daily rise at 08:00)"
+    place: "Whistler, British Columbia"
+    region: "Pacific NW"
+    lat: 50.137056
+    lon: -123.102889
+    elevation_m: 1017
+    units_hint: metric
+    station_note: "Callaghan Creek station (1017 m), 14 km from Whistler. Contains information licensed under the Open Government Licence - British Columbia."
+  482:
+    name: "BC MoTI Shames (52401)"
+    url: "https://dd.weather.gc.ca/today/observations/swob-ml/partners/bc-tran/"
+    field_label: "Snow depth (daily rise at 08:00)"
+    place: "Shames Mountain, British Columbia"
+    region: "Pacific NW"
+    lat: 54.48497
+    lon: -128.95586
+    elevation_m: 740
+    units_hint: metric
+    station_note: "Highway station (740 m) at the base. Daily readings at 08:00 local. Data: Environment and Climate Change Canada / BC Ministry of Transportation."
+  483:
+    name: "JMA AMeDAS Ikutora (12691)"
+    url: "https://www.jma.go.jp/bosai/amedas/#amdno=12691"
+    field_label: "積雪の深さ (snow depth, daily rise at 08:00)"
+    place: "Ikutora, Hokkaido"
+    region: "Japan"
+    lat: 43.168333
+    lon: 142.568333
+    elevation_m: 350
+    units_hint: metric
+    station_note: "Official weather station in Ikutora (350 m), 11.5 km from Tomamu, below the base; reads less than the slopes. Daily readings at 08:00 local."
+  484:
+    name: "JMA AMeDAS Koganeyu (14191)"
+    url: "https://www.jma.go.jp/bosai/amedas/#amdno=14191"
+    field_label: "積雪の深さ (snow depth, daily rise at 08:00)"
+    place: "Jozankei, Hokkaido"
+    region: "Japan"
+    lat: 42.96333
+    lon: 141.21667
+    elevation_m: 230
+    units_hint: metric
+    station_note: "Official weather station in the Jozankei valley (230 m), 13.5 km from Sapporo Teine; reads less than the slopes. Daily readings at 08:00 local."
+  460:
+    name: "JMA AMeDAS Hakuba (48141)"
+    url: "https://www.jma.go.jp/bosai/amedas/#amdno=48141"
+    field_label: "積雪の深さ (snow depth, daily rise at 08:00)"
+    place: "Hakuba, Nagano"
+    region: "Japan"
+    lat: 36.698333
+    lon: 137.861667
+    elevation_m: 703
+    units_hint: metric
+    station_note: "Official weather station in Hakuba village (703 m), 3.5 km from Happo-one, just below the base. Daily readings at 08:00 local."
+  461:
+    name: "JMA AMeDAS Shinano-Machi (48061)"
+    url: "https://www.jma.go.jp/bosai/amedas/#amdno=48061"
+    field_label: "積雪の深さ (snow depth, daily rise at 08:00)"
+    place: "Shinano-machi, Nagano"
+    region: "Japan"
+    lat: 36.808333
+    lon: 138.196667
+    elevation_m: 685
+    units_hint: metric
+    station_note: "Official weather station in Shinano-machi (685 m), 9.6 km south of Akakura, below the base. Daily readings at 08:00 local."
+  462:
+    name: "JMA AMeDAS Nozawa Onsen (48031)"
+    url: "https://www.jma.go.jp/bosai/amedas/#amdno=48031"
+    field_label: "積雪の深さ (snow depth, daily rise at 08:00)"
+    place: "Nozawa Onsen, Nagano"
+    region: "Japan"
+    lat: 36.911667
+    lon: 138.441667
+    elevation_m: 576
+    units_hint: metric
+    station_note: "Official weather station in Nozawa Onsen village (576 m), 2.1 km from the lifts, at the base. Daily readings at 08:00 local."
+  463:
+    name: "JMA AMeDAS Kusatsu (42121)"
+    url: "https://www.jma.go.jp/bosai/amedas/#amdno=42121"
+    field_label: "積雪の深さ (snow depth, daily rise at 08:00)"
+    place: "Kusatsu, Gunma"
+    region: "Japan"
+    lat: 36.616667
+    lon: 138.591667
+    elevation_m: 1223
+    units_hint: metric
+    station_note: "Official weather station in Kusatsu (1223 m), 14.8 km SE of Shiga Kogen across the pass; reads less than the slopes. Daily readings at 08:00 local."
+  464:
+    name: "JMA AMeDAS Yuzawa (54841)"
+    url: "https://www.jma.go.jp/bosai/amedas/#amdno=54841"
+    field_label: "積雪の深さ (snow depth, daily rise at 08:00)"
+    place: "Yuzawa, Niigata"
+    region: "Japan"
+    lat: 36.941667
+    lon: 138.81
+    elevation_m: 340
+    units_hint: metric
+    station_note: "Official weather station in Yuzawa town (340 m), 1.3 km from Gala, at the base. Daily readings at 08:00 local."
+  465:
+    name: "JMA AMeDAS Shinano-Machi (48061)"
+    url: "https://www.jma.go.jp/bosai/amedas/#amdno=48061"
+    field_label: "積雪の深さ (snow depth, daily rise at 08:00)"
+    place: "Shinano-machi, Nagano"
+    region: "Japan"
+    lat: 36.808333
+    lon: 138.196667
+    elevation_m: 685
+    units_hint: metric
+    station_note: "Official weather station in Shinano-machi (685 m), 8.6 km south-west of Madarao, below the base. Daily readings at 08:00 local."
+  466:
+    name: "JMA AMeDAS Mt. Okunaka (33176)"
+    url: "https://www.jma.go.jp/bosai/amedas/#amdno=33176"
+    field_label: "積雪の深さ (snow depth, daily rise at 08:00)"
+    place: "Okunaka, Iwate"
+    region: "Japan"
+    lat: 40.06
+    lon: 141.225
+    elevation_m: 430
+    units_hint: metric
+    station_note: "Official weather station at Okunaka (430 m), 23.7 km east of Appi in the next valley, below the base. Daily readings at 08:00 local."
+  467:
+    name: "JMA AMeDAS Sukayu (31482)"
+    url: "https://www.jma.go.jp/bosai/amedas/#amdno=31482"
+    field_label: "積雪の深さ (snow depth, daily rise at 08:00)"
+    place: "Sukayu, Aomori"
+    region: "Japan"
+    lat: 40.648333
+    lon: 140.848333
+    elevation_m: 890
+    units_hint: metric
+    station_note: "Official weather station at Sukayu Onsen (890 m), 3.5 km south of the ski area, on the mountain. Daily readings at 08:00 local."
+  468:
+    name: "JMA AMeDAS Furano (12626)"
+    url: "https://www.jma.go.jp/bosai/amedas/#amdno=12626"
+    field_label: "積雪の深さ (snow depth, daily rise at 08:00)"
+    place: "Furano, Hokkaido"
+    region: "Japan"
+    lat: 43.333333
+    lon: 142.4
+    elevation_m: 174
+    units_hint: metric
+    station_note: "Official weather station in Furano town (174 m), 4.9 km east of the lifts, below the base. Daily readings at 08:00 local."

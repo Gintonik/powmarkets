@@ -1,0 +1,24 @@
+target/
+node_modules/
+.anchor/
+test-ledger/
+.next/
+dist/
+
+# secrets
+keys/
+*keypair*.json
+id.json
+.env
+.env.*
+!.env.example
+
+.tools/
+
+# manual-settlement records written by the admin tools (docs/oracle.md §18)
+admin-records/
+backups/
+
+# local working notes and Python caches
+notes/
+__pycache__/

@@ -1,0 +1,25 @@
+{
+  "format": "pow.storm-watch-coords/1",
+  "note": "Coordinates for resorts whose sources.yaml entries carry no resort_lat/resort_lon (resort-report-only resorts). Taken from the POW Map resort point of the same resort (resort-summit-blocks.json, 2026-12-05). sources.yaml coordinates always win.",
+  "resorts": {
+    "Alta": [40.5815, -111.62292],
+    "Snowbird": [40.56645, -111.65258],
+    "Park City": [40.65339, -111.55393],
+    "Snowbasin": [41.19932, -111.86262],
+    "Vail": [39.60174, -106.349],
+    "Beaver Creek": [39.60449, -106.52963],
+    "Breckenridge": [39.47225, -106.06571],
+    "Keystone": [39.56778, -105.9351],
+    "Copper Mountain": [39.47859, -106.16511],
+    "Crested Butte": [38.89652, -106.94293],
+    "Wolf Creek": [37.46296, -106.78625],
+    "Jackson Hole": [43.59596, -110.84706],
+    "Sun Valley": [43.65961, -114.39198],
+    "Whistler Blackcomb": [50.08479, -122.92569],
+    "Lake Louise": [51.45425, -116.13556],
+    "Mt. Bachelor": [43.98752, -121.68571],
+    "Niseko Grand Hirafu": [42.86381, 140.68099],
+    "Tomamu": [43.07094, 142.61754],
+    "Sapporo Teine": [43.08403, 141.20482]
+  }
+}

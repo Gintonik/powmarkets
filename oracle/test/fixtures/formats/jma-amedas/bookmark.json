@@ -1,0 +1,29 @@
+{
+  "v": 1,
+  "bookmark_id": 900301,
+  "format": "jma-amedas@1",
+  "station_id": "12471",
+  "name": "Sounkyo",
+  "network": "JMA AMeDAS",
+  "data_url": "https://www.jma.go.jp/bosai/amedas/data/point/12471/{block3h}.json",
+  "page_url": null,
+  "lat": 43.7533,
+  "lon": 142.93,
+  "elevation_m": 540,
+  "resort": "Kurodake",
+  "region": "Japan",
+  "resort_lat": 43.7262,
+  "resort_lon": 142.9551,
+  "data_tz": null,
+  "anchor_tz": "Asia/Tokyo",
+  "metadata": {
+    "method": "manual",
+    "url": "https://www.jma.go.jp/bosai/amedas/const/amedastable.json",
+    "checked_at": "2026-12-01T10:00:00Z"
+  },
+  "status": "display",
+  "source_id": null,
+  "from_pick": null,
+  "created_at": "2026-12-01T10:05:00Z",
+  "distance_km": 3.63
+}

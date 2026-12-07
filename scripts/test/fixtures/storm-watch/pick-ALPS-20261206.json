@@ -1,0 +1,65 @@
+[
+  {
+    "submission_id": 3,
+    "storm_id": "ALPS-20261206",
+    "rank": 1,
+    "resort": "Zermatt",
+    "run_time_utc": "2026-12-05T06:00Z",
+    "fields": {
+      "run_time_utc": "2026-12-05T06:00Z",
+      "storm_id": "ALPS-20261206",
+      "rank": "1",
+      "region": "R",
+      "resort": "Zermatt",
+      "country": "CH",
+      "resort_lat_lon": "46.0207, 7.7491",
+      "resort_timezone": "Europe/Zurich",
+      "storm_window_local": "-",
+      "storm_window_utc": "2026-12-06T00:00Z/2026-12-08T00:00Z",
+      "models_cm": "30/28/35/31",
+      "confidence": "high"
+    }
+  },
+  {
+    "submission_id": 12,
+    "storm_id": "ALPS-20261206",
+    "rank": 1,
+    "resort": "LECH",
+    "run_time_utc": "2026-12-05T06:00Z",
+    "fields": {
+      "run_time_utc": "2026-12-05T06:00Z",
+      "storm_id": "ALPS-20261206",
+      "rank": "1",
+      "region": "R",
+      "resort": "LECH",
+      "country": "AT",
+      "resort_lat_lon": "47.2087, 10.1418",
+      "resort_timezone": "Europe/Vienna",
+      "storm_window_local": "-",
+      "storm_window_utc": "2026-12-06T00:00Z/2026-12-08T00:00Z",
+      "models_cm": "30/28/35/31",
+      "confidence": "high"
+    }
+  },
+  {
+    "submission_id": 12,
+    "storm_id": "ALPS-20261206",
+    "rank": 2,
+    "resort": "Zermatt",
+    "run_time_utc": "2026-12-05T06:00Z",
+    "fields": {
+      "run_time_utc": "2026-12-05T06:00Z",
+      "storm_id": "ALPS-20261206",
+      "rank": "2",
+      "region": "R",
+      "resort": "Zermatt",
+      "country": "CH",
+      "resort_lat_lon": "46.0207, 7.7491",
+      "resort_timezone": "Europe/Zurich",
+      "storm_window_local": "-",
+      "storm_window_utc": "soon/later",
+      "models_cm": "30/28/35/31",
+      "confidence": "high"
+    }
+  }
+]

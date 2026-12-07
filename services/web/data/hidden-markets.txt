@@ -1,0 +1,8 @@
+# Markets kept off the website's lists (owner-editable; pow-web reads it at start, so restart pow-web after a change).
+# One decimal market id per line. Lines starting with # and blank lines are ignored.
+# A hidden market is left out of GET /api/markets (the landing page, its region counts, the POW Map and the map
+# thumbnails), but its own page /m/?id=<id> keeps working, unlisted, and My bets and profiles still show it, so
+# holders can claim.
+#
+# 0: Alta, the old mock new-snow market.
+0

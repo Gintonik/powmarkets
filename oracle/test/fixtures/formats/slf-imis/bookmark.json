@@ -1,0 +1,29 @@
+{
+  "v": 1,
+  "bookmark_id": 900601,
+  "format": "slf-imis@1",
+  "station_id": "WFJ2",
+  "name": "Weissfluhjoch",
+  "network": "SLF IMIS",
+  "data_url": "https://measurement-api.slf.ch/public/api/imis/station/WFJ2/measurements?period_in_days=3",
+  "page_url": null,
+  "lat": 46.829638,
+  "lon": 9.809289,
+  "elevation_m": 2536,
+  "resort": "Davos Parsenn",
+  "region": "Alps",
+  "resort_lat": 46.834,
+  "resort_lon": 9.813,
+  "data_tz": null,
+  "anchor_tz": "Europe/Zurich",
+  "metadata": {
+    "method": "manual",
+    "url": "https://measurement-api.slf.ch/public/api/imis/stations",
+    "checked_at": "2026-12-04T12:00:00Z"
+  },
+  "status": "display",
+  "source_id": null,
+  "from_pick": null,
+  "created_at": "2026-12-04T12:05:00Z",
+  "distance_km": 0.56
+}

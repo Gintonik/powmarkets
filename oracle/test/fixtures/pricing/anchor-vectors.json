@@ -1,0 +1,460 @@
+{
+  "about": "docs/pricing.md §11.4.7 anchor rule (= docs/oracle.md §20.3 items 1-2); tests 14a/14b. Times in unix ms; mm whole millimetres or null; expect is {mm, n_valid} or {why, n_valid}.",
+  "vectors": [
+    {
+      "name": "odd-5",
+      "note": "sorted 10,20,30,40,1000; m = v[2] = 30; 4 of 5 within 100 >= 3",
+      "readings": [
+        {
+          "at": 1796050800000,
+          "mm": 40
+        },
+        {
+          "at": 1796054400000,
+          "mm": 10
+        },
+        {
+          "at": 1796058000000,
+          "mm": 30
+        },
+        {
+          "at": 1796061600000,
+          "mm": 1000
+        },
+        {
+          "at": 1796065200000,
+          "mm": 20
+        }
+      ],
+      "a": 1796058000000,
+      "max_hs_mm": 6000,
+      "expect": {
+        "mm": 30,
+        "n_valid": 5
+      }
+    },
+    {
+      "name": "even-4",
+      "note": "sorted 100,110,120,130; lower median v[1] = 110; all within 100",
+      "readings": [
+        {
+          "at": 1796050800000,
+          "mm": 130
+        },
+        {
+          "at": 1796054400000,
+          "mm": 100
+        },
+        {
+          "at": 1796058000000,
+          "mm": 120
+        },
+        {
+          "at": 1796061600000,
+          "mm": 110
+        }
+      ],
+      "a": 1796058000000,
+      "max_hs_mm": 6000,
+      "expect": {
+        "mm": 110,
+        "n_valid": 4
+      }
+    },
+    {
+      "name": "even-4-spread",
+      "note": "sorted 0,0,500,500; m = v[1] = 0; 2 within 100 >= ceil(4/2) = 2 -> 0",
+      "readings": [
+        {
+          "at": 1796050800000,
+          "mm": 500
+        },
+        {
+          "at": 1796054400000,
+          "mm": 0
+        },
+        {
+          "at": 1796058000000,
+          "mm": 500
+        },
+        {
+          "at": 1796061600000,
+          "mm": 0
+        }
+      ],
+      "a": 1796058000000,
+      "max_hs_mm": 6000,
+      "expect": {
+        "mm": 0,
+        "n_valid": 4
+      }
+    },
+    {
+      "name": "n2-few",
+      "note": "two valid readings -> few",
+      "readings": [
+        {
+          "at": 1796054400000,
+          "mm": 500
+        },
+        {
+          "at": 1796061600000,
+          "mm": 505
+        }
+      ],
+      "a": 1796058000000,
+      "max_hs_mm": 6000,
+      "expect": {
+        "why": "few",
+        "n_valid": 2
+      }
+    },
+    {
+      "name": "n0-few",
+      "note": "no readings -> few",
+      "readings": [],
+      "a": 1796058000000,
+      "max_hs_mm": 6000,
+      "expect": {
+        "why": "few",
+        "n_valid": 0
+      }
+    },
+    {
+      "name": "one-spike-of-3",
+      "note": "sorted 500,505,900; m = 505; 2 within 100 >= 2 -> 505",
+      "readings": [
+        {
+          "at": 1796054400000,
+          "mm": 500
+        },
+        {
+          "at": 1796058000000,
+          "mm": 900
+        },
+        {
+          "at": 1796061600000,
+          "mm": 505
+        }
+      ],
+      "a": 1796058000000,
+      "max_hs_mm": 6000,
+      "expect": {
+        "mm": 505,
+        "n_valid": 3
+      }
+    },
+    {
+      "name": "two-spikes-of-3",
+      "note": "sorted 500,700,900; m = 700; only 700 within 100 -> spread",
+      "readings": [
+        {
+          "at": 1796054400000,
+          "mm": 500
+        },
+        {
+          "at": 1796058000000,
+          "mm": 700
+        },
+        {
+          "at": 1796061600000,
+          "mm": 900
+        }
+      ],
+      "a": 1796058000000,
+      "max_hs_mm": 6000,
+      "expect": {
+        "why": "spread",
+        "n_valid": 3
+      }
+    },
+    {
+      "name": "edges-included",
+      "note": "readings at exactly a-120 and a+120 min count (n = 3)",
+      "readings": [
+        {
+          "at": 1796050800000,
+          "mm": 800
+        },
+        {
+          "at": 1796058000000,
+          "mm": 810
+        },
+        {
+          "at": 1796065200000,
+          "mm": 820
+        }
+      ],
+      "a": 1796058000000,
+      "max_hs_mm": 6000,
+      "expect": {
+        "mm": 810,
+        "n_valid": 3
+      }
+    },
+    {
+      "name": "edges-outside",
+      "note": "a-121 and a+121 min do not count: n = 1 -> few",
+      "readings": [
+        {
+          "at": 1796050740000,
+          "mm": 800
+        },
+        {
+          "at": 1796058000000,
+          "mm": 810
+        },
+        {
+          "at": 1796065260000,
+          "mm": 820
+        }
+      ],
+      "a": 1796058000000,
+      "max_hs_mm": 6000,
+      "expect": {
+        "why": "few",
+        "n_valid": 1
+      }
+    },
+    {
+      "name": "minus-50-is-0",
+      "note": "-50 -> 0 (valid); sorted 0,0,0 -> 0",
+      "readings": [
+        {
+          "at": 1796054400000,
+          "mm": -50
+        },
+        {
+          "at": 1796058000000,
+          "mm": 0
+        },
+        {
+          "at": 1796061600000,
+          "mm": -1
+        }
+      ],
+      "a": 1796058000000,
+      "max_hs_mm": 6000,
+      "expect": {
+        "mm": 0,
+        "n_valid": 3
+      }
+    },
+    {
+      "name": "minus-51-invalid",
+      "note": "-51 invalid: n = 2 -> few",
+      "readings": [
+        {
+          "at": 1796054400000,
+          "mm": -51
+        },
+        {
+          "at": 1796058000000,
+          "mm": 0
+        },
+        {
+          "at": 1796061600000,
+          "mm": 5
+        }
+      ],
+      "a": 1796058000000,
+      "max_hs_mm": 6000,
+      "expect": {
+        "why": "few",
+        "n_valid": 2
+      }
+    },
+    {
+      "name": "max-valid",
+      "note": "max_hs_mm itself is valid",
+      "readings": [
+        {
+          "at": 1796054400000,
+          "mm": 4000
+        },
+        {
+          "at": 1796058000000,
+          "mm": 4000
+        },
+        {
+          "at": 1796061600000,
+          "mm": 3990
+        }
+      ],
+      "a": 1796058000000,
+      "max_hs_mm": 4000,
+      "expect": {
+        "mm": 4000,
+        "n_valid": 3
+      }
+    },
+    {
+      "name": "max-plus-1-invalid",
+      "note": "max_hs_mm + 1 invalid: n = 2 -> few",
+      "readings": [
+        {
+          "at": 1796054400000,
+          "mm": 4001
+        },
+        {
+          "at": 1796058000000,
+          "mm": 4000
+        },
+        {
+          "at": 1796061600000,
+          "mm": 3990
+        }
+      ],
+      "a": 1796058000000,
+      "max_hs_mm": 4000,
+      "expect": {
+        "why": "few",
+        "n_valid": 2
+      }
+    },
+    {
+      "name": "null-ignored",
+      "note": "null readings are not valid: n = 3 of 5",
+      "readings": [
+        {
+          "at": 1796050800000,
+          "mm": null
+        },
+        {
+          "at": 1796054400000,
+          "mm": 300
+        },
+        {
+          "at": 1796058000000,
+          "mm": null
+        },
+        {
+          "at": 1796061600000,
+          "mm": 310
+        },
+        {
+          "at": 1796065200000,
+          "mm": 305
+        }
+      ],
+      "a": 1796058000000,
+      "max_hs_mm": 6000,
+      "expect": {
+        "mm": 305,
+        "n_valid": 3
+      }
+    },
+    {
+      "name": "all-ten-minutes",
+      "note": "13 readings every 10 min a-60..a+60, values 100..220 step 10; m = v[6] = 160; within 100: 100..220 except none outside 60..260 -> all 13 >= 7",
+      "readings": [
+        {
+          "at": 1796054400000,
+          "mm": 100
+        },
+        {
+          "at": 1796055000000,
+          "mm": 110
+        },
+        {
+          "at": 1796055600000,
+          "mm": 120
+        },
+        {
+          "at": 1796056200000,
+          "mm": 130
+        },
+        {
+          "at": 1796056800000,
+          "mm": 140
+        },
+        {
+          "at": 1796057400000,
+          "mm": 150
+        },
+        {
+          "at": 1796058000000,
+          "mm": 160
+        },
+        {
+          "at": 1796058600000,
+          "mm": 170
+        },
+        {
+          "at": 1796059200000,
+          "mm": 180
+        },
+        {
+          "at": 1796059800000,
+          "mm": 190
+        },
+        {
+          "at": 1796060400000,
+          "mm": 200
+        },
+        {
+          "at": 1796061000000,
+          "mm": 210
+        },
+        {
+          "at": 1796061600000,
+          "mm": 220
+        }
+      ],
+      "a": 1796058000000,
+      "max_hs_mm": 6000,
+      "expect": {
+        "mm": 160,
+        "n_valid": 13
+      }
+    },
+    {
+      "name": "exact-100-apart",
+      "note": "sorted 100,200,300; m = 200; |100-200| = 100 counts -> 3 within -> 200",
+      "readings": [
+        {
+          "at": 1796054400000,
+          "mm": 100
+        },
+        {
+          "at": 1796058000000,
+          "mm": 200
+        },
+        {
+          "at": 1796061600000,
+          "mm": 300
+        }
+      ],
+      "a": 1796058000000,
+      "max_hs_mm": 6000,
+      "expect": {
+        "mm": 200,
+        "n_valid": 3
+      }
+    },
+    {
+      "name": "101-apart",
+      "note": "sorted 99,200,301; m = 200; only 200 within 100 -> spread",
+      "readings": [
+        {
+          "at": 1796054400000,
+          "mm": 99
+        },
+        {
+          "at": 1796058000000,
+          "mm": 200
+        },
+        {
+          "at": 1796061600000,
+          "mm": 301
+        }
+      ],
+      "a": 1796058000000,
+      "max_hs_mm": 6000,
+      "expect": {
+        "why": "spread",
+        "n_valid": 3
+      }
+    }
+  ]
+}

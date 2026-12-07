@@ -1,0 +1,16 @@
+#13 2026-12-05T07:40:00.000Z json rejected sender="powscout"
+  line 3, storm_id : "missing value"
+#12 2026-12-05T06:10:00.000Z json accepted sender="powscout"
+  PICK storm_id="ALPS-20261206" resort="LECH" rank=1 line=4
+  PICK storm_id="ALPS-20261206" resort="Zermatt" rank=2 line=30
+  PICK storm_id="US-20261206" resort="Other Place" rank=1 line=60
+  PICK storm_id="bad id/../x" resort="X" rank=3 line=90
+  MARKET_READING storm_id="MR-only" resort="Y" rank=- line=120
+  heartbeat 2026-12-05T06:10:00.000Z
+#11 2026-12-04T09:10:00.000Z form accepted sender="powscout"
+  PICK storm_id="IDAHO-sv" resort="Sun Valley" rank=1 line=4
+#10 2026-12-04T08:20:00.000Z relayed accepted sender="relay"
+#9 2026-12-04T08:09:00.000Z json accepted sender="powscout"
+  PICK storm_id="OLD-storm" resort="Wolf Creek" rank=1 line=4
+#3 2026-12-01T08:00:00.000Z json accepted sender="powscout"
+  PICK storm_id="ALPS-20261206" resort="Zermatt" rank=1 line=4

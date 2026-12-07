@@ -1,0 +1,29 @@
+{
+  "v": 1,
+  "bookmark_id": 900601,
+  "format": "geosphere-tawes@1",
+  "station_id": "8989044",
+  "name": "Hahnenkamm/Sonnenrast",
+  "network": "GeoSphere TAWES",
+  "data_url": "https://dataset.api.hub.geosphere.at/v1/station/historical/tawes-v1-10min?parameters=SCHNEE&station_ids=8989044&start={tawes_from}&end={tawes_to}&output_format=csv",
+  "page_url": null,
+  "lat": 47.409167,
+  "lon": 12.359444,
+  "elevation_m": 1667,
+  "resort": "Kitzbuehel",
+  "region": "Alps",
+  "resort_lat": 47.4467,
+  "resort_lon": 12.3925,
+  "distance_km": 4.86,
+  "data_tz": null,
+  "anchor_tz": "Europe/Vienna",
+  "metadata": {
+    "method": "manual",
+    "url": "https://dataset.api.hub.geosphere.at/v1/station/historical/tawes-v1-10min?parameters=SCHNEE&station_ids=8989044&start=2026-12-02T07:00&end=2026-12-04T11:00&output_format=csv",
+    "checked_at": "2026-12-04T12:00:00Z"
+  },
+  "status": "display",
+  "source_id": null,
+  "from_pick": null,
+  "created_at": "2026-12-04T12:05:00Z"
+}

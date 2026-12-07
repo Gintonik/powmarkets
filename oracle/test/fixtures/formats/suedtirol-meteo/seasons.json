@@ -1,0 +1,59 @@
+[
+  {
+    "body": "body-61690SF-20261204T1140Z.json",
+    "url": "https://geoservices.buergernetz.bz.it/services/meteo/v1/timeseries?station_code=61690SF&sensor_code=HS&date_from=20261202&date_to=20261205",
+    "content_type": "application/json",
+    "fetched_at": "2026-12-04T11:40:00Z",
+    "result": {
+      "ok": true,
+      "days": [
+        {
+          "day": "2026-12-04",
+          "mm": 268,
+          "final": true,
+          "stamp": "2026-12-04T11:30:00Z"
+        }
+      ],
+      "stamp": "2026-12-04T11:30:00Z"
+    },
+    "label": "real response saved 2026-12-04 (newest row 12:30 CET); fetch time assumed 11:40Z"
+  },
+  {
+    "body": "body-61690SF-window-20261203T0907Z.json",
+    "url": "https://geoservices.buergernetz.bz.it/services/meteo/v1/timeseries?station_code=61690SF&sensor_code=HS&date_from=20261202&date_to=20261204",
+    "content_type": "application/json",
+    "fetched_at": "2026-12-03T09:07:00Z",
+    "label": "round at 2026-12-03 09:07Z cut from the real rows (window 20261202 .. 20261204)",
+    "result": {
+      "ok": true,
+      "days": [
+        {
+          "day": "2026-12-03",
+          "mm": 296,
+          "final": true,
+          "stamp": "2026-12-03T09:00:00Z"
+        }
+      ],
+      "stamp": "2026-12-03T09:00:00Z"
+    }
+  },
+  {
+    "body": "body-61690SF-window-20261204T0907Z.json",
+    "url": "https://geoservices.buergernetz.bz.it/services/meteo/v1/timeseries?station_code=61690SF&sensor_code=HS&date_from=20261203&date_to=20261205",
+    "content_type": "application/json",
+    "fetched_at": "2026-12-04T09:07:00Z",
+    "label": "round at 2026-12-04 09:07Z cut from the real rows (window 20261203 .. 20261205)",
+    "result": {
+      "ok": true,
+      "days": [
+        {
+          "day": "2026-12-04",
+          "mm": 296,
+          "final": true,
+          "stamp": "2026-12-04T09:00:00Z"
+        }
+      ],
+      "stamp": "2026-12-04T09:00:00Z"
+    }
+  }
+]

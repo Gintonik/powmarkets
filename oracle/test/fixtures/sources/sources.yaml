@@ -1,0 +1,135 @@
+# Test fixture for loadSources (docs/oracle.md §3.9). Example data only; not oracle/sources.yaml.
+# 1: resort report (enabled), 7: D21 station with backup 8 (enabled), 8: resort-named station
+# (enabled), 12: resort feed (recording). v0.9 review format (§3.1, §3.9).
+version: 1
+sources:
+  - id: 1
+    key: cervinia-report
+    status: enabled
+    settlement: auto
+    kind: resort_report
+    resort: Cervinia
+    region: Alps
+    name: Breuil-Cervinia official snow report
+    publisher: Cervino S.p.A.
+    url: https://example.org/snow-report
+    listing:
+      url: https://example.org/snow-report
+      quote: Neve fresca 24h
+      snapshot_sha256: "0000000000000000000000000000000000000000000000000000000000000001"
+    metric: HN_SUM
+    tz: Europe/Rome
+    day: { tz: Europe/Rome, ends_at: "08:00", label: end }
+    report: { field: value, stamp: stamp, tz: Europe/Rome, stamp_window: ["07:00", "11:00"] }
+    units: cm
+    decimal_comma: true
+    encoding: utf8
+    markers: { zero: [], trace: [], missing: ["-", ""], not_final: [] }
+    max_daily_mm: 2000
+    allowed_hosts: ["example.org"]
+    endpoint: https://example.org/api/snow.json
+    parser:
+      engine: json-path@1
+      extract:
+        value: $.report.newSnow24h
+        unit: $.report.unit
+        stamp: $.report.updatedAt
+        anchors: { "$.report.resort": Cervinia }
+    fixtures: oracle/fixtures/cervinia-report
+    notes: page updated ~07:30
+  - id: 7
+    key: meteoswiss-zer
+    status: enabled
+    settlement: auto
+    kind: station
+    resort: Zermatt
+    region: Alps
+    name: MeteoSwiss manual station Zermatt (ZER), daily fresh snow hns000d0
+    publisher: MeteoSwiss
+    url: https://data.geo.admin.ch/ch.meteoschweiz.ogd-nime/zer/ogd-nime_zer_d_recent.csv
+    named_by_resort: false
+    resort_lat: 46.0207
+    resort_lon: 7.7491
+    resort_base_m: 1620
+    resort_top_m: 3883
+    station:
+      name: MeteoSwiss Zermatt ZER
+      network: meteoswiss
+      station_id: ZER
+      lat: 46.0293
+      lon: 7.7525
+      elevation_m: 1638
+      distance_km: 0.99
+    history: true
+    publish_lag_min: 150
+    metric: HN_SUM
+    tz: Europe/Zurich
+    day: { tz: UTC, ends_at: "06:00", label: start }
+    units: cm
+    decimal_comma: false
+    encoding: utf8
+    markers: { zero: [], trace: [], missing: [""], not_final: [] }
+    max_daily_mm: 2000
+    allowed_hosts: ["data.geo.admin.ch"]
+    endpoint: https://data.geo.admin.ch/ch.meteoschweiz.ogd-nime/zer/ogd-nime_zer_d_recent.csv
+    fetch_at: ["08:30Z", "12:30Z"]
+    backup_id: 8
+    parser: { engine: meteoswiss-nime@1, extract: { field: hns000d0 } }
+    fixtures: oracle/fixtures/meteoswiss-zer
+  - id: 8
+    key: meteoswiss-zer-backup
+    status: enabled
+    settlement: auto
+    kind: station
+    resort: Zermatt
+    region: Alps
+    name: Example backup station
+    publisher: MeteoSwiss
+    url: https://example.org/backup.csv
+    listing:
+      url: https://example.org/zermatt-snow
+      quote: Measured at the Example backup station
+      snapshot_sha256: "0000000000000000000000000000000000000000000000000000000000000002"
+    history: true
+    metric: HN_SUM
+    tz: Europe/Zurich
+    day: { tz: UTC, ends_at: "06:00", label: start }
+    units: cm
+    decimal_comma: false
+    encoding: utf8
+    markers: { zero: [], trace: [], missing: [""], not_final: [] }
+    max_daily_mm: 2000
+    allowed_hosts: ["example.org"]
+    endpoint: https://example.org/backup.csv
+    fetch_at: ["08:30Z"]
+    parser: { engine: meteoswiss-nime@1, extract: { station: EXB, field: hns000d0 } }
+    fixtures: oracle/fixtures/meteoswiss-zer-backup
+  - id: 12
+    key: snowbird-report
+    status: recording
+    settlement: auto
+    kind: resort_report
+    resort: Snowbird
+    region: Rockies
+    name: Snowbird mountain report, 24 Hour Total
+    publisher: Snowbird
+    url: https://www.snowbird.com/the-mountain/mountain-report/current-conditions-weather/
+    listing:
+      url: https://www.snowbird.com/the-mountain/mountain-report/current-conditions-weather/
+      quote: 24 Hour Total
+      snapshot_sha256: "0000000000000000000000000000000000000000000000000000000000000003"
+    metric: HN_SUM
+    tz: America/Denver
+    day: { tz: America/Denver, ends_at: "05:00", label: end }
+    report: { stamp_window: ["04:00", "09:00"], stamp_kind: full }
+    units: in
+    decimal_comma: false
+    encoding: utf8
+    markers: { zero: [], trace: [], missing: [""], not_final: [] }
+    max_daily_mm: 1500
+    allowed_hosts: ["www.snowbird.com"]
+    endpoint: https://www.snowbird.com/agent-friendly/snow-reports
+    parser:
+      engine: text-regex@1
+      extract: { value: "^24 Hour Total: (\\S+) in$", stamp: "^Published Date: (.+)$" }
+    fixtures: oracle/fixtures/snowbird-report

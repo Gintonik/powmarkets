@@ -1,0 +1,18 @@
+{
+  "body": "body-2026-12-04-1800.xml",
+  "url": "https://dd.weather.gc.ca/today/observations/swob-ml/partners/bc-tran/20261204/31321/2026-12-04-1800-bc-tran-31321-AUTO-swob.xml",
+  "content_type": "application/xml",
+  "fetched_at": "2026-12-04T19:50:00Z",
+  "result": {
+    "ok": true,
+    "days": [
+      {
+        "day": "2026-12-04",
+        "mm": 700,
+        "final": true,
+        "stamp": "2026-12-04T18:00:00Z"
+      }
+    ],
+    "stamp": "2026-12-04T18:00:00Z"
+  }
+}

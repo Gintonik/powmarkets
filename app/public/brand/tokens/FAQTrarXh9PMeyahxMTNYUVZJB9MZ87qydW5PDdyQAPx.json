@@ -1,0 +1,21 @@
+{
+  "name": "Verbier YES · 35cm Dec 12",
+  "symbol": "POW-YES",
+  "description": "YES share in pow.markets market #6: Will Verbier get at least 35 cm of new snow between 2026-12-08 08:00 and 2026-12-12 08:00 (Europe/Zurich)? Pays 1 powUSD if YES. Devnet test token, no real value.",
+  "image": "https://pow.markets/brand/tokens/yes.png",
+  "external_url": "https://pow.markets/m/?id=6",
+  "attributes": [
+    {
+      "trait_type": "Market id",
+      "value": "6"
+    },
+    {
+      "trait_type": "Resort",
+      "value": "Verbier"
+    },
+    {
+      "trait_type": "Side",
+      "value": "YES"
+    }
+  ]
+}

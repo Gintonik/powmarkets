@@ -1,0 +1,11 @@
+[Unit]
+Description=pow.markets nightly full test gate on main (read-only)
+
+[Service]
+Type=oneshot
+User=pow
+Nice=10
+IOSchedulingClass=idle
+# the repo is the pow user's checkout; systemd sets HOME from User= (unit files never name home paths, F11)
+ExecStart=/bin/bash -c 'exec /bin/bash "$$HOME/pow-markets/scripts/nightly-gate.sh"'
+TimeoutStartSec=4h

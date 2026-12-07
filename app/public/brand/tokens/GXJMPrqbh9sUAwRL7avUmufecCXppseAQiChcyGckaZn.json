@@ -1,0 +1,21 @@
+{
+  "name": "Alta YES · 15cm Dec 6",
+  "symbol": "POW-YES",
+  "description": "YES share in pow.markets market #0: Will Alta get at least 15 cm of new snow between 2026-12-04 00:00 and 2026-12-07 00:00 (America/Denver)? Pays 1 powUSD if YES. Devnet test token, no real value.",
+  "image": "https://pow.markets/brand/tokens/yes.png",
+  "external_url": "https://pow.markets/m/?id=0",
+  "attributes": [
+    {
+      "trait_type": "Market id",
+      "value": "0"
+    },
+    {
+      "trait_type": "Resort",
+      "value": "Alta"
+    },
+    {
+      "trait_type": "Side",
+      "value": "YES"
+    }
+  ]
+}

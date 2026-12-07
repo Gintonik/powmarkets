@@ -1,0 +1,230 @@
+# pow.markets (docs/webapp.md §1.3, docs/oracle.md §14.5). Caddy >= 2.8 (log_skip, handle_errors <codes>).
+# Every logger rewrites inbox URIs to /in/[redacted] and drops request headers, so the inbox's secret
+# path can never reach a log, even through an error log line.
+{
+	email {$POW_ACME_EMAIL}
+	# Admin API on a unix socket in caddy-owned /run/caddy (0750, from the install's drop-in), never on
+	# loopback TCP where any local sandbox allowed 127.0.0.1 could reach it unauthenticated.
+	admin unix//run/caddy/admin.sock
+	# Error and other non-access lines never need the URI: drop it outright (security audit L1), so no
+	# spelling of the inbox path Caddy still routes (case, %49/%4E, dot segments) can reach journald.
+	log default {
+		output stderr
+		format filter {
+			wrap json
+			fields {
+				request>uri delete
+				request>headers delete
+			}
+		}
+	}
+}
+
+www.pow.markets {
+	redir https://pow.markets{uri} permanent
+}
+
+pow.markets {
+	log {
+		output stderr
+		format filter {
+			wrap json
+			fields {
+				request>uri regexp "(?i)^(/|%2f)+(i|%69|%49)(n|%6e|%4e)(/|%2f|\?|$).*" "/in/[redacted]"
+				request>headers delete
+			}
+		}
+	}
+
+	# 1. Inbox: first, exactly the oracle snippet. Nothing else touches /in/*.
+	handle /in/* {
+		log_skip
+		request_body {
+			max_size 64KB
+		}
+		# Drop the Via header Caddy adds when proxying, so an up and a down inbox answer with the
+		# same header names (the down path below also drops Server). Deferred: Caddy adds Via after
+		# reverse_proxy's header_down runs, so "header_down -Via" left it in (verify (d), 2026-12-04).
+		header {
+			defer
+			-Via
+		}
+		reverse_proxy 127.0.0.1:8788
+	}
+
+	# 2. Faucet: one exact route, POST only, straight to the faucet (pow-web is not in the path).
+	@faucet {
+		method POST
+		path /api/faucet
+	}
+	handle @faucet {
+		request_body {
+			max_size 1KB
+		}
+		rewrite * /faucet
+		reverse_proxy 127.0.0.1:8787
+	}
+
+	# 3. Relay (docs/relay.md ruling 18): only POST /api/relay/submit and GET /api/relay/info are public.
+	#    /health stays on 127.0.0.1; any other /api/relay/* path falls through to pow-web's 404.
+	@relaySubmit {
+		method POST
+		path /api/relay/submit
+	}
+	handle @relaySubmit {
+		request_body {
+			max_size 8KB
+		}
+		rewrite * /submit
+		reverse_proxy 127.0.0.1:8790
+	}
+	@relayInfo {
+		method GET
+		path /api/relay/info
+	}
+	handle @relayInfo {
+		rewrite * /info
+		reverse_proxy 127.0.0.1:8790
+	}
+
+	# 4a. Profile picture upload: POST only, up to 2 MiB. pow-web re-encodes it to a 256x256 WebP in a
+	#     short-lived worker; the uploaded bytes are never stored or served.
+	@pictureUpload {
+		method POST
+		path /api/picture
+	}
+	handle @pictureUpload {
+		request_body {
+			max_size 2MiB
+		}
+		reverse_proxy 127.0.0.1:8789
+	}
+
+	# 4. Web API.
+	handle /api/* {
+		request_body {
+			max_size 16KB
+		}
+		reverse_proxy 127.0.0.1:8789
+	}
+
+	# 4b. Home hero: the storm loop rendered by scripts/hero-loop.py (cron). Files are versioned with ?v= from
+	# hero.json; no-cache only revalidates. Temp files (.name.tmp) are never served.
+	handle /hero/* {
+		root * /srv/pow-map/data
+		@heroTmp path /hero/.*
+		respond @heroTmp 404
+		header Cache-Control "no-cache"
+		file_server
+	}
+
+	# 5. Catch-all: the static site.
+	handle {
+		root * /opt/pow-web/app/out
+		encode zstd gzip
+		header /_next/static/* Cache-Control "public, max-age=31536000, immutable"
+		# Pages and every other file: always revalidate, so a deploy is seen at once (a stale page would
+		# point at old /_next chunks).
+		@notStatic not path /_next/static/*
+		header @notStatic Cache-Control "no-cache"
+		# Token labels (SPEC v0.10 §7.6): wallets and explorers fetch the label JSONs and images from other
+		# origins, so they may read them (GET / HEAD only; nothing else is ever served here).
+		@tokenFiles {
+			path /brand/tokens/*
+			method GET HEAD
+		}
+		header @tokenFiles Access-Control-Allow-Origin "*"
+		try_files {path} {path}/index.html =404
+		file_server
+	}
+
+	# Security headers: everything except /in/* (the inbox sets its own).
+	@site not path /in/* /api/*
+	@api path /api/*
+	header @site {
+		defer
+		import /opt/pow-web/app/out-meta/csp.caddy
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "no-referrer"
+		Cross-Origin-Opener-Policy "same-origin-allow-popups"
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()"
+		-Server
+	}
+	header @api {
+		defer
+		Content-Security-Policy "default-src 'none'; frame-ancestors 'none'"
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "no-referrer"
+		-Server
+	}
+
+	# An unreachable inbox looks like any missing page.
+	handle_errors 502 503 504 {
+		# Inbox down: answer exactly like the inbox's own 404 (headers and body), so /in/* looks the
+		# same whether pow-inbox is up or down (oracle §14.5). Keep in sync with the inbox's 404.
+		@inbox path /in/*
+		handle @inbox {
+			header {
+				-Server
+				Content-Type "text/plain; charset=utf-8"
+				Cache-Control no-store
+				Referrer-Policy same-origin
+				X-Robots-Tag noindex
+				X-Frame-Options DENY
+				X-Content-Type-Options nosniff
+				Content-Security-Policy "default-src 'none'; script-src 'none'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
+			}
+			respond "Not found
+" 404
+		}
+	}
+}
+
+# map.pow.markets: the standalone POW Map (its own repo; static files in /srv/pow-map, owned by pow). Display
+# only. The one API it reads is GET /api/markets from pow-web (same origin, no CORS); every other /api/* is a 404.
+map.pow.markets {
+	encode zstd gzip
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		-Server
+	}
+	@marketsApi {
+		method GET
+		path /api/markets
+	}
+	handle @marketsApi {
+		reverse_proxy 127.0.0.1:8789
+	}
+	handle /api/* {
+		respond 404
+	}
+	handle /data/* {
+		root * /srv/pow-map
+		@hidden path /data/forecast/.job.lock /data/forecast/runs/.*
+		respond @hidden 404
+		@fresh path /data/forecast/manifest.json /data/forecast/resort-snow.json /data/forecast/resort-summit.json /data/forecast/resort-summit-blocks.json /data/forecast/station-summit.json /data/resorts.geojson
+		header @fresh Cache-Control "no-cache"
+		@frames path /data/forecast/runs/*
+		header @frames Cache-Control "public, max-age=604800, immutable"
+		file_server
+	}
+	handle /assets/* {
+		root * /srv/pow-map/site
+		@exists file
+		header @exists Cache-Control "public, max-age=31536000, immutable"
+		file_server
+	}
+	handle {
+		root * /srv/pow-map/site
+		@dot path /.*
+		respond @dot 404
+		header Cache-Control "no-cache"
+		try_files {path} /index.html
+		file_server
+	}
+}

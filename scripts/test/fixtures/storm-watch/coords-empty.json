@@ -1,0 +1,5 @@
+{
+  "format": "pow.storm-watch-coords/1",
+  "note": "Test table with no resorts: keeps the end-to-end tests independent of scripts/storm-watch-coords.json.",
+  "resorts": {}
+}

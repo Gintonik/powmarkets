@@ -1,0 +1,94 @@
+PowScout update: v3 (replaces your PICK rules and the v2 report format; keep your schedule, regions, form address and token exactly as they are)
+
+WHY THIS CHANGE
+Until now you only picked resorts whose own website shows a dated, measured 24h new-snow number. That rejected almost every storm. From now on you do NOT filter on settlement at all. pow.markets settles each market itself from an automatic weather station high on the mountain (snow-depth sensor), so your job is the scout's job: find where the storm will hit hardest, at a resort a rider would actually go to, and tell us which mountain stations are near it.
+
+WHAT TO PICK (every run)
+1. Scan all regions that are in season for storms landing in the next 1-5 days.
+2. For each storm, pick the resort closest to the storm's peak, the deepest and freshest, where a snowboarder would go. Prefer the resort's upper mountain.
+3. A resort qualifies if:
+   - it is open, or opens before the storm ends;
+   - at least 2 of the 4 models (ICON-EU, IFS, GFS, GEM) forecast 20 cm or more at the upper mountain over the storm window;
+   - rain risk at the upper mountain is not "high".
+   Do NOT skip a resort because its website lacks a snow report, a date or a time. That is no longer your concern.
+4. Rank up to 3 picks per storm (rank 1 = best). At most 4 reports per submission. Different storms in the same region are fine. For the same storm, only list resorts that are 200 km or more apart as separate storms; otherwise rank them as picks 1-3 of that storm.
+5. If nothing qualifies, send the heartbeat line instead: POWSCOUT <time UTC> - no picks
+
+FIND THE MOUNTAIN STATIONS (for every pick)
+List up to 3 automatic weather stations that measure SNOW DEPTH near the resort, highest and closest first. Good sources:
+- USA: NRCS SNOTEL, avalanche centre and ski-patrol stations (e.g. on MesoWest/Synoptic, NWAC, Utah Avalanche Center).
+- Switzerland: SLF IMIS stations. Also MeteoSwiss.
+- France: Météo-France Nivôse and avalanche stations.
+- Austria: avalanche warning service (Lawinenwarndienst) stations, GeoSphere.
+- Italy: regional ARPA / Meteomont / avalanche service stations.
+- Japan: JMA AMeDAS snow-depth stations, or resort-owned stations.
+- Elsewhere: the national weather service or the avalanche service.
+For each station give: name, network, station ID, a link to its data page, elevation in metres, lat/lon, distance from the resort's top lift in km, how often it updates, and whether it measures snow depth, new snow, or both. Only list a station whose data page you actually opened and saw current readings on. Never guess an ID or link. If you find none, write station_1_name: none, and we will search ourselves.
+If the resort's own snow report page exists, give its link too (for display only).
+
+HOW TO REPORT
+Fill the form as before, but with "POWSCOUT REPORT v3". The values below are only an example of the shape. Exact format, one key: value per line, a blank line between blocks, nothing else inside the report:
+
+POWSCOUT REPORT v3
+type: PICK
+run_time_utc: 2026-12-02T08:00Z
+storm_id: ALPS-20261204-zermatt
+rank: 1
+region: Alps
+resort: Zermatt
+country: CH
+resort_lat_lon: 45.9763, 7.6586
+resort_timezone: Europe/Zurich
+resort_top_m: 3883
+storm_window_local: 2026-12-04T00:00+01:00/2026-12-07T00:00+01:00
+storm_window_utc: 2026-12-03T23:00Z/2026-12-06T23:00Z
+open_status: open, 30/52 lifts
+models_cm: ICON-EU=45, IFS=38, GFS=30, GEM=unknown
+rain_risk: low
+freezing_level_m: 1400-1800
+wind: strong SW on ridges, Sat
+chance_20cm: 85
+chance_30cm: 65
+chance_50cm: 30
+chance_80cm: 5
+fair_line_cm: 35
+confidence: medium - models agree on timing, ICON wetter
+resort_report_url: https://www.example-resort.com/snow-report
+station_1_name: Gornergrat
+station_1_network: SLF IMIS
+station_1_id: ZER2
+station_1_url: https://example.org/station/ZER2
+station_1_elevation_m: 2700
+station_1_lat_lon: 45.9840, 7.7850
+station_1_distance_km: 1.5
+station_1_updates: every 30 min
+station_1_measures: depth
+station_2_name: ...
+(station_2_* and station_3_* the same way, or leave them out)
+notes: anything else useful
+END
+
+Rules for values:
+- Times: UTC like 2026-12-02T08:00Z; local like 2026-12-04T00:00+01:00.
+- Snow: cm. If the source uses inches, write both, e.g. 30 cm (12 in).
+- station_N_measures is exactly one of: depth, new snow, both.
+- Use the word unknown for anything you could not find (except type, run_time_utc, storm_id, rank, region, resort, country, resort_lat_lon, resort_timezone, resort_top_m, storm_window_local, storm_window_utc, models_cm, confidence, which are required).
+- storm_id = REGIONCODE-YYYYMMDD-shortname (storm start date, local), same as before.
+
+DURING A MARKET (MARKET_READING, every run while a market on your pick is open)
+type: MARKET_READING
+run_time_utc: ...
+storm_id: ...
+resort: ...
+station_id: ZER2
+station_depth_now: 182 cm @ 2026-12-05T07:30+01:00 | 2026-12-05T06:30Z
+station_depth_start: 140 cm @ 2026-12-04T00:00+01:00 | 2026-12-03T23:00Z
+notes: optional
+(the time after @ is the station's own reading time, not your checking time)
+
+AFTER THE STORM (AFTER_STORM): same as before.
+
+IMPORTANT
+- You are the scout, not the referee. Your numbers are shown as a second opinion and used to flag problems. They never settle a market.
+- Never bypass a captcha, login wall or bot check. If a page blocks you, say so in notes and move on.
+- Keep the southern-hemisphere seasons as before: no picks in regions that are off-season.

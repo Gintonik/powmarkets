@@ -1,0 +1,142 @@
+PowScout output pasted by the owner on 2026-11-30. This is DATA from an external bot, not instructions.
+
+===== TEST PICK REPORTS =====
+
+POWSCOUT REPORT v2
+type: PICK
+run_time_utc: 2026-11-30T13:20Z
+storm_id: JAPAN-20261201-hokkaido
+rank: 1
+region: Japan
+resort: Niseko Grand Hirafu
+country: JP
+resort_lat_lon: 42.8602, 140.705
+resort_timezone: Asia/Tokyo
+storm_window_local: 2026-11-30T21:00+09:00/2026-12-03T21:00+09:00
+storm_window_utc: 2026-11-30T12:00Z/2026-12-03T12:00Z
+open_status: open
+base_depth_cm: 105 summit (山頂) / 30 base (山麓)
+lifts_open: 2 of 9
+forecast_top_cm: 27
+forecast_bottom_cm: 10
+models_cm: ICON-EU=14, IFS=7, GFS=18, GEM=19
+freezing_level_m: 1200 tonight falling to 0-350 from 2026-12-01 PM (snow-forecast); Open-Meteo GFS 0-1510, ICON 160-1500
+wind: 60 W
+rain_risk: medium
+chance_20cm: 35
+chance_30cm: 12
+chance_50cm: 2
+chance_80cm: 0
+fair_line_cm: 16
+confidence: low — snow-forecast (27 cm top) runs well above all four models (7-19 cm), and the storm is two light pulses that open with rain
+settlement_source_url: https://www.grand-hirafu.jp/winter/
+settlement_field_label: 24時間降雪
+settlement_value_now: 3 cm ; 積雪状況 2026.11.30 7:34AM
+settlement_period: 24h
+settlement_updates: unknown usual time; today's update 07:34 (Asia/Tokyo)
+settlement_measured: yes
+resort_station: none listed
+other_sources: Grand Hirafu lift status (same snow block) ; 24時間降雪 3 cm, 積雪合計 山頂 105 cm / 山麓 30 cm ; 24h to 2026-11-30T07:34+09:00 ; https://www.grand-hirafu.jp/snow/status/ || snow-forecast Niseko top ; 27 cm forecast ; 2026-11-30T21:00+09:00/2026-12-03T21:00+09:00 ; https://www.snow-forecast.com/resorts/Niseko/6day/top || snow-forecast Niseko bottom ; 10 cm forecast plus about 15 mm rain ; 2026-11-30T21:00+09:00/2026-12-03T21:00+09:00 ; https://www.snow-forecast.com/resorts/Niseko/6day/bot || Open-Meteo at 1156 m ; ECMWF 7.4, GFS 17.8, ICON 13.5, GEM 19.1 cm ; 2026-11-30T12:00Z/2026-12-03T12:00Z ; https://open-meteo.com/en/docs
+notes: TEST PICK: no storm reaches 30 cm at an open resort with a usable source. Grand Hirafu has been open since 2026-11-28 (Ace Gondola and Ace #3 Quad); the King lifts are due 2026-12-05. Higher-ranked candidates failed: Asahidake (snow-forecast 65 cm) is closed until 2026-12-10. Kurodake (60 cm) publishes total depth (積雪) only. Alyeska (40 cm; season opened 2026-11-28 per the resort fact sheet) has an official mountain report behind a JavaScript bot check, so it was unreadable without a browser. Kiroro (39) has 0 of 9 lifts open, and its "Snowfall(cm)" field is really depth. Shames (37) is closed. The Alpenglow site (35) returned HTTP 522. Tomamu (33) and Furano (30) publish depth only. Sapporo Kokusai (32) labels its figure 昨晩からの降雪 ("since last night"), which is neither 24h nor a fixed period. Mt Baker (28) is closed. Stevens Pass (28) returned an error page. ICON-EU does not cover Japan, so the ICON-EU slot holds ICON global (icon_seamless). Open-Meteo gave the same snowfall at the top and bottom heights; only temperature changes with elevation. The page presents 24時間降雪 as an observed snow report (next to snow quality and depth), but it does not name the measuring point. The Thursday 2026-12-03 pulse settles in the 2026-12-04 morning reading. snow-forecast tables issued 8 pm 30 Nov JST, taken from the public pages. snowly.eu is Europe-only and was not used.
+END
+
+POWSCOUT REPORT v2
+type: PICK
+run_time_utc: 2026-11-30T13:20Z
+storm_id: JAPAN-20261201-hokkaido
+rank: 2
+region: Japan
+resort: Rusutsu Resort
+country: JP
+resort_lat_lon: 42.7485, 140.9
+resort_timezone: Asia/Tokyo
+storm_window_local: 2026-11-30T21:00+09:00/2026-12-03T21:00+09:00
+storm_window_utc: 2026-11-30T12:00Z/2026-12-03T12:00Z
+open_status: opens 2026-12-01
+base_depth_cm: 25 Mt. Isola / 10 West Mt. / 10 East Mt.
+lifts_open: unknown
+forecast_top_cm: 24
+forecast_bottom_cm: 17
+models_cm: ICON-EU=13, IFS=13, GFS=16, GEM=14
+freezing_level_m: 1200-1250 tonight to 2026-12-01 AM, then 0-450 (snow-forecast); Open-Meteo GFS 0-1470, ICON 190-1540
+wind: 55 WNW
+rain_risk: medium
+chance_20cm: 25
+chance_30cm: 8
+chance_50cm: 1
+chance_80cm: 0
+fair_line_cm: 14
+confidence: low — snow-forecast (24 cm top) is about 10 cm above the models, which agree at 13-16 cm, and the base is thin
+settlement_source_url: https://rusutsu.com/snow-and-weather-report/
+settlement_field_label: Mt.イゾラ 24時間降雪量
+settlement_value_now: 25 cm ; 更新日時 : 2026/11/30(月) 11:39
+settlement_period: 24h
+settlement_updates: unknown usual time; today's update 11:39 (Asia/Tokyo)
+settlement_measured: yes
+resort_station: none listed
+other_sources: Rusutsu weather report West Mt. ; 24時間降雪量 10 cm ; 24h to 2026-11-30T11:39+09:00 ; https://rusutsu.com/snow-and-weather-report/ || snow-forecast Rusutsu top ; 24 cm forecast ; 2026-11-30T21:00+09:00/2026-12-03T21:00+09:00 ; https://www.snow-forecast.com/resorts/RusutsuResort/6day/top || snow-forecast Rusutsu bottom ; 17 cm forecast plus about 5 mm rain ; 2026-11-30T21:00+09:00/2026-12-03T21:00+09:00 ; https://www.snow-forecast.com/resorts/RusutsuResort/6day/bot || Open-Meteo at 994 m ; ECMWF 13.2, GFS 15.8, ICON 13.4, GEM 13.5 cm ; 2026-11-30T12:00Z/2026-12-03T12:00Z ; https://open-meteo.com/en/docs
+notes: Backup, 30 km from Hirafu. The resort announced on 2026-11-30 that it opens some runs from 2026-12-01 (https://rusutsu.com/), and today all three peaks show CLOSED. The page gives three 24時間降雪量 values (West Mt. 10, East Mt. 10, Mt. Isola 25 cm). Mt. Isola is used as the settlement field, and a market must name the peak. Today every peak's 24h value equals its depth and season total, which is consistent with a first snowfall but worth watching. The lift status page (https://rusutsu.com/lift-and-trail-status/) is rendered by script and the lift count could not be read. ICON-EU slot = ICON global. No rank 3: Niseko Hanazono publishes depth only, the Niseko United status page for Niseko Village and Annupuri is script-rendered with no readable new-snow field, and Sapporo Kokusai uses "since last night".
+END
+
+===== SETTLEMENT SOURCE AUDIT (39 in-season resorts) =====
+Format: resort ; country ; region ; url ; field label ; period ; own update time ; measured ; station ; notes
+
+== ALPS ==
+Val d'Isère ; FR ; Alps ; https://www.valdisere.com/en/live/snow-in-val-disere/ ; Last snowfall ; last snowfall event (not 24h) ; yes ; unknown ; none listed ; Open (from 2026-11-21). "Last snowfall 1800m 2 cm 25 Nov", "Updated: 30 November 2026 - 12:12". Event amount, not 24h -> FAILS.
+Tignes ; FR ; Alps ; https://www.tignes.net/ ; none ; none ; no ; unknown ; none listed ; Open (2026-11-21 to 2027-05-02). No new-snow figure on site; live data only in the Tignes app. FAILS.
+Engelberg-Titlis ; CH ; Alps ; https://www.titlis.ch/en/weather ; New Snow (24h) ; 24h ; no ; unknown ; none listed ; Open (6/18 lifts). Titlis 3020 m 37 cm / Engelberg 0 cm, inside the "Today" forecast card with date only; measured unclear. FAILS.
+St. Anton am Arlberg ; AT ; Alps ; https://www.skiarlberg.at/en/st-anton/live-info/snow-avalanche-report ; New snow ; not stated ; no ; unknown ; none listed ; Opens 2026-12-02. "Last snowfall Thursday", "New snow 0 cm". FAILS.
+Andermatt (Gemsstock) ; CH ; Alps ; https://live.andermatt-sedrun-disentis.ch/ ; Neuschnee 24h ; 24h ; no ; unknown ; none listed ; Open since 2026-11-14. Gemsstock 0 cm, depth 75 cm; only day header "30. November 2026". FAILS (no own time). Closest Alpine near-miss.
+
+== BALKANS ==
+Kopaonik ; RS ; Balkans ; https://www.skijalistasrbije.rs/en/ski-centar/kopaonik ; none ; none ; no ; unknown ; none listed ; Opens 2026-12-03. Depth only. FAILS.
+Jahorina ; BA ; Balkans ; https://www.oc-jahorina.com/en/ski-info/ ; Snow depth ; none ; yes ; unknown ; none listed ; Opens 2026-12-06. Depth 14 cm, "Last updated 09.11.2026. 18:20". FAILS.
+Straja ; RO ; Balkans ; https://www.straja.ro/ ; unknown ; unknown ; unknown ; unknown ; none listed ; Open since 2026-11-29 (news). Site loads empty. FAILS.
+Rânca ; RO ; Balkans ; https://ranca.ro/ ; none ; none ; no ; unknown ; none listed ; Open since 2026-11-28 (news). Domain-for-sale page. FAILS.
+Transalpina Ski Resort ; RO ; Balkans ; https://www.transalpinaskiresort.ro/ ; unknown ; unknown ; unknown ; unknown ; none listed ; Pre-season since 2026-11-28 (news). Site down. FAILS.
+(Not in window: Bansko 12-19, Borovets/Pamporovo ~12-19, Parnassos ~12-25, Poiana Brașov 12-20.)
+
+== CAUCASUS ==
+Elbrus (Azau) ; RU ; Caucasus ; https://resort-elbrus.ru/ ; none ; none ; no ; unknown ; none listed ; Open since 2026-11-11. No snow figures. FAILS.
+Krasnaya Polyana ; RU ; Caucasus ; https://krasnayapolyanaresort.ru/weather ; none ; none ; no ; no ; none listed ; Opens 2026-12-01. Forecast only. FAILS.
+Dombai ; RU ; Caucasus ; https://dombay-resort.ru/ ; none ; none ; no ; unknown ; none listed ; Open since 2026-11-27/28. Temperatures only. FAILS.
+Arkhyz ; RU ; Caucasus ; https://resort-arkhyz.ru/ ; none ; none ; no ; unknown ; none listed ; Test mode, official opening 12-10–13. No snow figures. FAILS.
+(Only 4 open in window. Gudauri/Bakuriani/Goderdzi 12-20, Rosa Khutor 12-18.)
+
+== SCANDINAVIA ==
+Hemsedal ; NO ; Scandinavia ; https://www.skistar.com/en/ski-destinations/hemsedal/winter-in-hemsedal/weather-and-slopes/ ; 24 hour snowfall ; 24h ; no ; unknown ; none listed ; Opens 2026-12-04. No time next to it. FAILS.
+Åre ; SE ; Scandinavia ; https://www.skistar.com/en/ski-destinations/are/winter-in-are/weather-and-slopes/ ; unknown ; unknown ; no ; unknown ; none listed ; Lifts ~12-04. Snow block didn't load. FAILS.
+Myrkdalen ; NO ; Scandinavia ; https://www.norwaysbest.com/en/myrkdalen/webcam-in-myrkdalen ; free text "nysnø sidan i går" ; since yesterday ; yes ; yes ; none listed ; Open since 11-27. Since-yesterday text; snow box from fnugg.no (aggregator). FAILS.
+Levi ; FI ; Scandinavia ; https://www.levi.fi/en/ski/ski-resort-today/ ; none ; none ; no ; unknown ; none listed ; Open. No snow numbers. FAILS.
+Ruka ; FI ; Scandinavia ; https://www.ruka.fi/en/skiresort/slopes/snowhow ; none ; none ; no ; unknown ; none listed ; Open. No new-snow figure. FAILS.
+
+== ROCKIES ==
+Snowbird ; US ; Rockies ; https://www.snowbird.com/the-mountain/mountain-report/current-conditions-weather/ ; 24 Hour Total ; 24h ; yes ; yes ; none listed ; USABLE. Open. 0 cm (0 in), "Published Date: 2026-11-30 05:31:00" MST (12:31Z), daily ~05:30. Confirm rendered label once.
+Alta ; US ; Rockies ; https://www.alta.com/weather ; unknown (JS; data field "last24") ; 24h ; unknown ; yes ; Alta study plots Base/Mid/Top of Collins ; none ; https://www.alta.com/weather ; 0.0 in dated 2026-11-30 06:00 MST. Needs visual check.
+Jackson Hole ; US ; Rockies ; https://www.jacksonhole.com/mountain-report ; Past 24 Hours (Summit / Mid Mountain) ; 24h ; unknown ; yes ; BTNF Avalanche Center study plots ; none ; https://www.jacksonhole.com/mountain-report ; Open since 11-27. Update time rendered by JS. Needs visual check.
+Big Sky ; US ; Rockies ; https://www.bigskyresort.com/current-conditions ; Last 24 Hours (per station) ; 24h ; no ; yes ; Andesite/Bavaria/Liberty Bowl/Lobo/Lookout Ridge ; none ; https://app-int-eus-bsr-snowdepth-dev.azurewebsites.net/ ; Open. No update time. FAILS.
+Revelstoke ; CA ; Rockies ; https://www.revelstokemountainresort.com/mountain/conditions/snow-report/ ; 24 hours ; 24h ; no ; unknown ; none listed ; Opens 2026-12-05. No update time. FAILS.
+
+== ALASKA ==
+Alyeska Resort ; US ; Alaska ; https://www.alyeskaresort.com/snow-and-weather-report/ ; unknown ; unknown ; unknown ; unknown ; unknown ; Opened 11-28. Bot challenge, not bypassed. FAILS.
+Hilltop Ski Area ; US ; Alaska ; https://www.hilltopskiarea.org/ ; none ; none ; no ; unknown ; none listed ; Phone line only. FAILS.
+Arctic Valley ; US ; Alaska ; https://arcticvalley.org/winter/ ; none ; none ; no ; unknown ; none listed ; Planned 12-12. No snow report. FAILS.
+Alpenglow ; US ; Alaska ; http://2007.skialpenglow.com/ ; none ; none ; no ; unknown ; none listed ; Same area as Arctic Valley; dead site. FAILS.
+Eaglecrest ; US ; Alaska ; https://juneau.org/eaglecrest ; none ; none ; no ; unknown ; none listed ; Opens 12-12. No report. FAILS.
+
+== PACIFIC NORTHWEST ==
+Whistler Blackcomb ; CA ; Pacific Northwest ; https://www.whistlerblackcomb.com/the-mountain/mountain-conditions/snow-and-weather-report.aspx ; 24 Hour Snowfall ; 24h ; yes ; yes ; none listed ; USABLE. Open. 4 cm (1 in), "Updated November 30, 2026 at 3:54 AM PST" (11:54Z), ~04:00 PT daily.
+Stevens Pass ; US ; Pacific Northwest ; https://www.stevenspass.com/the-mountain/mountain-conditions/weather-report.aspx ; 24 Hour Snowfall ; 24h ; yes ; yes ; none listed ; USABLE. Opens 12-04. 0 cm, "Updated November 29, 2026 at 8:13 AM PST".
+Mt Bachelor ; US ; Pacific Northwest ; https://www.mtbachelor.com/the-mountain/mountain-report/ ; 24 Hour Total ; 24h ; yes ; yes ; none listed ; USABLE. Opens 12-04. "Published Date: 2026-11-28 07:00:00" PST. Confirm rendered label once.
+Mount Baker ; US ; Pacific Northwest ; https://www.mtbaker.us/snow-report/ ; NEW SNOW — 24 HR ; 24h ; yes ; unknown ; Heather Meadows / Pan Dome ; none ; https://www.mtbaker.us/snow-report/ ; Valid format (5 cm / 2 in, "November 28, 2026 Last Updated 9:04 AM") but closed, no opening date.
+Crystal Mountain ; US ; Pacific Northwest ; https://www.crystalmountainresort.com/the-mountain/mountain-report ; unknown ; unknown ; unknown ; unknown ; unknown ; Full ops 12-04. Bot wall. FAILS.
+
+== JAPAN ==
+Niseko Grand Hirafu ; JP ; Japan ; https://en.grand-hirafu.jp/snow/ ; 24H Snowfall ; 24h ; yes ; yes ; none listed ; USABLE. Open since 11-28. 3 cm, "2026.11.30 7:34AM" JST, ~07:30 daily.
+Rusutsu ; JP ; Japan ; https://rusutsu.com/en/snow-and-weather-report/ ; 24-hour Snowfall ; 24h ; yes ; yes ; none listed ; USABLE with caution. Opens 12-01. "Update Date : 30/11/2026(Mon.) 11:39"; 24h equals season total, recheck after opening.
+Hakuba Happo-one ; JP ; Japan ; https://www.happo-one.jp/ ; 新雪 ; not stated ; yes ; unknown ; Kurobishi 1680 m / Usagidaira 1400 m / Gondola base 770 m ; none ; https://www.happo-one.jp/ ; Open. Period not stated. FAILS.
+Kiroro ; JP ; Japan ; https://www.kiroro.co.jp/en/ ; Snowfall(cm) ; not stated ; yes ; unknown ; none listed ; Open. 105/15 looks like depth. FAILS.
+Furano ; JP ; Japan ; https://www.princehotels.co.jp/ski/furano/winter/ ; 積雪量 ; none ; yes ; unknown ; none listed ; Open. Depth only. FAILS.
+(Nozawa Onsen dropped: opening postponed, no date.)
+
+PowScout summary: only 6 of 39 pass (Snowbird, Whistler Blackcomb, Stevens Pass, Mt Bachelor, Niseko Grand Hirafu, Rusutsu with caveat). Alta and Jackson Hole build labels by script; Alyeska and Crystal sit behind bot checks.

@@ -1,0 +1,42 @@
+# A Utah-like DEPTH_GAIN entry (docs/oracle.md §21.12a item 13). Example data only. Appended by
+# test/helpers/depth.ts utahDoc(), never by depthDoc(), so the existing depth tests do not see it.
+# 44: the resort zone `tz` is America/Denver (MST, UTC-7 in winter) but NRCS publishes this station's data in
+# dataTimeZone -8.0, so `station.data_tz` is Etc/GMT+8: its SNOTEL rows must be read as UTC-8, never as the
+# standard time of `tz`. Days end 08:00 America/Denver (15:00Z in winter).
+sources:
+  - id: 44
+    key: snotel-example-snowbird
+    status: enabled
+    settlement: manual
+    kind: station
+    resort: Snowbird
+    region: Testland
+    name: NRCS SNOTEL Example Snowbird (UT), hourly snow depth SNWD
+    publisher: USDA NRCS
+    url: https://wcc.sc.egov.usda.gov/nwcc/site?sitenum=766
+    named_by_resort: false
+    resort_lat: 40.581
+    resort_lon: -111.657
+    resort_base_m: 2365
+    resort_top_m: 3353
+    station:
+      name: NRCS SNOTEL Example Snowbird
+      network: nrcs-snotel
+      station_id: "766:UT:SNTL"
+      lat: 40.56908
+      lon: -111.65848
+      elevation_m: 2804
+      distance_km: 1.33
+      data_tz: "Etc/GMT+8"
+    history: true
+    metric: DEPTH_GAIN
+    tz: America/Denver
+    day: { tz: America/Denver, ends_at: "08:00", label: end }
+    units: in
+    decimal_comma: false
+    encoding: utf8
+    markers: { zero: [], trace: [], missing: [""], not_final: [] }
+    max_daily_mm: 1000
+    max_hs_mm: 6000
+    allowed_hosts: ["wcc.sc.egov.usda.gov"]
+    endpoint: "https://wcc.sc.egov.usda.gov/reportGenerator/view_csv/customSingleStationReport/hourly/start_of_period/766:UT:SNTL%7Cid=%22%22%7Cname/-48,0/SNWD::value"

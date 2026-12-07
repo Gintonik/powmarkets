@@ -1,0 +1,49 @@
+# PowScout regions (docs/oracle.md §13, §14.4; SPEC §6.5). Open list: the project lead may add regions.
+# `name` is what PowScout writes in `region:`; `code` is the prefix of its storm ids.
+# Codes: upper-case letters and digits, starting with a letter, 2-16 characters, unique.
+# `season` (optional, v0.9, docs/oracle.md §13 D31): UTC dates "MM-DD", inclusive at both ends;
+# from > to wraps the year; no `season` key = in season all year. A PICK whose storm_window_utc start
+# date is outside the season is refused.
+regions:
+  - name: Alps
+    code: ALPS
+    season: { from: "11-01", to: "04-30" }
+  - name: Balkans
+    code: BALKANS
+    season: { from: "11-01", to: "04-30" }
+  - name: Caucasus
+    code: CAUCASUS
+    season: { from: "11-01", to: "04-30" }
+  - name: Pyrenees
+    code: PYRENEES
+    season: { from: "12-01", to: "04-15" }
+  - name: Carpathians
+    code: CARPATHIANS
+    season: { from: "12-01", to: "04-15" }
+  - name: Scandinavia
+    code: SCANDI
+    season: { from: "11-01", to: "04-30" }
+  - name: Rockies
+    code: ROCKIES
+    season: { from: "11-01", to: "04-30" }
+  - name: Alaska
+    code: ALASKA
+    season: { from: "11-01", to: "04-30" }
+  - name: Pacific NW
+    code: PNW
+    season: { from: "11-01", to: "04-30" }
+  - name: California
+    code: CALIFORNIA
+    season: { from: "11-01", to: "04-30" }
+  - name: Japan
+    code: JAPAN
+    season: { from: "11-01", to: "04-30" }
+  - name: Eastern North America
+    code: EASTNA
+    season: { from: "11-15", to: "04-15" }
+  - name: Andes
+    code: ANDES
+    season: { from: "05-01", to: "10-31" }
+  - name: New Zealand
+    code: NZ
+    season: { from: "05-01", to: "10-31" }

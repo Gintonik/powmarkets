@@ -1,0 +1,3 @@
+# Blocked nickname words (docs/webapp.md §4.6 step 9). Owner-editable.
+# One lowercase word per line; each is matched as a substring of the nickname's skeleton.
+# Lines starting with # and blank lines are ignored.

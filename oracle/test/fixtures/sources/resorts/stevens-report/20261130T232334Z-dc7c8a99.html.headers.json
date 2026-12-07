@@ -1,0 +1,10 @@
+{
+  "url": "https://www.stevenspass.com/the-mountain/mountain-conditions/weather-report.aspx",
+  "final_url": "https://www.stevenspass.com/the-mountain/mountain-conditions/weather-report.aspx",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8",
+    "date": "Mon, 30 Nov 2026 23:23:36 GMT"
+  },
+  "fetched_at_ms": 1796081014634
+}

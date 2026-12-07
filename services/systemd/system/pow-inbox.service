@@ -1,0 +1,81 @@
+# pow.markets PowScout inbox (docs/oracle.md §13, §14.4): SYSTEM unit, installed by
+# scripts/devnet-inbox-system.sh (operator only, after approval; §14.6). It must listen on
+# 127.0.0.1:8788 before Caddy reloads (§14.5). The installer refuses a unit source that still points at the keeper release.
+# Runs as its own throwaway system user (DynamicUser) from a root-owned read-only copy in
+# /opt/pow-inbox (needs oracle/node_modules for `yaml`). It holds no chain key, no oracle key and
+# no operator credentials, and it needs no outbound network: only loopback, for Caddy. Its three secret
+# files (the URL path secret, the token hashes, the nonce key) are handed in by systemd as read-only
+# credentials from /etc/credstore; the app reads them from $CREDENTIALS_DIRECTORY (%d).
+[Unit]
+Description=pow.markets PowScout inbox (devnet)
+After=network.target
+StartLimitIntervalSec=600
+StartLimitBurst=5
+
+[Service]
+Type=simple
+DynamicUser=yes
+WorkingDirectory=/opt/pow-inbox/oracle
+Environment=NODE_ENV=production
+Environment=INBOX_HOST=127.0.0.1 INBOX_PORT=8788
+Environment=INBOX_ORIGIN=https://pow.markets
+Environment=INBOX_NOTIFIER=log
+Environment=INBOX_REGIONS=/opt/pow-inbox/config/regions.yaml
+Environment=INBOX_DB=/var/lib/pow-inbox/inbox.sqlite
+LoadCredential=inbox-secret
+LoadCredential=inbox-tokens
+LoadCredential=inbox-nonce-key
+Environment=INBOX_SECRET_FILE=%d/inbox-secret
+Environment=INBOX_TOKENS_FILE=%d/inbox-tokens
+Environment=INBOX_NONCE_KEY_FILE=%d/inbox-nonce-key
+ExecStart=/opt/pow-inbox/node/bin/node --max-old-space-size=192 /opt/pow-inbox/oracle/src/inbox/main.ts
+Restart=on-failure
+RestartSec=30
+RestartPreventExitStatus=2
+KillSignal=SIGTERM
+TimeoutStopSec=30
+StateDirectory=pow-inbox
+StateDirectoryMode=0700
+
+# --- hardening (the block pow-keeper.service has, plus the network and /opt lines below; `check` and
+# `install` probe a throwaway unit with every line of this block)
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+PrivateUsers=yes
+PrivateIPC=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+LockPersonality=yes
+ProtectProc=invisible
+ProcSubset=pid
+ProtectClock=yes
+ProtectHostname=yes
+ProtectKernelLogs=yes
+RestrictNamespaces=yes
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged
+SystemCallArchitectures=native
+RestrictAddressFamilies=AF_INET
+# No outbound network: only loopback stays reachable (the inbox answers the local reverse proxy on
+# 127.0.0.1); every other address is denied.
+IPAddressDeny=any
+IPAddressAllow=127.0.0.1/32
+SocketBindAllow=tcp:8788
+SocketBindDeny=any
+MemoryMax=256M
+TasksMax=64
+CapabilityBoundingSet=
+UMask=0077
+# Only this release is visible under /opt: an empty read-only tmpfs hides everything else there
+# (the keeper, faucet and website releases). scripts/devnet-inbox-system.sh check proves it.
+TemporaryFileSystem=/opt:ro
+BindReadOnlyPaths=-/opt/pow-inbox
+
+[Install]
+WantedBy=multi-user.target

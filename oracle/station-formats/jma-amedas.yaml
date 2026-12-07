@@ -1,0 +1,43 @@
+# JMA AMeDAS automatic stations through the bosai point JSON (docs/oracle.md §21.1, §21.12a item 12).
+# 3-hour block files YYYYMMDD_HH.json (JST, HH = 00, 03, ... 21), key YYYYMMDDHHmmss, "snow": [depth cm, flag];
+# flag 0 = valid. Each round fetches the previous and the current block ({block3h}) and counts only if both read.
+# Read by depth-readers.ts jmaAmedasPoint with the station check (prefNumber / observationNumber).
+# Unit conversion: centimetres to whole millimetres, x10, rounded down once. A flagged or null value is absent.
+version: 1
+name: jma-amedas
+rev: 1
+title: JMA AMeDAS automatic stations, snow depth
+networks:
+  - JMA AMeDAS
+  - AMeDAS
+measures: depth
+engine: depth-jma-amedas@1
+extract:
+  field: snow
+station_id:
+  pattern: "^[0-9]{5}$"
+  max_len: 6
+hosts:
+  - www.jma.go.jp
+data_url: "https://www.jma.go.jp/bosai/amedas/data/point/{id}/{block3h}.json"
+page_url: null
+page_hosts:
+  - www.jma.go.jp
+metadata: null
+units: cm
+decimal_comma: false
+encoding: utf8
+markers:
+  zero: []
+  trace: []
+  missing: []
+  not_final: []
+max_mm: 8000
+time:
+  payload: network_fixed
+  network_tz: Asia/Tokyo
+anchor_tz:
+  - Asia/Tokyo
+schedule:
+  every_min: 30
+settle_ok: false

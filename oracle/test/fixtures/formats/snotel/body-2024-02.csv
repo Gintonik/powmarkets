@@ -1,0 +1,108 @@
+#------------------------------------------------- WARNING --------------------------------------------
+# 
+# The data you have obtained from this automated Natural Resources Conservation Service 
+# database are subject to revision regardless of indicated Quality Assurance level. 
+# Data are released on condition that neither the NRCS nor the United States Government 
+# may be held liable for any damages resulting from its use. 
+# 
+# SNOTEL air temperature data contains a known bias. This bias is rooted in the sensor 
+# conversion equation and varies through the output range. Solutions are in development. 
+# For more information go to Air Temperature Bias Correction. 
+# 
+# Help and Tutorials: https://www.nrcs.usda.gov/sites/default/files/2023-03/Report%20Generator%20Help%20Guide.pdf
+# Air Temperature Bias Correction: https://www.nrcs.usda.gov/wps/portal/wcc/home/snowClimateMonitoring/temperature/temperatureBiasCorrection/
+# 
+# Support Contact: FPACITServiceDesk@usda.gov
+# 
+#------------------------------------------------------------------------------------------------------
+# 
+# Reporting Frequency: Hourly
+# Date Range: 2024-02-09 00:00 to 2024-02-10 23:00
+#
+# Data for the following site(s) are contained in this file:
+#
+#	SNOTEL 766: Snowbird, UT
+# 
+# Data items provided in this file:
+#
+# Element Name  Value Type  Function Type  Function Duration  Base Data  Measurement Units  Sensor Depth  Element Code  Description       
+# Snow Depth    Value       None           Instantaneous      N/A        Inches             N/A           SNWD          Total snow depth  
+# 
+# Quality Control flags included:
+#
+# Flag    Name                Description
+#  V      Valid               Validated Data
+#  N      No Profile          No profile for automated validation
+#  E      Edit                Edit, minor adjustment for sensor noise
+#  K      Estimate            Estimate
+#  C      Correction          A different equation has been applied to the original sensor voltage
+#  B      Back Estimate       Regression-based estimate for homogenizing collocated Snow Course and Snow Pillow data sets
+#  X      External Estimate   External estimate
+#  S      Suspect             Suspect data
+#  M      Missing             Value is missing
+# 
+# Quality Assurance flags included:
+#
+# Flag    Name                Description
+#  U      Unknown             Unknown
+#  R      Raw                 No Human Review
+#  P      Provisional         Preliminary Human Review
+#  A      Approved            Processing and Final Review Completed
+# 
+#------------------------------------------------------------------------------------------------------
+# 
+# Snowbird (766) 
+# Utah  SNOTEL Site - 9170 ft
+# Reporting Frequency: Hourly; Date Range: 2024-02-09 00:00 to 2024-02-10 23:00
+#
+# As of: Dec 1, 2026, 11:50:41 AM GMT-08:00
+#
+Date,Snow Depth (in)
+2024-02-09 00:00,99
+2024-02-09 01:00,98
+2024-02-09 02:00,285
+2024-02-09 03:00,97
+2024-02-09 04:00,285
+2024-02-09 05:00,99
+2024-02-09 06:00,284
+2024-02-09 07:00,285
+2024-02-09 08:00,99
+2024-02-09 09:00,284
+2024-02-09 10:00,97
+2024-02-09 11:00,284
+2024-02-09 12:00,98
+2024-02-09 13:00,98
+2024-02-09 14:00,98
+2024-02-09 15:00,99
+2024-02-09 16:00,98
+2024-02-09 17:00,100
+2024-02-09 18:00,99
+2024-02-09 19:00,99
+2024-02-09 20:00,99
+2024-02-09 21:00,99
+2024-02-09 22:00,99
+2024-02-09 23:00,99
+2024-02-10 00:00,98
+2024-02-10 01:00,98
+2024-02-10 02:00,98
+2024-02-10 03:00,98
+2024-02-10 04:00,98
+2024-02-10 05:00,97
+2024-02-10 06:00,97
+2024-02-10 07:00,97
+2024-02-10 08:00,96
+2024-02-10 09:00,94
+2024-02-10 10:00,94
+2024-02-10 11:00,93
+2024-02-10 12:00,94
+2024-02-10 13:00,93
+2024-02-10 14:00,93
+2024-02-10 15:00,94
+2024-02-10 16:00,94
+2024-02-10 17:00,284
+2024-02-10 18:00,285
+2024-02-10 19:00,285
+2024-02-10 20:00,285
+2024-02-10 21:00,94
+2024-02-10 22:00,285
+2024-02-10 23:00,93

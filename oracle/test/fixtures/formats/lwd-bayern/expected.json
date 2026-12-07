@@ -1,0 +1,18 @@
+{
+  "body": "body-2-20261204T192914Z.json",
+  "url": "https://api-la-dok.bayern.de/public/weatherWeb/2",
+  "content_type": "application/json",
+  "fetched_at": "2026-12-04T19:29:14Z",
+  "result": {
+    "ok": true,
+    "days": [
+      {
+        "day": "2026-12-04",
+        "mm": 412,
+        "final": true,
+        "stamp": "2026-12-04T19:10:00Z"
+      }
+    ],
+    "stamp": "2026-12-04T19:10:00Z"
+  }
+}

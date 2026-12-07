@@ -1,0 +1,17 @@
+{
+  "body": "body-8989044-20261204T114419Z.csv",
+  "content_type": "text/csv; charset=utf-8",
+  "fetched_at": "2026-12-04T11:44:19Z",
+  "result": {
+    "ok": true,
+    "days": [
+      {
+        "day": "2026-12-04",
+        "mm": 200,
+        "final": true,
+        "stamp": "2026-12-04T11:00:00Z"
+      }
+    ],
+    "stamp": "2026-12-04T11:00:00Z"
+  }
+}

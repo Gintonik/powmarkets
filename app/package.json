@@ -1,0 +1,46 @@
+{
+  "name": "pow-markets-app",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "test": "node --test --test-timeout=120000 --test-reporter=spec \"test/unit/**/*.test.ts\"",
+    "gen:amm-vectors": "cd test/gen/amm-vectors && cargo run --release --quiet > ../../fixtures/amm-vectors.json",
+    "gen-config": "node scripts/gen-config.mjs --config ../config/devnet.json --web ../config/web-devnet.json --out src/generated/config.ts && node scripts/gen-logos.mjs --dir public/markets --out src/generated/market-logos.ts && node scripts/gen-data-stats.mjs --sources ../oracle/sources.yaml --out src/generated/data-stats.ts",
+    "build": "npm run gen-config && next build && node scripts/csp.mjs --out-dir out --write out-meta/csp.caddy",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@privy-io/react-auth": "3.51.4",
+    "@solana-program/memo": "0.16.0",
+    "@solana-program/system": "0.16.0",
+    "@solana-program/token": "0.18.0",
+    "@solana/kit": "8.6.0",
+    "@solana/wallet-adapter-base": "0.9.27",
+    "@solana/wallet-adapter-base-ui": "0.1.6",
+    "@solana/wallet-adapter-ledger": "0.9.29",
+    "@solana/wallet-adapter-react": "0.15.39",
+    "@solana/wallet-adapter-react-ui": "0.9.39",
+    "@solana/web3.js": "1.98.4",
+    "next": "16.4.6",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@anchor-lang/core": "1.1.2",
+    "@types/node": "24.19.2",
+    "@types/react": "19.2.17",
+    "@types/react-dom": "19.2.3",
+    "typescript": "5.9.3",
+    "yaml": "2.9.1"
+  },
+  "//overrides": "rpc-websockets: its optional utf-8-validate 6.1.0 was published less than 14 days before we added it (2026-11-20); pinned to 5.0.10 until it is older. react-native: empty stand-in (stubs/), only Android code of @solana-mobile wants it.",
+  "overrides": {
+    "rpc-websockets": {
+      "utf-8-validate": "5.0.10"
+    },
+    "react-native": "file:./stubs/react-native-0.88.1.tgz"
+  }
+}

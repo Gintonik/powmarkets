@@ -1,0 +1,10 @@
+node_modules/
+test/gen/amm-vectors/target/
+.next/
+out/
+out-meta/
+src/generated/
+next-env.d.ts
+*.tsbuildinfo
+playwright-report/
+screens/

@@ -1,0 +1,21 @@
+{
+  "name": "Lech Zürs NO · 80cm Dec 12",
+  "symbol": "POW-NO",
+  "description": "NO share in pow.markets market #9: Will Lech Zürs get at least 80 cm of new snow between 2026-12-09 08:00 and 2026-12-12 08:00 (Europe/Vienna)? Pays 1 powUSD if NO. Devnet test token, no real value.",
+  "image": "https://pow.markets/brand/tokens/no.png",
+  "external_url": "https://pow.markets/m/?id=9",
+  "attributes": [
+    {
+      "trait_type": "Market id",
+      "value": "9"
+    },
+    {
+      "trait_type": "Resort",
+      "value": "Lech Zürs"
+    },
+    {
+      "trait_type": "Side",
+      "value": "NO"
+    }
+  ]
+}

@@ -1,0 +1,80 @@
+# pow.markets web API + leaderboard indexer (docs/webapp.md §1.1, §1.2, §7): SYSTEM unit, installed by
+# scripts/devnet-web-system.sh. Runs as its own throwaway system user (DynamicUser) from a root-owned
+# read-only copy in /opt/pow-web (its own release, separate from /opt/pow-markets). It holds NO key at
+# all (no LoadCredential line, invariant W1). Its only secret is the Helius RPC URL in web.env (root
+# 0600, read by systemd). It cannot see the home folders, /etc/credstore or the relay's state.
+[Unit]
+Description=pow.markets web API (devnet)
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=600
+StartLimitBurst=5
+
+[Service]
+Type=simple
+DynamicUser=yes
+WorkingDirectory=/opt/pow-web
+EnvironmentFile=/etc/pow-markets/web.env
+Environment=NODE_ENV=production
+Environment=POW_CONFIG=/opt/pow-web/config/devnet.json
+Environment=POW_IDL=/opt/pow-web/target/idl/pow_markets.json
+Environment=WEB_HOST=127.0.0.1
+Environment=WEB_PORT=8789
+Environment=WEB_SOURCES=/opt/pow-web/oracle/sources.yaml
+Environment=WEB_DISPLAY=/opt/pow-web/oracle/display.yaml
+Environment=WEB_REGIONS=/opt/pow-web/config/regions.yaml
+Environment=WEB_BLOCKED_WORDS=/opt/pow-web/services/web/data/blocked-words.txt
+Environment=WEB_FEED_DIR=/var/lib/pow-oracle-feed
+Environment=WEB_FEED_DISPLAY_DIR=/var/lib/pow-oracle-feed-display
+Environment=WEB_DB_DIR=/var/lib/pow-web
+ExecStart=/opt/pow-web/node/bin/node /opt/pow-web/services/web/dist/services/web/src/main.js
+Restart=on-failure
+RestartSec=30
+RestartPreventExitStatus=2
+KillSignal=SIGTERM
+TimeoutStopSec=60
+StateDirectory=pow-web
+StateDirectoryMode=0700
+# The oracle's keyless snow-so-far feeds (docs/webapp.md §3.7; D39 display recorder for hand-settled
+# sources): read only, never written.
+ReadOnlyPaths=/var/lib/pow-oracle-feed
+ReadOnlyPaths=/var/lib/pow-oracle-feed-display
+MemoryMax=512M
+# the picture worker sets oom_score_adj 1000: an OOM kills it, not the service
+OOMPolicy=continue
+CPUWeight=50
+
+# --- hardening (scripts/devnet-web-system.sh check replays every line below as -p; same block as pow-faucet)
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+PrivateUsers=yes
+PrivateIPC=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+LockPersonality=yes
+ProtectProc=invisible
+ProcSubset=pid
+ProtectClock=yes
+ProtectHostname=yes
+ProtectKernelLogs=yes
+RestrictNamespaces=yes
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged
+SystemCallArchitectures=native
+LimitNOFILE=1024
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+# Loopback stays open: Caddy reaches pow-web on 127.0.0.1, pow-web probes the relay's /info, and DNS
+# goes via the stub. Outbound HTTPS to Helius and Open-Meteo is needed.
+IPAddressDeny=link-local
+IPAddressDeny=multicast
+CapabilityBoundingSet=
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

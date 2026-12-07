@@ -1,0 +1,18 @@
+{
+  "body": "body-300001972-20261204T1028Z.json",
+  "url": "https://api.arpa.veneto.it/REST/v1/meteo_meteogrammi_tabella?codseqst=300001972",
+  "content_type": "application/json",
+  "fetched_at": "2026-12-04T10:28:00Z",
+  "result": {
+    "ok": true,
+    "days": [
+      {
+        "day": "2026-12-04",
+        "mm": 270,
+        "final": true,
+        "stamp": "2026-12-04T10:00:00Z"
+      }
+    ],
+    "stamp": "2026-12-04T10:00:00Z"
+  }
+}

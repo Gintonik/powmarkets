@@ -1,0 +1,11 @@
+{
+  "url": "https://api.snowbird.com/api/v1/dor/agent-friendly/snow-reports",
+  "final_url": "https://api.snowbird.com/api/v1/dor/agent-friendly/snow-reports",
+  "status": 200,
+  "headers": {
+    "date": "Mon, 30 Nov 2026 23:23:15 GMT",
+    "content-type": "text/plain; charset=utf-8",
+    "etag": "W/\"6e1-nbi4IYNJVx/Vco+QO3oI87XSp78\""
+  },
+  "fetched_at_ms": 1796080994494
+}

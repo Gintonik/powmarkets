@@ -1,0 +1,18 @@
+{
+  "body": "body-61690SF-20261204T1140Z.json",
+  "url": "https://geoservices.buergernetz.bz.it/services/meteo/v1/timeseries?station_code=61690SF&sensor_code=HS&date_from=20261202&date_to=20261205",
+  "content_type": "application/json",
+  "fetched_at": "2026-12-04T11:40:00Z",
+  "result": {
+    "ok": true,
+    "days": [
+      {
+        "day": "2026-12-04",
+        "mm": 268,
+        "final": true,
+        "stamp": "2026-12-04T11:30:00Z"
+      }
+    ],
+    "stamp": "2026-12-04T11:30:00Z"
+  }
+}

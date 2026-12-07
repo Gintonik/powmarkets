@@ -1,0 +1,7 @@
+node_modules/
+test/fixtures/
+test/gen/amm-vectors/target/
+mockup/
+package-lock.json
+README.md
+TEST-CONTRACT.md

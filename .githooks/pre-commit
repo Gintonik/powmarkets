@@ -1,0 +1,148 @@
+#!/usr/bin/env bash
+# Blocks commits that fail formatting, lint or tests. Path-based gating: only the parts a commit
+# touches are checked; anything shared, unknown or risky runs EVERYTHING, as before. POW_GATE_FULL=1 forces everything.
+#
+#   paths staged                                          | runs
+#   ------------------------------------------------------+---------------------------------------------------------
+#   programs/**, Cargo.*, Anchor.toml, rust-toolchain*,    | EVERYTHING (Rust fmt/clippy/tests, services, oracle, app,
+#   tests/**, trident-tests/**, config/**, *.idl.json,     |   anchor integration tests when present)
+#   oracle/sources.yaml, oracle/sources.lock.json,         |
+#   oracle/display.yaml, oracle/src/rules*.ts, .githooks/**,|
+#   package-lock.json in more than one package, any other  |
+#   path not listed below                                  |
+#   app/**                                                 | app typecheck + tests
+#   services/**                                            | services fmt/lint/typecheck/tests (+ oracle when
+#                                                          |   services/common/** changes: the admin tools use it)
+#   oracle/**                                              | oracle fmt/lint/typecheck/tests (+ services and app
+#                                                          |   when oracle/src/** changes: they import oracle modules)
+#   scripts/**                                             | services + oracle (the installer suites live there)
+#   installer files (below)                                | + the slow installer suites (oracle/test/slow, ~45 min)
+#   *.md outside app/, docs/**, research/**                | nothing beyond the key check (docs and notes)
+# A nightly full run on main (scripts/nightly-gate.sh) covers what a narrow gate may miss.
+set -euo pipefail
+export PATH="$HOME/.local/share/solana/install/active_release/bin:$HOME/.cargo/bin:$HOME/.avm/bin:$PATH"
+
+STAGED="$(git diff --cached --name-only)"
+
+# Never commit key material.
+if grep -Eiq '(^keys/|keypair.*\.json$|(^|/)id\.json$|(^|/)\.env)' <<< "$STAGED"; then
+  echo "pre-commit: refusing to commit key material or .env files" >&2
+  exit 1
+fi
+
+ALL=0 APP=0 SVC=0 ORA=0 SLOW=0
+[ "${POW_GATE_FULL:-0}" = 1 ] && ALL=1
+locks=0
+while IFS= read -r f; do
+  [ -n "$f" ] || continue
+  case "$f" in
+    programs/* | Cargo.toml | Cargo.lock | Anchor.toml | rust-toolchain* | tests/* | trident-tests/* | config/* | \
+      *.idl.json | oracle/sources.yaml | oracle/sources.lock.json | oracle/display.yaml | oracle/src/rules*.ts | \
+      .githooks/*)
+      ALL=1 ;;
+    */package-lock.json | package-lock.json)
+      locks=$((locks + 1))
+      case "$f" in app/*) APP=1 ;; services/*) SVC=1 ;; oracle/*) ORA=1 ;; *) ALL=1 ;; esac ;;
+    app/*) APP=1 ;;
+    services/common/*) SVC=1 ORA=1 ;;
+    services/*) SVC=1 ;;
+    oracle/src/*) ORA=1 SVC=1 APP=1 ;;
+    oracle/*) ORA=1 ;;
+    scripts/*) SVC=1 ORA=1 ;;
+    docs/* | research/* | *.md) ;;
+    *) ALL=1 ;;
+  esac
+done <<< "$STAGED"
+[ "$locks" -gt 1 ] && ALL=1
+if grep -Eq '^(scripts/devnet-(oracle|services)-system\.sh|scripts/lib-rehearse-run\.sh|oracle/test/slow/|oracle/test/helpers/oracle-install|oracle/test/fixtures/install/)' <<< "$STAGED"; then
+  SLOW=1
+fi
+if [ "$ALL" = 1 ]; then APP=1 SVC=1 ORA=1; fi
+echo "pre-commit: gate all=$ALL app=$APP services=$SVC oracle=$ORA slow=$SLOW" >&2
+
+# shellcheck disable=SC1091
+[ -s "$HOME/.nvm/nvm.sh" ] && . "$HOME/.nvm/nvm.sh" >/dev/null
+
+# gate_run <suite> <dir> <command...>: runs a test suite with its output kept in a log. A passing run stays quiet and its
+# log is deleted. A failing run prints the failing test names, the last 60 lines and the path of the full log
+# (/tmp/pow-gate-<suite>-<time>-<random>.log, readable only by you), then fails the gate. It changes only what is shown,
+# never what runs or what counts as a failure.
+gate_run() {
+  local suite="$1" dir="$2" log rc=0
+  shift 2
+  log="$(mktemp "/tmp/pow-gate-${suite}-$(date -u +%Y%m%dT%H%M%SZ)-XXXXXX.log")"
+  (cd "$dir" && "$@") >"$log" 2>&1 9>&- || rc=$?
+  if [ "$rc" = 0 ]; then
+    rm -f "$log"
+    return 0
+  fi
+  {
+    echo "pre-commit: suite '$suite' FAILED (exit $rc)"
+    echo "---- failing tests ($suite) ----"
+    # node --test (spec reporter): the summary after "failing tests:"; cargo test: the list after "failures:"
+    awk '/failing tests:/ {f = 1; next} f && n < 80 && /^(test at |[[:space:]]*✖ )/ {print; n++}' "$log" || true
+    awk '/^failures:$/ {f = 1; next} /^(---- |test result:)/ {f = 0} f && n < 80 && /^    [A-Za-z_][A-Za-z0-9_:]*$/ {print; n++}' \
+      "$log" || true
+    echo "---- last 60 lines ($suite) ----"
+    tail -n 60 "$log" || true
+    echo "---- full log: $log ----"
+  } >&2
+  return "$rc"
+}
+
+# One gate at a time on this machine: concurrent gates overload the server and time tests out, so a gate that has
+# anything to run waits for $HOME/.cache/pow-gate/lock (flock on fd 9, held until this hook exits). Only who waits
+# changes, never what runs or what fails. The test suites (gate_run, anchor test) run with fd 9 closed, so a process a
+# test leaves behind cannot keep the lock. The nightly gate holds the lock for its whole run and sets
+# POW_GATE_LOCK_HELD=1 so this hook does not wait on its own parent.
+if [ "$APP$SVC$ORA$SLOW" != 0000 ] && [ "${POW_GATE_LOCK_HELD:-0}" != 1 ]; then
+  GATE_LOCK_DIR="$HOME/.cache/pow-gate"
+  mkdir -p "$GATE_LOCK_DIR"
+  exec 9>>"$GATE_LOCK_DIR/lock"
+  if ! flock -n 9; then
+    echo "pre-commit: waiting for another gate… ($(cat "$GATE_LOCK_DIR/owner" 2>/dev/null || echo "owner unknown"))" >&2
+    until flock -w 300 9; do
+      echo "pre-commit: still waiting for another gate… ($(cat "$GATE_LOCK_DIR/owner" 2>/dev/null || echo "owner unknown"))" >&2
+    done
+    echo "pre-commit: got the gate lock" >&2
+  fi
+  echo "pre-commit in $(pwd), pid $$, since $(date -u +%H:%M:%SZ)" >"$GATE_LOCK_DIR/owner"
+fi
+
+if [ "$ALL" = 1 ]; then
+  cargo fmt --all -- --check
+  cargo clippy --all-targets -- -D warnings
+  gate_run rust . cargo test --quiet
+fi
+
+# Off-chain services (docs/services.md): format, lint, types and unit tests. The validator-based
+# integration suite (npm run test:integration, ~5 min) is run by hand before merging.
+if [ "$SVC" = 1 ] && [ -f services/package.json ]; then
+  (cd services && npm run -s fmt:check && npm run -s lint && npm run -s typecheck)
+  gate_run services services npm test --silent
+fi
+
+# Oracle (docs/oracle.md): format, lint, types and unit tests. No --test-force-exit: on Node 24 it can end
+# the run early and silently drop tests.
+if [ "$ORA" = 1 ] && [ -f oracle/package.json ]; then
+  (cd oracle && npm run -s fmt:check && npm run -s lint && npm run -s typecheck)
+  gate_run oracle oracle npm test --silent
+fi
+
+# Slow installer suites (oracle/test/slow, ~45 min): only when installer files are part of this commit.
+if [ "$SLOW" = 1 ] && [ -f oracle/package.json ]; then
+  echo "pre-commit: installer files changed, running the slow installer suites" >&2
+  gate_run oracle-slow oracle npm run -s test:slow
+fi
+
+# The web app: types and unit tests (it has no separate lint or format script).
+if [ "$APP" = 1 ] && [ -f app/package.json ]; then
+  # src/generated/ is not in git: build it from the repo config first (as the app build does)
+  (cd app && npm run -s gen-config >/dev/null && npm run -s typecheck)
+  gate_run app app npm test --silent
+fi
+
+# Integration tests run once they exist.
+if [ "$ALL" = 1 ] && ls tests/*.ts >/dev/null 2>&1; then
+  anchor test 9>&-
+fi

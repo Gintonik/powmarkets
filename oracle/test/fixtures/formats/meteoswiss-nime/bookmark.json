@@ -1,0 +1,29 @@
+{
+  "v": 1,
+  "bookmark_id": 900201,
+  "format": "meteoswiss-nime@1",
+  "station_id": "ZER",
+  "name": "MeteoSwiss Zermatt ZER",
+  "network": "MeteoSwiss",
+  "data_url": "https://data.geo.admin.ch/ch.meteoschweiz.ogd-nime/zer/ogd-nime_zer_d_recent.csv",
+  "page_url": null,
+  "lat": 46.029272,
+  "lon": 7.752433,
+  "elevation_m": 1638,
+  "resort": "Zermatt",
+  "region": "Alps",
+  "resort_lat": 46.0212,
+  "resort_lon": 7.7493,
+  "data_tz": null,
+  "anchor_tz": "Europe/Zurich",
+  "metadata": {
+    "method": "manual",
+    "url": "https://data.geo.admin.ch/ch.meteoschweiz.ogd-nime/ogd-nime_meta_stations.csv",
+    "checked_at": "2026-12-01T10:00:00Z"
+  },
+  "status": "display",
+  "source_id": null,
+  "from_pick": null,
+  "created_at": "2026-12-01T10:05:00Z",
+  "distance_km": 0.93
+}

@@ -1,0 +1,11 @@
+# Regions for the admin-tool tests (docs/oracle.md §14.4, D31): Alps with the shipped season,
+# Rockies like the shipped file, Testland without a season (in season all year).
+regions:
+  - name: Alps
+    code: ALPS
+    season: { from: "11-01", to: "04-30" }
+  - name: Rockies
+    code: ROCKIES
+    season: { from: "11-01", to: "04-30" }
+  - name: Testland
+    code: TESTLAND

@@ -1,0 +1,16 @@
+pow.markets rules v4
+market_id: 124
+question: Will Zermatt (Example depth station XYZ, 3100 m, snow-depth station) get at least 25.0 cm of new snow between 2026-12-03 08:00 and 2026-12-06 08:00 (Europe/Zurich), counted as the total of the daily rises in snow depth at the station below?
+source_id: 400
+source: Example depth station XYZ, snow depth (https://example.org/xyz.csv)
+metric: daily depth rise: each day runs from 08:00 local time to 08:00 the next day; a day's rise is the snow depth at its end minus the snow depth at its start, counted as zero if the depth did not rise or rose by less than 20 mm; the result is the sum of the daily rises of the window; falls in depth never subtract; settling, melting and wind can make this differ from the snow that fell
+depth_reading: the snow depth at a day boundary is the middle value of the station's valid readings from 120 minutes before to 120 minutes after it (the lower of the two middle values when their number is even), each reading in whole millimetres rounded down; readings from -50 mm to 0 mm count as 0; it needs at least 3 valid readings, at least half of them within 100 mm of the middle value; otherwise that boundary has no depth
+broken_data: a day has no value if either of its depths is missing or if its rise is more than 1000 mm; a day without a value never counts as zero
+window_utc: 2026-12-03T07:00:00Z to 2026-12-06T07:00:00Z
+time_zone: Europe/Zurich
+threshold_mm: 250
+rounding: YES if the sum of the daily rises in whole millimetres is at least threshold_mm
+early_yes: the market resolves YES as soon as the daily rises recorded so far reach the threshold
+finality: otherwise it resolves only after every day of the window has a value; for each day boundary the first readings we saved count and later corrections by the station are ignored
+void: if some day of the window has no value 72 hours after the window end and the threshold was not reached, the market resolves 50/50 (VOID): each YES and each NO share pays 0.5 USDC
+disputes: anyone may dispute a proposed result within 43200 seconds by posting 5000000 USDC base units; the admin then decides; if the admin has not decided within 604800 seconds after the dispute, anyone can make the market VOID and the deposit is returned

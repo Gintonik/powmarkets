@@ -1,0 +1,15 @@
+# pow.markets oracle key holder socket, instance i = a|b|c (docs/oracle.md §19.1a). The directory
+# /run/pow-oracle-key-%i comes from tmpfiles.d (`d /run/pow-oracle-key-%i 0750 root pow-oracle-key-%i -`) and the
+# group from sysusers.d, both written by the installer. Only checker i is in that group; the keeper is in none.
+[Unit]
+Description=pow.markets oracle key holder %i socket
+
+[Socket]
+ListenStream=/run/pow-oracle-key-%i/key.sock
+SocketUser=root
+SocketGroup=pow-oracle-key-%i
+SocketMode=0660
+Accept=no
+
+[Install]
+WantedBy=sockets.target

@@ -1,0 +1,29 @@
+{
+  "v": 1,
+  "bookmark_id": 900701,
+  "format": "lwd-smet-vorarlberg@1",
+  "station_id": "ZURS1",
+  "name": "Zuers Hexenboden",
+  "network": "LWD Vorarlberg",
+  "data_url": "https://lawinen.at/smet/vor/woche/ZURS1.smet.gz",
+  "page_url": null,
+  "lat": 47.173592,
+  "lon": 10.170777,
+  "elevation_m": 1920,
+  "resort": "Zuers am Arlberg",
+  "region": "Alps",
+  "resort_lat": 47.1883,
+  "resort_lon": 10.1747,
+  "data_tz": null,
+  "anchor_tz": "Europe/Vienna",
+  "metadata": {
+    "method": "manual",
+    "url": "https://lawinen.at/smet/vor/woche/ZURS1.smet.gz",
+    "checked_at": "2026-12-04T20:00:00Z"
+  },
+  "status": "display",
+  "source_id": null,
+  "from_pick": null,
+  "created_at": "2026-12-04T20:05:00Z",
+  "distance_km": 1.66
+}

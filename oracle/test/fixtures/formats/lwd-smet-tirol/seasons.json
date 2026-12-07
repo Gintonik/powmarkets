@@ -1,0 +1,59 @@
+[
+  {
+    "body": "body-SAUL2-20261204T1929Z.smet.gz",
+    "url": "https://wiski.tirol.gv.at/lawine/grafiken/smet/woche/SAUL2.smet.gz",
+    "content_type": "application/x-gzip",
+    "fetched_at": "2026-12-04T19:29:00Z",
+    "result": {
+      "ok": true,
+      "days": [
+        {
+          "day": "2026-12-04",
+          "mm": 667,
+          "final": true,
+          "stamp": "2026-12-04T19:20:00Z"
+        }
+      ],
+      "stamp": "2026-12-04T19:20:00Z"
+    },
+    "label": "real file saved 2026-12-04 (gzip bytes as served)"
+  },
+  {
+    "body": "body-SAUL2-20261203T1930Z.smet.gz",
+    "url": "https://wiski.tirol.gv.at/lawine/grafiken/smet/woche/SAUL2.smet.gz",
+    "content_type": "application/x-gzip",
+    "fetched_at": "2026-12-03T19:30:00Z",
+    "result": {
+      "ok": true,
+      "days": [
+        {
+          "day": "2026-12-03",
+          "mm": 679,
+          "final": true,
+          "stamp": "2026-12-03T19:20:00Z"
+        }
+      ],
+      "stamp": "2026-12-03T19:20:00Z"
+    },
+    "label": "cut from the real file: rows up to 2026-12-03T19:20:00Z (derived, re-gzipped), fetch time assumed 2026-12-03T19:30:00Z"
+  },
+  {
+    "body": "body-SAUL2-20261202T1930Z.smet.gz",
+    "url": "https://wiski.tirol.gv.at/lawine/grafiken/smet/woche/SAUL2.smet.gz",
+    "content_type": "application/x-gzip",
+    "fetched_at": "2026-12-02T19:30:00Z",
+    "result": {
+      "ok": true,
+      "days": [
+        {
+          "day": "2026-12-02",
+          "mm": 691,
+          "final": true,
+          "stamp": "2026-12-02T19:20:00Z"
+        }
+      ],
+      "stamp": "2026-12-02T19:20:00Z"
+    },
+    "label": "cut from the real file: rows up to 2026-12-02T19:20:00Z (derived, re-gzipped), fetch time assumed 2026-12-02T19:30:00Z"
+  }
+]

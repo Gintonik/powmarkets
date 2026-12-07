@@ -1,0 +1,29 @@
+{
+  "v": 1,
+  "bookmark_id": 900703,
+  "format": "lwd-smet-oberoesterreich@1",
+  "station_id": "KATR1",
+  "name": "Katrin Bad Ischl",
+  "network": "LWD Oberoesterreich",
+  "data_url": "https://lawinen.at/smet/ooe/woche/KATR1.smet.gz",
+  "page_url": null,
+  "lat": 47.6863,
+  "lon": 13.5831,
+  "elevation_m": 1420,
+  "resort": "Postalm",
+  "region": "Alps",
+  "resort_lat": 47.7357,
+  "resort_lon": 13.4067,
+  "data_tz": null,
+  "anchor_tz": "Europe/Vienna",
+  "metadata": {
+    "method": "manual",
+    "url": "https://lawinen.at/smet/ooe/woche/KATR1.smet.gz",
+    "checked_at": "2026-12-04T20:00:00Z"
+  },
+  "status": "display",
+  "source_id": null,
+  "from_pick": null,
+  "created_at": "2026-12-04T20:05:00Z",
+  "distance_km": 14.3
+}

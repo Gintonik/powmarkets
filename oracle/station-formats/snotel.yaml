@@ -1,0 +1,46 @@
+# US SNOTEL through the NRCS Report Generator hourly CSV (docs/oracle.md §21.1, §21.12a item 12).
+# Element SNWD (snow depth, whole inches, local standard time of the station: the bookmark's data_tz).
+# Read by depth-readers.ts snotelHourlyCsv with the station check, the same reader settlement uses.
+# Unit conversion: inches to whole millimetres, x25.4, rounded down once. An empty value is missing, never 0.
+version: 1
+name: snotel
+rev: 1
+title: US SNOTEL (NRCS), hourly snow depth
+networks:
+  - NRCS SNOTEL
+  - SNOTEL
+measures: depth
+engine: depth-nrcs-snotel@1
+extract:
+  field: SNWD
+station_id:
+  pattern: "^[0-9]{1,5}:[A-Z]{2}:SNTL$"
+  max_len: 16
+hosts:
+  - wcc.sc.egov.usda.gov
+data_url: "https://wcc.sc.egov.usda.gov/reportGenerator/view_csv/customSingleStationReport/hourly/start_of_period/{id}%7Cid=%22%22%7Cname/-48,0/SNWD::value"
+page_url: "https://wcc.sc.egov.usda.gov/reportGenerator/view/customSingleStationReport/hourly/start_of_period/{id}%7Cid=%22%22%7Cname/-48,0/SNWD::value"
+page_hosts:
+  - wcc.sc.egov.usda.gov
+  - www.nrcs.usda.gov
+metadata: null
+units: in
+decimal_comma: false
+encoding: utf8
+markers:
+  zero: []
+  trace: []
+  missing: [""]
+  not_final: []
+max_mm: 8000
+time:
+  payload: station_fixed
+anchor_tz:
+  - America/Denver
+  - America/Boise
+  - America/Los_Angeles
+  - America/Phoenix
+  - America/Anchorage
+schedule:
+  every_min: 60
+settle_ok: false

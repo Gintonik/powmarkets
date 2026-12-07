@@ -1,0 +1,835 @@
+# TEST-ONLY sources.yaml entries for milestone R2b (TEST-CONTRACT.md "Milestone R2b"): the manual entries of
+# oracle/sources.yaml with the same ids, made automatic (status recording, settlement auto) with full parser
+# blocks and report.field / report.stamp. Loaded by test/helpers/readers-r2b.ts through parseSourcesText; the
+# live oracle/sources.yaml stays manual and is never read by the R2b tests.
+version: 1
+sources:
+  - id: 100
+    key: alta-report
+    status: recording
+    settlement: auto
+    kind: resort_report
+    resort: Alta
+    region: Rockies
+    name: Alta Ski Area daily snowfall history (alta.com/weather), new snow per day
+    publisher: Alta Ski Area
+    url: https://www.alta.com/weather
+    listing:
+      url: https://www.alta.com/weather
+      quote: new_snow
+      snapshot_sha256: 094c954dab76dd965ae457c69de83d2e06f10acc0040fa5f8ac3b33b5ccbf4e0
+    publish_lag_min: 540
+    metric: HN_SUM
+    tz: America/Denver
+    day:
+      tz: America/Denver
+      ends_at: 00:00
+      label: start
+    units: in
+    decimal_comma: false
+    encoding: utf8
+    markers:
+      zero: []
+      trace: []
+      missing:
+        - ""
+      not_final: []
+    max_daily_mm: 1500
+    allowed_hosts:
+      - www.alta.com
+    endpoint: https://www.alta.com/weather
+    parser:
+      engine: json-path@1
+      extract:
+        json_after: "window.Alta = "
+        rows: $.weather.snowfall.history
+        day:
+          path: "@.reported_at"
+          format: YYYY-MM-DD
+        value:
+          path: "@.new_snow"
+          type: number
+    fixtures: oracle/test/fixtures/sources/resorts/alta-report
+    notes: "Per-day series: embedded window.Alta weather.snowfall.history[] rows, value new_snow (inches, 0.5 steps) by reported_at. Rows are edited for up to 4 days; read the day only from 09:00 local the next day. A missing row is a missing day, never zero. Whether staff measure midnight-to-midnight is unconfirmed."
+  - id: 101
+    key: snowbird-report
+    status: recording
+    settlement: auto
+    kind: resort_report
+    resort: Snowbird
+    region: Rockies
+    name: Snowbird snow report, 24 Hour Total
+    publisher: Snowbird
+    url: https://www.snowbird.com/the-mountain/mountain-report/current-conditions-weather/
+    listing:
+      url: https://api.snowbird.com/api/v1/dor/agent-friendly/snow-reports
+      quote: 24 Hour Total
+      snapshot_sha256: d4da19474c06f3e616d61aea3c278ca1d508b1e01456f348de365eb43fa040ec
+    metric: HN_SUM
+    tz: America/Denver
+    day:
+      tz: America/Denver
+      ends_at: 05:30
+      label: end
+    report:
+      field: value
+      stamp: stamp
+      tz: America/Denver
+      stamp_window:
+        - 04:30
+        - 11:00
+      stamp_kind: full
+    units: in
+    decimal_comma: false
+    encoding: utf8
+    markers:
+      zero: []
+      trace: []
+      missing:
+        - ""
+      not_final: []
+    max_daily_mm: 1500
+    allowed_hosts:
+      - api.snowbird.com
+      - www.snowbird.com
+    endpoint: https://api.snowbird.com/api/v1/dor/agent-friendly/snow-reports
+    parser:
+      engine: text-regex@1
+      extract:
+        value:
+          pattern: "^24 Hour Total: (\\S*) inches$"
+        stamp:
+          pattern: "^Published Date: (.*)$"
+          format: YYYY-MM-DD HH:mm:ss
+        anchors:
+          - "**Snowbird's Snow Totals:**"
+    fixtures: oracle/test/fixtures/sources/resorts/snowbird-report
+    notes: "Plain-text feed linked from the report page: line '24 Hour Total: N inches' and 'Published Date: YYYY-MM-DD HH:MM:SS' (no zone, America/Denver). Whole inches."
+  - id: 104
+    key: snowbasin-report
+    status: recording
+    settlement: auto
+    kind: resort_report
+    resort: Snowbasin
+    region: Rockies
+    name: Snowbasin mountain report, 24 hours snowfall
+    publisher: Snowbasin Resort
+    url: https://www.snowbasin.com/the-mountain/mountain-report/
+    listing:
+      url: https://www.snowbasin.com/the-mountain/mountain-report/
+      quote: 24 hours
+      snapshot_sha256: 4d299599b73801c77f3d4856b8c2706b41c31755bb2fc4dccc4667c35f8ae4aa
+    metric: HN_SUM
+    tz: America/Denver
+    day:
+      tz: America/Denver
+      ends_at: 06:30
+      label: end
+    report:
+      field: value
+      stamp: stamp
+      tz: America/Denver
+      stamp_window:
+        - 05:30
+        - 11:00
+      stamp_kind: full
+    units: in
+    decimal_comma: false
+    encoding: utf8
+    markers:
+      zero: []
+      trace: []
+      missing:
+        - ""
+      not_final: []
+    max_daily_mm: 1500
+    allowed_hosts:
+      - www.snowbasin.com
+    endpoint: https://www.snowbasin.com/the-mountain/mountain-report/
+    parser:
+      engine: html-fields@1
+      extract:
+        value:
+          path:
+            - tag: div
+              attrs:
+                class: mountain-report-dropdown js-mountain-report-dropdown
+            - tag: div
+              attrs:
+                class: mc__cell mc__cell-fw
+              has:
+                tag: p
+                attrs:
+                  class: mc__heading mc__h4
+                text: 24 hours
+            - tag: p
+              attrs:
+                class: mc__num mc__num-sm
+          match: ^(.*)”$
+        stamp:
+          path:
+            - tag: div
+              attrs:
+                class: mountain-report-dropdown js-mountain-report-dropdown
+            - tag: p
+              attrs:
+                class: mc__timestamp mc__timestamp-light
+          match: "^Last Updated: (.*)$"
+          format: MMM D h:mm A Z
+    fixtures: oracle/test/fixtures/sources/resorts/snowbasin-report
+    notes: "Widget cells in order Since 5am / Overnight / 24 hours / 7 days / Base / Season; the value precedes its label. The stamp is the weather block's '...AM MT' time (e.g. 'Nov 30 6:32 AM MT'), not the lifts 'Last Updated'; it has no year: the reader must complete the year."
+  - id: 110
+    key: copper-report
+    status: recording
+    settlement: auto
+    kind: resort_report
+    resort: Copper Mountain
+    region: Rockies
+    name: Copper Mountain snow report, 24 Hour Total
+    publisher: Copper Mountain Resort
+    url: https://www.coppercolorado.com/the-mountain/conditions-weather/snow-report/
+    listing:
+      url: https://api.coppercolorado.com/api/v1/dor/agent-friendly/snow-reports
+      quote: 24 Hour Total
+      snapshot_sha256: 5523bf6788a44a219b0719717c393af0a574dc3e8173c7de33d0c7710b6860f8
+    metric: HN_SUM
+    tz: America/Denver
+    day:
+      tz: America/Denver
+      ends_at: 05:00
+      label: end
+    report:
+      field: value
+      stamp: stamp
+      tz: America/Denver
+      stamp_window:
+        - 04:00
+        - 11:00
+      stamp_kind: full
+    units: in
+    decimal_comma: false
+    encoding: utf8
+    markers:
+      zero: []
+      trace: []
+      missing:
+        - ""
+      not_final: []
+    max_daily_mm: 1500
+    allowed_hosts:
+      - api.coppercolorado.com
+      - www.coppercolorado.com
+    endpoint: https://api.coppercolorado.com/api/v1/dor/agent-friendly/snow-reports
+    parser:
+      engine: text-regex@1
+      extract:
+        value:
+          pattern: "^24 Hour Total: (\\S*) inches$"
+        stamp:
+          pattern: "^Published Date: (.*)$"
+          format: YYYY-MM-DD HH:mm:ss
+        anchors:
+          - "**Copper Colorado's Snow Totals:**"
+    fixtures: oracle/test/fixtures/sources/resorts/copper-report
+    notes: "Powdr plain-text feed, same format as Snowbird: line '24 Hour Total: N inches', stamp 'Published Date: YYYY-MM-DD HH:MM:SS' (no zone, America/Denver). Use only the 'Published Date' line as the stamp; ignore the narrative text."
+  - id: 112
+    key: wolfcreek-report
+    status: recording
+    settlement: auto
+    kind: resort_report
+    resort: Wolf Creek
+    region: Rockies
+    name: Wolf Creek Ski Area snow report, Snowfall in the last 24 hours
+    publisher: Wolf Creek Ski Area
+    url: https://wolfcreekski.com/wcs-snow-report/
+    listing:
+      url: https://wolfcreekski.com/wcs-snow-report/
+      quote: Snowfall in the last
+      snapshot_sha256: b6d3a78b63d2db43b1d6a5ad7c20b33e9afa8bef9fbcea3c99c4373924025b0d
+    metric: HN_SUM
+    tz: America/Denver
+    day:
+      tz: America/Denver
+      ends_at: 06:00
+      label: end
+    report:
+      field: value
+      stamp: stamp
+      tz: America/Denver
+      stamp_window:
+        - 05:00
+        - 11:00
+      stamp_kind: full
+    units: in
+    decimal_comma: false
+    encoding: utf8
+    markers:
+      zero: []
+      trace: []
+      missing:
+        - ""
+      not_final: []
+    max_daily_mm: 1500
+    allowed_hosts:
+      - wolfcreekski.com
+    endpoint: https://wolfcreekski.com/wcs-snow-report/
+    parser:
+      engine: html-fields@1
+      extract:
+        value:
+          path:
+            - tag: div
+              attrs:
+                class: ct-div-block snow-report-text-div
+              has:
+                tag: div
+                attrs:
+                  class: ct-text-block snow-report-left-text
+                text: 24 hours
+            - tag: span
+              attrs:
+                class: ct-span
+        stamp:
+          path:
+            - tag: h4
+              attrs:
+                class: ct-headline snow-report-top-head
+            - tag: span
+          format: MMM D, YYYY - HH:mm
+        anchors:
+          - - tag: div
+              attrs:
+                class: ct-text-block snow-report-left-text snow-report-left-text-header
+              text: Snowfall in the last...
+    fixtures: oracle/test/fixtures/sources/resorts/wolfcreek-report
+    notes: "Patroller report, whole inches, stamp 'Updated: Nov 30, 2026 - 06:11'."
+  - id: 113
+    key: jacksonhole-report
+    status: recording
+    settlement: auto
+    kind: resort_report
+    resort: Jackson Hole
+    region: Rockies
+    name: Jackson Hole Mountain Resort mountain report, Tram Summit Past 24 Hours
+    publisher: Jackson Hole Mountain Resort
+    url: https://www.jacksonhole.com/mountain-report
+    listing:
+      url: https://jacksonhole-prod.zaneray.com/api/snow.json
+      quote: newSnowLast24H
+      snapshot_sha256: bbaa0694c970a842b1b8413a3659cf5719f17daa747f7fbe3b2292d6f726dd77
+    metric: HN_SUM
+    tz: America/Denver
+    day:
+      tz: America/Denver
+      ends_at: 06:00
+      label: end
+    report:
+      field: value
+      stamp: stamp
+      tz: America/Denver
+      stamp_window:
+        - 05:00
+        - 11:00
+      stamp_kind: full
+    units: in
+    decimal_comma: false
+    encoding: utf8
+    markers:
+      zero: []
+      trace: []
+      missing:
+        - ""
+      not_final: []
+    max_daily_mm: 1500
+    allowed_hosts:
+      - jacksonhole-prod.zaneray.com
+      - www.jacksonhole.com
+    endpoint: https://jacksonhole-prod.zaneray.com/api/snow.json
+    parser:
+      engine: json-path@1
+      extract:
+        value:
+          path: $.snow.tramSummit.newSnowLast24H.value
+          type: string
+        unit:
+          path: $.snow.tramSummit.newSnowLast24H.unit
+          equals: INCH
+        stamp:
+          path: $.lastModified
+          format: YYYY-MM-DD[T]HH:mm:ss.SSSZZ
+        anchors:
+          $.snow.tramSummit.name: Tram Summit
+    fixtures: oracle/test/fixtures/sources/resorts/jacksonhole-report
+    notes: "The page's own JSON feed: snow.tramSummit.newSnowLast24H.value (unit INCH), stamp lastModified (ISO with offset). Tram Summit, not mid-mountain. Do not use newSnowSince6am or newSnowSinceLiftsClosed. Whole inches."
+  - id: 114
+    key: sunvalley-report
+    status: recording
+    settlement: auto
+    kind: resort_report
+    resort: Sun Valley
+    region: Rockies
+    name: Sun Valley Resort snow report, Bald Mountain 24 hours
+    publisher: Sun Valley Resort
+    url: https://www.sunvalley.com/
+    listing:
+      url: https://www.sunvalley.com/
+      quote: 24 hours
+      snapshot_sha256: d6c92f26ca020dbbce9c42e4ae549730c0973d672fa95fefaab3b117236bff5d
+    metric: HN_SUM
+    tz: America/Boise
+    day:
+      tz: America/Boise
+      ends_at: 05:00
+      label: end
+    report:
+      field: value
+      stamp: stamp
+      tz: America/Boise
+      stamp_window:
+        - 04:00
+        - 11:00
+      stamp_kind: full
+    units: in
+    decimal_comma: false
+    encoding: utf8
+    markers:
+      zero: []
+      trace: []
+      missing:
+        - ""
+      not_final: []
+    max_daily_mm: 1500
+    allowed_hosts:
+      - www.sunvalley.com
+    endpoint: https://www.sunvalley.com/
+    parser:
+      engine: html-fields@1
+      extract:
+        value:
+          path:
+            - tag: div
+              attrs:
+                class: mc__tabs -winter-only
+            - tag: div
+              attrs:
+                data-tab: report-bald
+            - tag: div
+              attrs:
+                class: mc__cell mc__cell-fw
+              has:
+                tag: p
+                attrs:
+                  class: mc__heading mc__h4
+                text: 24 hours
+            - tag: p
+              attrs:
+                class: mc__num mc__num-sm
+          match: ^(.*)”$
+        stamp:
+          path:
+            - tag: div
+              attrs:
+                class: mc__tabs -winter-only
+            - tag: div
+              attrs:
+                data-tab: report-bald
+            - tag: p
+              attrs:
+                class: mc__timestamp mc__timestamp-light
+          match: "^Last Updated: (.*)$"
+          format: MMM D, h:mm A Z
+    fixtures: oracle/test/fixtures/sources/resorts/sunvalley-report
+    notes: "Use the Bald Mountain column (the first '24 hours' cell), not Dollar Mountain. Same widget as Snowbasin (value precedes its label). Stamp 'Last Updated: Nov 30, 5:10 AM MT' has no year: the reader must complete the year."
+  - id: 115
+    key: stevens-report
+    status: recording
+    settlement: auto
+    kind: resort_report
+    resort: Stevens Pass
+    region: Pacific NW
+    name: Stevens Pass snow report, 24 Hour Snowfall
+    publisher: Vail Resorts
+    url: https://www.stevenspass.com/the-mountain/mountain-conditions/weather-report.aspx
+    listing:
+      url: https://www.stevenspass.com/the-mountain/mountain-conditions/weather-report.aspx
+      quote: 24 Hour<br/>Snowfall
+      snapshot_sha256: 4307f271a3c32e5b140f897c9f22b12244d0751e7a50b3114f1b70bacc8029d4
+    metric: HN_SUM
+    tz: America/Los_Angeles
+    day:
+      tz: America/Los_Angeles
+      ends_at: 08:00
+      label: end
+    report:
+      field: value
+      stamp: stamp
+      tz: America/Los_Angeles
+      stamp_window:
+        - 07:00
+        - 11:00
+      stamp_kind: full
+    units: in
+    decimal_comma: false
+    encoding: utf8
+    markers:
+      zero: []
+      trace: []
+      missing:
+        - ""
+      not_final: []
+    max_daily_mm: 1500
+    allowed_hosts:
+      - www.stevenspass.com
+    endpoint: https://www.stevenspass.com/the-mountain/mountain-conditions/weather-report.aspx
+    parser:
+      engine: json-path@1
+      extract:
+        json_after: "FR.snowReportData = "
+        value:
+          path: $.TwentyFourHourSnowfall.Inches
+          type: string
+        stamp:
+          path: $.LastUpdatedText
+          format: "[Updated] MMMM D, YYYY [at] h:mm A Z"
+    fixtures: oracle/test/fixtures/sources/resorts/stevens-report
+    notes: "Vail Resorts template: inline FR.snowReportData JSON, field TwentyFourHourSnowfall.Inches (whole inches; the cm field is the rounded inches converted, never used). Fetch with the honest UA PowMarketsOracle/1.0 (+https://pow.markets); other UA strings get a stub page. Stevens uses weather-report.aspx; early season the page can be 24-48 h old."
+  - id: 117
+    key: whistler-report
+    status: recording
+    settlement: auto
+    kind: resort_report
+    resort: Whistler Blackcomb
+    region: Pacific NW
+    name: Whistler Blackcomb snow report, 24 Hour Snowfall
+    publisher: Vail Resorts
+    url: https://www.whistlerblackcomb.com/the-mountain/mountain-conditions/snow-and-weather-report.aspx
+    listing:
+      url: https://www.whistlerblackcomb.com/the-mountain/mountain-conditions/snow-and-weather-report.aspx
+      quote: 24 Hour<br/>Snowfall
+      snapshot_sha256: 4ab31e76d95a1fd270458d2ca91a521cc4952c4c4c945cafeaec529acc8ea49a
+    metric: HN_SUM
+    tz: America/Vancouver
+    day:
+      tz: America/Vancouver
+      ends_at: 04:00
+      label: end
+    report:
+      field: value
+      stamp: stamp
+      tz: America/Vancouver
+      stamp_window:
+        - 03:00
+        - 11:00
+      stamp_kind: full
+    units: in
+    decimal_comma: false
+    encoding: utf8
+    markers:
+      zero: []
+      trace: []
+      missing:
+        - ""
+      not_final: []
+    max_daily_mm: 1500
+    allowed_hosts:
+      - www.whistlerblackcomb.com
+    endpoint: https://www.whistlerblackcomb.com/the-mountain/mountain-conditions/snow-and-weather-report.aspx
+    parser:
+      engine: json-path@1
+      extract:
+        json_after: "FR.snowReportData = "
+        value:
+          path: $.TwentyFourHourSnowfall.Inches
+          type: string
+        stamp:
+          path: $.LastUpdatedText
+          format: "[Updated] MMMM D, YYYY [at] h:mm A Z"
+    fixtures: oracle/test/fixtures/sources/resorts/whistler-report
+    notes: "Vail Resorts template: inline FR.snowReportData JSON, field TwentyFourHourSnowfall.Inches (whole inches; the cm field is the rounded inches converted, never used). Fetch with the honest UA PowMarketsOracle/1.0 (+https://pow.markets); other UA strings get a stub page. Stamp seen 03:54 PST, so the stamp window opens at 02:00. The Inches field is used, not the converted cm."
+  - id: 120
+    key: lakelouise-report
+    status: recording
+    settlement: auto
+    kind: resort_report
+    resort: Lake Louise
+    region: Rockies
+    name: Lake Louise Ski Resort snow conditions, Upper Mountain Snowfall Last 24 Hours
+    publisher: Lake Louise Ski Resort
+    url: https://www.skilouise.com/snow-conditions/
+    listing:
+      url: https://www.skilouise.com/snow-conditions/
+      quote: Last 24 Hours
+      snapshot_sha256: ab3da348028a3daf56772b3725aa1866e4f8aa519a7763518e2dcc39f2d5305f
+    metric: HN_SUM
+    tz: America/Edmonton
+    day:
+      tz: America/Edmonton
+      ends_at: 05:00
+      label: end
+    report:
+      field: value
+      stamp: stamp
+      tz: America/Edmonton
+      stamp_window:
+        - 04:00
+        - 11:00
+      stamp_kind: full
+    units: cm
+    decimal_comma: false
+    encoding: utf8
+    markers:
+      zero: []
+      trace: []
+      missing:
+        - ""
+      not_final: []
+    max_daily_mm: 1500
+    allowed_hosts:
+      - www.skilouise.com
+    endpoint: https://www.skilouise.com/snow-conditions/
+    parser:
+      engine: html-fields@1
+      extract:
+        value:
+          path:
+            - tag: div
+              attrs:
+                data-snowfall: ""
+              has:
+                tag: b
+                text: Upper Mountain Snowfall
+            - tag: div
+              attrs:
+                class: obj-condition-col col-6 col-md-4 col-lg-3 col-xl-2
+              has:
+                tag: span
+                text: Last 24 Hours
+            - tag: h4
+              attrs:
+                data-switch: c
+            - tag: strong
+        stamp:
+          path:
+            - tag: span
+              attrs:
+                class: obj-text obj-text-date d-block
+              text: "Updated:"
+          sibling:
+            dir: next
+            tag: span
+            attrs:
+              class: obj-text obj-text-date d-block
+          format: dddd, MMMM D, YYYY [at] h:mm A
+        anchors:
+          - - tag: div
+              attrs:
+                data-snowfall: ""
+              has:
+                tag: b
+                text: Upper Mountain Snowfall
+            - tag: div
+              attrs:
+                class: obj-condition-col col-6 col-md-4 col-lg-3 col-xl-2
+              has:
+                tag: span
+                text: Last 24 Hours
+            - tag: h4
+              attrs:
+                data-switch: c
+            - tag: small
+              text: cm
+    fixtures: oracle/test/fixtures/sources/resorts/lakelouise-report
+    notes: Use 'Last 24 Hours' under Upper Mountain Snowfall (a Mid Mountain figure is also shown; not used). Stamp 'November 30, 2026 | 5:05 am'.
+  - id: 121
+    key: bachelor-report
+    status: recording
+    settlement: auto
+    kind: resort_report
+    resort: Mt. Bachelor
+    region: Pacific NW
+    name: Mt. Bachelor snow report, 24 Hour Total
+    publisher: Mt. Bachelor
+    url: https://www.mtbachelor.com/the-mountain/mountain-report/
+    listing:
+      url: https://api.mtbachelor.com/api/v1/dor/agent-friendly/snow-reports
+      quote: 24 Hour Total
+      snapshot_sha256: c7166525636c92ca462aed1d8bf1385629576f69753c2163f138182d2e169ab8
+    metric: HN_SUM
+    tz: America/Los_Angeles
+    day:
+      tz: America/Los_Angeles
+      ends_at: 07:00
+      label: end
+    report:
+      field: value
+      stamp: stamp
+      tz: America/Los_Angeles
+      stamp_window:
+        - 06:00
+        - 11:00
+      stamp_kind: full
+    units: in
+    decimal_comma: false
+    encoding: utf8
+    markers:
+      zero: []
+      trace: []
+      missing:
+        - ""
+      not_final: []
+    max_daily_mm: 1500
+    allowed_hosts:
+      - api.mtbachelor.com
+      - www.mtbachelor.com
+    endpoint: https://api.mtbachelor.com/api/v1/dor/agent-friendly/snow-reports
+    parser:
+      engine: text-regex@1
+      extract:
+        value:
+          pattern: "^24 Hour Total: (\\S*) inches$"
+        stamp:
+          pattern: "^Published Date: (.*)$"
+          format: YYYY-MM-DD HH:mm:ss
+        anchors:
+          - "**Mt. Bachelor's Snow Totals:**"
+    fixtures: oracle/test/fixtures/sources/resorts/bachelor-report
+    notes: "Powdr plain-text feed, same format as Snowbird: line '24 Hour Total: N inches', stamp 'Published Date: YYYY-MM-DD HH:MM:SS' (no zone, America/Los_Angeles). Whole inches. Pre-season the resort does not publish daily (opens 4 Dec 2026); days without a new report are missing."
+  - id: 300
+    key: hirafu-report
+    status: recording
+    settlement: auto
+    kind: resort_report
+    resort: Niseko Grand Hirafu
+    region: Japan
+    name: Niseko Tokyu Grand HIRAFU snow report, 24時間降雪
+    publisher: Niseko Tokyu Grand HIRAFU
+    url: https://www.grand-hirafu.jp/snow/
+    listing:
+      url: https://www.grand-hirafu.jp/snow/
+      quote: 24時間降雪
+      snapshot_sha256: 2a022408d1ad3dcaab778d8eaa0e5ec8a5242a299e8880772928e8aaa2a3f4ef
+    metric: HN_SUM
+    tz: Asia/Tokyo
+    day:
+      tz: Asia/Tokyo
+      ends_at: 07:30
+      label: end
+    report:
+      field: value
+      stamp: stamp
+      tz: Asia/Tokyo
+      stamp_window:
+        - 06:30
+        - 11:00
+      stamp_kind: full
+    units: cm
+    decimal_comma: false
+    encoding: utf8
+    markers:
+      zero: []
+      trace: []
+      missing:
+        - ""
+      not_final: []
+    max_daily_mm: 1500
+    allowed_hosts:
+      - www.grand-hirafu.jp
+    endpoint: https://www.grand-hirafu.jp/snow/
+    parser:
+      engine: html-fields@1
+      extract:
+        value:
+          path:
+            - tag: span
+              attrs:
+                class: p-information-ski__snow-item__label
+              text: 24時間降雪
+          sibling:
+            dir: next
+            tag: span
+            attrs:
+              class: p-information-ski__snow-item__value
+          attr: data-snow-cm
+        stamp:
+          path:
+            - tag: time
+              attrs:
+                data-snow-datetime: ""
+          attr: datetime
+          format: YYYY-MM-DD[T]HH:mm
+        anchors:
+          - - tag: h2
+              attrs:
+                class: p-information-ski__snow-ttl
+              text: 積雪状況
+    fixtures: oracle/test/fixtures/sources/resorts/hirafu-report
+    notes: Value is data-snow-cm after the label 24時間降雪; stamp is the datetime attribute of time[data-snow-datetime] (no zone, Asia/Tokyo). One value for the whole resort. Whole cm. The old /winter/ URL redirects (301) to /snow/. Season opens 1 Dec; early values may be placeholders.
+  - id: 303
+    key: teine-report
+    status: recording
+    settlement: auto
+    kind: resort_report
+    resort: Sapporo Teine
+    region: Japan
+    name: Sapporo Teine snow information, 24時間降雪量
+    publisher: Sapporo Teine
+    url: https://sapporo-teine.com/snow/
+    listing:
+      url: https://sapporo-teine.com/snow/
+      quote: 24時間降雪量
+      snapshot_sha256: ed7bb319463c17528a9ace0a23ec2a6ad43415711acc4508b197dbaa1bf480e1
+    metric: HN_SUM
+    tz: Asia/Tokyo
+    day:
+      tz: Asia/Tokyo
+      ends_at: 08:00
+      label: end
+    report:
+      field: value
+      stamp: stamp
+      tz: Asia/Tokyo
+      stamp_window:
+        - 07:00
+        - 11:00
+      stamp_kind: full
+    units: cm
+    decimal_comma: false
+    encoding: utf8
+    markers:
+      zero: []
+      trace: []
+      missing:
+        - ""
+      not_final: []
+    max_daily_mm: 1500
+    allowed_hosts:
+      - sapporo-teine.com
+    endpoint: https://sapporo-teine.com/snow/
+    parser:
+      engine: html-fields@1
+      extract:
+        value:
+          path:
+            - tag: p
+              attrs:
+                class: jp
+              text: 24時間降雪量
+          sibling:
+            dir: prev
+            tag: p
+            attrs:
+              class: num
+          match: ^(.*)cm$
+        stamp:
+          path:
+            - tag: p
+              attrs:
+                class: update
+          format: "[UPDATED] YYYY.MM.DD H:mm"
+        anchors:
+          - - tag: p
+              attrs:
+                class: en
+              text: 24 hour snowfall amount
+    fixtures: oracle/test/fixtures/sources/resorts/teine-report
+    notes: "Block .gnav2023__child__data__count with the Japanese label 24時間降雪量, whole cm; the 山頂積雪 field is depth and is not used. Stamp 'UPDATED 2026.12.01 7:56': the morning report closes the day at 08:00 (R2b review 1: the stamp window may open at most 60 min before ends_at)."

@@ -1,0 +1,11 @@
+{
+  "url": "https://api.coppercolorado.com/api/v1/dor/agent-friendly/snow-reports",
+  "final_url": "https://api.coppercolorado.com/api/v1/dor/agent-friendly/snow-reports",
+  "status": 200,
+  "headers": {
+    "date": "Mon, 30 Nov 2026 23:23:24 GMT",
+    "content-type": "text/plain; charset=utf-8",
+    "etag": "W/\"444-iisI8XKoPc/zbIYvumxPrdXKMdg\""
+  },
+  "fetched_at_ms": 1796081004515
+}

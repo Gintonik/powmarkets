@@ -1,0 +1,459 @@
+# pow.markets display parsers (docs/oracle.md section 13.3a, D39). DISPLAY ONLY: keyed by a manual source id,
+# each entry gives the display recorder a parser so that "snow so far" is never blank for a manual market.
+# Not in sources.lock.json; nothing here settles anything or changes a sources.yaml field (O23, O24).
+# A report.stamp_window here is display-only: it replaces a frozen window that the auto rule refuses
+# (from >= day.ends_at - 60 min, to <= day.ends_at + 8 h). The windows come from the R2b fixture entries,
+# each of which contains the real recorded morning stamp.
+# Held sources (102, 116, 302, 303) and sources without a working reader are left out.
+version: 1
+sources:
+  "100":
+    parser:
+      engine: json-path@1
+      extract:
+        json_after: "window.Alta = "
+        rows: $.weather.snowfall.history
+        day:
+          path: "@.reported_at"
+          format: YYYY-MM-DD
+        value:
+          path: "@.new_snow"
+          type: number
+  "101":
+    parser:
+      engine: text-regex@1
+      extract:
+        value:
+          pattern: "^24 Hour Total: (\\S*) inches$"
+        stamp:
+          pattern: "^Published Date: (.*)$"
+          format: YYYY-MM-DD HH:mm:ss
+        anchors:
+          - "**Snowbird's Snow Totals:**"
+    report:
+      field: value
+      stamp: stamp
+  "104":
+    parser:
+      engine: html-fields@1
+      extract:
+        value:
+          path:
+            - tag: div
+              attrs:
+                class: mountain-report-dropdown js-mountain-report-dropdown
+            - tag: div
+              attrs:
+                class: mc__cell mc__cell-fw
+              has:
+                tag: p
+                attrs:
+                  class: mc__heading mc__h4
+                text: 24 hours
+            - tag: p
+              attrs:
+                class: mc__num mc__num-sm
+          match: ^(.*)”$
+        stamp:
+          path:
+            - tag: div
+              attrs:
+                class: mountain-report-dropdown js-mountain-report-dropdown
+            - tag: p
+              attrs:
+                class: mc__timestamp mc__timestamp-light
+          match: "^Last Updated: (.*)$"
+          format: MMM D h:mm A Z
+    report:
+      field: value
+      stamp: stamp
+      stamp_window:
+        - 05:30
+        - 11:00
+  "110":
+    parser:
+      engine: text-regex@1
+      extract:
+        value:
+          pattern: "^24 Hour Total: (\\S*) inches$"
+        stamp:
+          pattern: "^Published Date: (.*)$"
+          format: YYYY-MM-DD HH:mm:ss
+        anchors:
+          - "**Copper Colorado's Snow Totals:**"
+    report:
+      field: value
+      stamp: stamp
+  "112":
+    parser:
+      engine: html-fields@1
+      extract:
+        value:
+          path:
+            - tag: div
+              attrs:
+                class: ct-div-block snow-report-text-div
+              has:
+                tag: div
+                attrs:
+                  class: ct-text-block snow-report-left-text
+                text: 24 hours
+            - tag: span
+              attrs:
+                class: ct-span
+        stamp:
+          path:
+            - tag: h4
+              attrs:
+                class: ct-headline snow-report-top-head
+            - tag: span
+          format: MMM D, YYYY - HH:mm
+        anchors:
+          - - tag: div
+              attrs:
+                class: ct-text-block snow-report-left-text snow-report-left-text-header
+              text: Snowfall in the last...
+    report:
+      field: value
+      stamp: stamp
+      stamp_window:
+        - 05:00
+        - 11:00
+  "113":
+    parser:
+      engine: json-path@1
+      extract:
+        value:
+          path: $.snow.tramSummit.newSnowLast24H.value
+          type: string
+        unit:
+          path: $.snow.tramSummit.newSnowLast24H.unit
+          equals: INCH
+        stamp:
+          path: $.lastModified
+          format: YYYY-MM-DD[T]HH:mm:ss.SSSZZ
+        anchors:
+          $.snow.tramSummit.name: Tram Summit
+    report:
+      field: value
+      stamp: stamp
+  "114":
+    parser:
+      engine: html-fields@1
+      extract:
+        value:
+          path:
+            - tag: div
+              attrs:
+                class: mc__tabs -winter-only
+            - tag: div
+              attrs:
+                data-tab: report-bald
+            - tag: div
+              attrs:
+                class: mc__cell mc__cell-fw
+              has:
+                tag: p
+                attrs:
+                  class: mc__heading mc__h4
+                text: 24 hours
+            - tag: p
+              attrs:
+                class: mc__num mc__num-sm
+          match: ^(.*)”$
+        stamp:
+          path:
+            - tag: div
+              attrs:
+                class: mc__tabs -winter-only
+            - tag: div
+              attrs:
+                data-tab: report-bald
+            - tag: p
+              attrs:
+                class: mc__timestamp mc__timestamp-light
+          match: "^Last Updated: (.*)$"
+          format: MMM D, h:mm A Z
+    report:
+      field: value
+      stamp: stamp
+      stamp_window:
+        - 04:00
+        - 11:00
+  "115":
+    parser:
+      engine: json-path@1
+      extract:
+        json_after: "FR.snowReportData = "
+        value:
+          path: $.TwentyFourHourSnowfall.Inches
+          type: string
+        stamp:
+          path: $.LastUpdatedText
+          format: "[Updated] MMMM D, YYYY [at] h:mm A Z"
+    report:
+      field: value
+      stamp: stamp
+      stamp_window:
+        - 07:00
+        - 11:00
+  "117":
+    parser:
+      engine: json-path@1
+      extract:
+        json_after: "FR.snowReportData = "
+        value:
+          path: $.TwentyFourHourSnowfall.Inches
+          type: string
+        stamp:
+          path: $.LastUpdatedText
+          format: "[Updated] MMMM D, YYYY [at] h:mm A Z"
+    report:
+      field: value
+      stamp: stamp
+      stamp_window:
+        - 03:00
+        - 11:00
+  "120":
+    parser:
+      engine: html-fields@1
+      extract:
+        value:
+          path:
+            - tag: div
+              attrs:
+                data-snowfall: ""
+              has:
+                tag: b
+                text: Upper Mountain Snowfall
+            - tag: div
+              attrs:
+                class: obj-condition-col col-6 col-md-4 col-lg-3 col-xl-2
+              has:
+                tag: span
+                text: Last 24 Hours
+            - tag: h4
+              attrs:
+                data-switch: c
+            - tag: strong
+        stamp:
+          path:
+            - tag: span
+              attrs:
+                class: obj-text obj-text-date d-block
+              text: "Updated:"
+          sibling:
+            dir: next
+            tag: span
+            attrs:
+              class: obj-text obj-text-date d-block
+          format: dddd, MMMM D, YYYY [at] h:mm A
+        anchors:
+          - - tag: div
+              attrs:
+                data-snowfall: ""
+              has:
+                tag: b
+                text: Upper Mountain Snowfall
+            - tag: div
+              attrs:
+                class: obj-condition-col col-6 col-md-4 col-lg-3 col-xl-2
+              has:
+                tag: span
+                text: Last 24 Hours
+            - tag: h4
+              attrs:
+                data-switch: c
+            - tag: small
+              text: cm
+    report:
+      field: value
+      stamp: stamp
+      stamp_window:
+        - 04:00
+        - 11:00
+  "121":
+    parser:
+      engine: text-regex@1
+      extract:
+        value:
+          pattern: "^24 Hour Total: (\\S*) inches$"
+        stamp:
+          pattern: "^Published Date: (.*)$"
+          format: YYYY-MM-DD HH:mm:ss
+        anchors:
+          - "**Mt. Bachelor's Snow Totals:**"
+    report:
+      field: value
+      stamp: stamp
+      stamp_window:
+        - 06:00
+        - 11:00
+  "200":
+    parser:
+      engine: meteoswiss-nime@1
+      extract:
+        field: hns000d0
+    fetch_at:
+      - 08:30Z
+      - 12:30Z
+  "201":
+    parser:
+      engine: meteoswiss-nime@1
+      extract:
+        field: hns000d0
+    fetch_at:
+      - 08:30Z
+      - 12:30Z
+  "202":
+    parser:
+      engine: meteoswiss-nime@1
+      extract:
+        field: hns000d0
+    fetch_at:
+      - 08:30Z
+      - 12:30Z
+  "203":
+    parser:
+      engine: meteoswiss-nime@1
+      extract:
+        field: hns000d0
+    fetch_at:
+      - 08:30Z
+      - 12:30Z
+  "204":
+    parser:
+      engine: meteoswiss-nime@1
+      extract:
+        field: hns000d0
+    fetch_at:
+      - 08:30Z
+      - 12:30Z
+  "205":
+    parser:
+      engine: meteoswiss-nime@1
+      extract:
+        field: hns000d0
+    fetch_at:
+      - 08:30Z
+      - 12:30Z
+  "206":
+    parser:
+      engine: meteoswiss-nime@1
+      extract:
+        field: hns000d0
+    fetch_at:
+      - 08:30Z
+      - 12:30Z
+  "207":
+    parser:
+      engine: meteoswiss-nime@1
+      extract:
+        field: hns000d0
+    fetch_at:
+      - 08:30Z
+      - 12:30Z
+  "208":
+    parser:
+      engine: geosphere-klima@1
+      extract:
+        field: shneu_manu
+    fetch_at:
+      - 07:30Z
+  "209":
+    parser:
+      engine: geosphere-klima@1
+      extract:
+        field: shneu_manu
+    fetch_at:
+      - 07:30Z
+  "210":
+    parser:
+      engine: geosphere-klima@1
+      extract:
+        field: shneu_manu
+    fetch_at:
+      - 07:30Z
+  "211":
+    parser:
+      engine: meteofrance-quot@1
+      extract:
+        field: HNEIGEF
+        flag: QHNEIGEF
+        flag_ok:
+          - 0
+          - 1
+    fetch_at:
+      - 07:30Z
+  "212":
+    parser:
+      engine: meteofrance-quot@1
+      extract:
+        field: HNEIGEF
+        flag: QHNEIGEF
+        flag_ok:
+          - 0
+          - 1
+    fetch_at:
+      - 07:30Z
+  "213":
+    parser:
+      engine: meteofrance-quot@1
+      extract:
+        field: HNEIGEF
+        flag: QHNEIGEF
+        flag_ok:
+          - 0
+          - 1
+    fetch_at:
+      - 07:30Z
+  "300":
+    parser:
+      engine: html-fields@1
+      extract:
+        value:
+          path:
+            - tag: span
+              attrs:
+                class: p-information-ski__snow-item__label
+              text: 24時間降雪
+          sibling:
+            dir: next
+            tag: span
+            attrs:
+              class: p-information-ski__snow-item__value
+          attr: data-snow-cm
+        stamp:
+          path:
+            - tag: time
+              attrs:
+                data-snow-datetime: ""
+          attr: datetime
+          format: YYYY-MM-DD[T]HH:mm
+        anchors:
+          - - tag: h2
+              attrs:
+                class: p-information-ski__snow-ttl
+              text: 積雪状況
+    report:
+      field: value
+      stamp: stamp
+      stamp_window:
+        - 06:30
+        - 11:00
+  "304":
+    parser:
+      engine: jma-etrn@1
+      extract:
+        field: 降雪の深さの合計
+    fetch_at:
+      - 00:30Z
+      - 06:30Z
+  "305":
+    parser:
+      engine: jma-etrn@1
+      extract:
+        field: 降雪の深さの合計
+    fetch_at:
+      - 00:30Z
+      - 06:30Z

@@ -1,0 +1,2 @@
+# Recorded bytes: never convert line ends (the files are CRLF and their sha256 is checked).
+*.csv -text

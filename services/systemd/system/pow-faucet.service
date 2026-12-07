@@ -1,0 +1,69 @@
+# pow.markets faucet (docs/services.md §3, §5): SYSTEM unit, installed by
+# scripts/devnet-services-system.sh. Runs as its own throwaway system user (DynamicUser) from a
+# root-owned read-only copy in /opt/pow-markets. It cannot see the home folders at all, so it
+# cannot see the admin key, the oracle keys, the Helius key or the GitHub login. Its two keys are
+# handed in by systemd as read-only credentials from /etc/credstore.
+[Unit]
+Description=pow.markets faucet (devnet)
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=600
+StartLimitBurst=5
+
+[Service]
+Type=simple
+DynamicUser=yes
+WorkingDirectory=/opt/pow-markets
+EnvironmentFile=/etc/pow-markets/faucet.env
+Environment=NODE_ENV=production
+Environment=POW_CONFIG=/opt/pow-markets/config/devnet.json
+Environment=POW_IDL=/opt/pow-markets/target/idl/pow_markets.json
+Environment=FAUCET_DB=/var/lib/pow-faucet/faucet.sqlite
+LoadCredential=mint-authority-key
+LoadCredential=faucet-wallet-key
+Environment=FAUCET_MINT_AUTHORITY_KEYPAIR=%d/mint-authority-key
+Environment=FAUCET_WALLET_KEYPAIR=%d/faucet-wallet-key
+Environment=FAUCET_HOST=127.0.0.1
+Environment=FAUCET_PORT=8787
+ExecStart=/opt/pow-markets/node/bin/node /opt/pow-markets/services/faucet/dist/faucet/src/main.js
+Restart=on-failure
+RestartSec=30
+RestartPreventExitStatus=2
+KillSignal=SIGTERM
+TimeoutStopSec=60
+StateDirectory=pow-faucet
+StateDirectoryMode=0700
+
+# --- hardening (scripts/devnet-services-system.sh check replays every line below as -p)
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+PrivateUsers=yes
+PrivateIPC=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+LockPersonality=yes
+ProtectProc=invisible
+ProcSubset=pid
+ProtectClock=yes
+ProtectHostname=yes
+ProtectKernelLogs=yes
+RestrictNamespaces=yes
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged
+SystemCallArchitectures=native
+LimitNOFILE=1024
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+# Loopback stays open: the reverse proxy reaches the faucet on 127.0.0.1, and DNS via the stub.
+IPAddressDeny=link-local
+IPAddressDeny=multicast
+CapabilityBoundingSet=
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

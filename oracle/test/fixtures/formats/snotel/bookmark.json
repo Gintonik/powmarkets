@@ -1,0 +1,29 @@
+{
+  "v": 1,
+  "bookmark_id": 900001,
+  "format": "snotel@1",
+  "station_id": "766:UT:SNTL",
+  "name": "Snowbird SNOTEL",
+  "network": "NRCS SNOTEL",
+  "data_url": "https://wcc.sc.egov.usda.gov/reportGenerator/view_csv/customSingleStationReport/hourly/start_of_period/766:UT:SNTL%7Cid=%22%22%7Cname/-48,0/SNWD::value",
+  "page_url": "https://wcc.sc.egov.usda.gov/reportGenerator/view/customSingleStationReport/hourly/start_of_period/766:UT:SNTL%7Cid=%22%22%7Cname/-48,0/SNWD::value",
+  "lat": 40.56908,
+  "lon": -111.65848,
+  "elevation_m": 2804,
+  "resort": "Snowbird",
+  "region": "Rockies",
+  "resort_lat": 40.581,
+  "resort_lon": -111.657,
+  "data_tz": "Etc/GMT+7",
+  "anchor_tz": "America/Denver",
+  "metadata": {
+    "method": "manual",
+    "url": "https://wcc.sc.egov.usda.gov/reportGenerator/view/customSingleStationReport/hourly/start_of_period/766:UT:SNTL%7Cid=%22%22%7Cname/-48,0/SNWD::value",
+    "checked_at": "2026-12-01T10:00:00Z"
+  },
+  "status": "display",
+  "source_id": null,
+  "from_pick": null,
+  "created_at": "2026-12-01T10:05:00Z",
+  "distance_km": 1.33
+}

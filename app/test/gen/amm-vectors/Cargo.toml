@@ -1,0 +1,18 @@
+# Test-only helper: prints golden vectors for app/src/lib/amm.ts from the REAL
+# programs/pow_markets/src/math.rs (included by path, not copied). No dependencies.
+#
+#   cd app/test/gen/amm-vectors && cargo run --release --quiet > ../../fixtures/amm-vectors.json
+#
+# Not part of the root workspace (the empty [workspace] table below keeps it standalone).
+[package]
+name = "amm-vectors"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+[dependencies]
+
+[profile.release]
+debug = false

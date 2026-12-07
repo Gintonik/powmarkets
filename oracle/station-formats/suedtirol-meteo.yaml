@@ -1,0 +1,50 @@
+# South Tyrol (Bolzano) Hydrographic Office timeseries, sensor HS (docs/oracle.md §20.21, §21.1): about 26 automatic
+# snow-depth stations, several on Dolomiti Superski. Open data, CC0 (data.civis.bz.it); credit on any page:
+# "Data: Provincia autonoma di Bolzano - Ufficio Idrografico (CC0)". No key, no consent, no robots.txt.
+# One request per station: station_code, sensor_code=HS, date_from = the Europe/Rome date of (round time - 32 h),
+# date_to = the Europe/Rome date of the round time plus one day ({sued_from}, {sued_to}: YYYYMMDD).
+# The body is a JSON array of {"DATE": "<local time>CET|CEST", "VALUE": cm or null}, newest first; the zone label is
+# checked against Europe/Rome. Read by depth-readers.ts suedtirolDepth (the request URL carries the station code
+# and the window), the same reader settlement uses.
+# Unit conversion: centimetres to whole millimetres, cut toward zero, then the sign, on the decimal text (integer arithmetic).
+# A null VALUE is missing, never 0.
+version: 1
+name: suedtirol-meteo
+rev: 1
+title: South Tyrol (Provincia autonoma di Bolzano), 10-minute snow depth
+networks:
+  - Suedtirol Meteo
+  - Sudtirol Meteo
+  - South Tyrol Meteo
+  - Alto Adige Meteo
+  - suedtirol-meteo
+measures: depth
+engine: depth-suedtirol-meteo@1
+extract:
+  field: HS
+station_id:
+  pattern: "^[0-9]{5}[A-Z]{2}$"
+  max_len: 7
+hosts:
+  - geoservices.buergernetz.bz.it
+data_url: "https://geoservices.buergernetz.bz.it/services/meteo/v1/timeseries?station_code={id}&sensor_code=HS&date_from={sued_from}&date_to={sued_to}"
+page_url: null
+page_hosts:
+  - meteo.provincia.bz.it
+metadata: null
+units: cm
+decimal_comma: false
+encoding: utf8
+markers:
+  zero: []
+  trace: []
+  missing: []
+  not_final: []
+max_mm: 8000
+time:
+  payload: offset
+anchor_tz:
+  - Europe/Rome
+schedule:
+  every_min: 60
+settle_ok: false

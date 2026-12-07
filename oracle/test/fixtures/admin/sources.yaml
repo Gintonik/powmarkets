@@ -1,0 +1,264 @@
+# Test fixture for the admin tools (docs/oracle.md §18). Example data only; not oracle/sources.yaml.
+# 1, 12 as in ../sources/sources.yaml (settlement: auto); 7 (+ backup 8) the same ZER entries made
+# settlement: manual (docs/oracle.md §19.7a item 3: hand settlement and the G1 golden run on a manual source;
+# no parser, no fetch_at); 20 retired (Alps); 30 manual
+# (D38: no parser), UTC-midnight days in mm (Africa/Abidjan, region Testland); 31 auto, UTC-midnight
+# days in inches, max_daily_mm 500 (Europe/London, region Testland).
+# The lock is written at test time with lockHash (sources.ts).
+version: 1
+sources:
+  - id: 1
+    key: cervinia-report
+    status: enabled
+    settlement: auto
+    kind: resort_report
+    resort: Cervinia
+    region: Alps
+    name: Breuil-Cervinia official snow report
+    publisher: Cervino S.p.A.
+    url: https://example.org/snow-report
+    listing:
+      url: https://example.org/snow-report
+      quote: Neve fresca 24h
+      snapshot_sha256: "0000000000000000000000000000000000000000000000000000000000000001"
+    metric: HN_SUM
+    tz: Europe/Rome
+    day: { tz: Europe/Rome, ends_at: "08:00", label: end }
+    report: { field: value, stamp: stamp, tz: Europe/Rome, stamp_window: ["07:00", "11:00"] }
+    units: cm
+    decimal_comma: true
+    encoding: utf8
+    markers: { zero: [], trace: [], missing: ["-", ""], not_final: [] }
+    max_daily_mm: 2000
+    allowed_hosts: ["example.org"]
+    endpoint: https://example.org/api/snow.json
+    parser:
+      engine: json-path@1
+      extract:
+        value: $.report.newSnow24h
+        unit: $.report.unit
+        stamp: $.report.updatedAt
+        anchors: { "$.report.resort": Cervinia }
+    fixtures: oracle/fixtures/cervinia-report
+    notes: page updated ~07:30
+  - id: 7
+    key: meteoswiss-zer
+    status: enabled
+    settlement: manual
+    kind: station
+    resort: Zermatt
+    region: Alps
+    name: MeteoSwiss manual station Zermatt (ZER), daily fresh snow hns000d0
+    publisher: MeteoSwiss
+    url: https://data.geo.admin.ch/ch.meteoschweiz.ogd-nime/zer/ogd-nime_zer_d_recent.csv
+    named_by_resort: false
+    resort_lat: 46.0207
+    resort_lon: 7.7491
+    resort_base_m: 1620
+    resort_top_m: 3883
+    station:
+      name: MeteoSwiss Zermatt ZER
+      network: meteoswiss
+      station_id: ZER
+      lat: 46.0293
+      lon: 7.7525
+      elevation_m: 1638
+      distance_km: 0.99
+    history: true
+    publish_lag_min: 150
+    metric: HN_SUM
+    tz: Europe/Zurich
+    day: { tz: UTC, ends_at: "06:00", label: start }
+    units: cm
+    decimal_comma: false
+    encoding: utf8
+    markers: { zero: [], trace: [], missing: [""], not_final: [] }
+    max_daily_mm: 2000
+    allowed_hosts: ["data.geo.admin.ch"]
+    endpoint: https://data.geo.admin.ch/ch.meteoschweiz.ogd-nime/zer/ogd-nime_zer_d_recent.csv
+    backup_id: 8
+    fixtures: oracle/fixtures/meteoswiss-zer
+  - id: 8
+    key: meteoswiss-zer-backup
+    status: enabled
+    settlement: manual
+    kind: station
+    resort: Zermatt
+    region: Alps
+    name: Example backup station
+    publisher: MeteoSwiss
+    url: https://example.org/backup.csv
+    listing:
+      url: https://example.org/zermatt-snow
+      quote: Measured at the Example backup station
+      snapshot_sha256: "0000000000000000000000000000000000000000000000000000000000000002"
+    history: true
+    metric: HN_SUM
+    tz: Europe/Zurich
+    day: { tz: UTC, ends_at: "06:00", label: start }
+    units: cm
+    decimal_comma: false
+    encoding: utf8
+    markers: { zero: [], trace: [], missing: [""], not_final: [] }
+    max_daily_mm: 2000
+    allowed_hosts: ["example.org"]
+    endpoint: https://example.org/backup.csv
+    fixtures: oracle/fixtures/meteoswiss-zer-backup
+  - id: 12
+    key: snowbird-report
+    status: recording
+    settlement: auto
+    kind: resort_report
+    resort: Snowbird
+    region: Rockies
+    name: Snowbird mountain report, 24 Hour Total
+    publisher: Snowbird
+    url: https://www.snowbird.com/the-mountain/mountain-report/current-conditions-weather/
+    listing:
+      url: https://www.snowbird.com/the-mountain/mountain-report/current-conditions-weather/
+      quote: 24 Hour Total
+      snapshot_sha256: "0000000000000000000000000000000000000000000000000000000000000003"
+    metric: HN_SUM
+    tz: America/Denver
+    day: { tz: America/Denver, ends_at: "05:00", label: end }
+    report: { stamp_window: ["04:00", "09:00"], stamp_kind: full }
+    units: in
+    decimal_comma: false
+    encoding: utf8
+    markers: { zero: [], trace: [], missing: [""], not_final: [] }
+    max_daily_mm: 1500
+    allowed_hosts: ["www.snowbird.com"]
+    endpoint: https://www.snowbird.com/agent-friendly/snow-reports
+    parser:
+      engine: text-regex@1
+      extract: { value: "^24 Hour Total: (\\S+) in$", stamp: "^Published Date: (.+)$" }
+    fixtures: oracle/fixtures/snowbird-report
+  - id: 20
+    key: oldhill-report
+    status: retired
+    settlement: auto
+    kind: resort_report
+    resort: Oldhill
+    region: Alps
+    name: Oldhill snow report
+    publisher: Oldhill Lifts
+    url: https://example.org/oldhill
+    listing:
+      url: https://example.org/oldhill
+      quote: New snow 24h
+      snapshot_sha256: "0000000000000000000000000000000000000000000000000000000000000020"
+    metric: HN_SUM
+    tz: Europe/Rome
+    day: { tz: Europe/Rome, ends_at: "08:00", label: end }
+    report: { field: value, stamp: stamp, tz: Europe/Rome, stamp_window: ["07:00", "11:00"] }
+    units: cm
+    decimal_comma: false
+    encoding: utf8
+    markers: { zero: [], trace: [], missing: [""], not_final: [] }
+    max_daily_mm: 2000
+    allowed_hosts: ["example.org"]
+    endpoint: https://example.org/api/oldhill.json
+    parser:
+      engine: json-path@1
+      extract: { value: $.newSnow, stamp: $.updatedAt }
+  - id: 30
+    key: testberg-report
+    status: enabled
+    settlement: manual
+    kind: resort_report
+    resort: Testberg
+    region: Testland
+    name: Testberg daily snow report
+    publisher: Testberg Lifts
+    url: https://example.org/testberg
+    listing:
+      url: https://example.org/testberg
+      quote: New snow (daily)
+      snapshot_sha256: "0000000000000000000000000000000000000000000000000000000000000030"
+    metric: HN_SUM
+    tz: Africa/Abidjan
+    day: { tz: UTC, ends_at: "00:00", label: start }
+    units: mm
+    decimal_comma: false
+    encoding: utf8
+    markers: { zero: ["0"], trace: [], missing: [""], not_final: [] }
+    max_daily_mm: 2000
+    allowed_hosts: ["example.org"]
+    endpoint: https://example.org/api/testberg.json
+  - id: 31
+    key: inchville-report
+    status: enabled
+    settlement: auto
+    kind: resort_report
+    resort: Inchville
+    region: Testland
+    name: Inchville snow report
+    publisher: Inchville Resort
+    url: https://example.org/inchville
+    listing:
+      url: https://example.org/inchville
+      quote: New snow (in)
+      snapshot_sha256: "0000000000000000000000000000000000000000000000000000000000000031"
+    metric: HN_SUM
+    tz: Europe/London
+    day: { tz: UTC, ends_at: "00:00", label: start }
+    report: { field: value, stamp: stamp, tz: Europe/London, stamp_window: ["00:00", "06:00"] }
+    units: in
+    decimal_comma: false
+    encoding: utf8
+    markers: { zero: ["0"], trace: ["T"], missing: [""], not_final: [] }
+    max_daily_mm: 500
+    allowed_hosts: ["example.org"]
+    endpoint: https://example.org/api/inchville.json
+    parser:
+      engine: json-path@1
+      extract: { value: $.newSnow, stamp: $.updatedAt }
+  # §19.7a item 3: manual twins of 20 (retired) and 31 (inches) for the settle-manual tests; no parser.
+  - id: 21
+    key: oldhill-manual-report
+    status: retired
+    settlement: manual
+    kind: resort_report
+    resort: Oldhill
+    region: Alps
+    name: Oldhill snow report (hand-read)
+    publisher: Oldhill Lifts
+    url: https://example.org/oldhill
+    listing:
+      url: https://example.org/oldhill
+      quote: New snow 24h
+      snapshot_sha256: "0000000000000000000000000000000000000000000000000000000000000021"
+    metric: HN_SUM
+    tz: Europe/Rome
+    day: { tz: Europe/Rome, ends_at: "08:00", label: end }
+    units: cm
+    decimal_comma: false
+    encoding: utf8
+    markers: { zero: [], trace: [], missing: [""], not_final: [] }
+    max_daily_mm: 2000
+    allowed_hosts: ["example.org"]
+    endpoint: https://example.org/api/oldhill.json
+  - id: 32
+    key: inchville-manual-report
+    status: enabled
+    settlement: manual
+    kind: resort_report
+    resort: Inchville
+    region: Testland
+    name: Inchville snow report (hand-read)
+    publisher: Inchville Resort
+    url: https://example.org/inchville
+    listing:
+      url: https://example.org/inchville
+      quote: New snow (in)
+      snapshot_sha256: "0000000000000000000000000000000000000000000000000000000000000032"
+    metric: HN_SUM
+    tz: Europe/London
+    day: { tz: UTC, ends_at: "00:00", label: start }
+    units: in
+    decimal_comma: false
+    encoding: utf8
+    markers: { zero: ["0"], trace: ["T"], missing: [""], not_final: [] }
+    max_daily_mm: 500
+    allowed_hosts: ["example.org"]
+    endpoint: https://example.org/api/inchville.json

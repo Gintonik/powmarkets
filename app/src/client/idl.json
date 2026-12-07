@@ -1,0 +1,389 @@
+{
+ "address": "2uGhhkcaqa6wDZnk6TcQQzx396LJm9QoRVutte8TAjzb",
+ "instructions": [
+  {
+   "name": "add_liquidity",
+   "discriminator": [
+    181,
+    157,
+    89,
+    67,
+    143,
+    182,
+    52,
+    72
+   ]
+  },
+  {
+   "name": "admin_resolve",
+   "discriminator": [
+    90,
+    215,
+    29,
+    95,
+    17,
+    61,
+    118,
+    229
+   ]
+  },
+  {
+   "name": "buy",
+   "discriminator": [
+    102,
+    6,
+    61,
+    18,
+    1,
+    218,
+    235,
+    234
+   ]
+  },
+  {
+   "name": "create_market",
+   "discriminator": [
+    103,
+    226,
+    97,
+    235,
+    200,
+    188,
+    251,
+    254
+   ]
+  },
+  {
+   "name": "dispute",
+   "discriminator": [
+    216,
+    92,
+    128,
+    146,
+    202,
+    85,
+    135,
+    73
+   ]
+  },
+  {
+   "name": "finalize",
+   "discriminator": [
+    171,
+    61,
+    218,
+    56,
+    127,
+    115,
+    12,
+    217
+   ]
+  },
+  {
+   "name": "init_config",
+   "discriminator": [
+    23,
+    235,
+    115,
+    232,
+    168,
+    96,
+    1,
+    231
+   ]
+  },
+  {
+   "name": "merge_set",
+   "discriminator": [
+    138,
+    227,
+    163,
+    223,
+    237,
+    229,
+    120,
+    58
+   ]
+  },
+  {
+   "name": "mint_set",
+   "discriminator": [
+    91,
+    117,
+    1,
+    75,
+    201,
+    110,
+    110,
+    189
+   ]
+  },
+  {
+   "name": "propose_resolution",
+   "discriminator": [
+    19,
+    68,
+    181,
+    23,
+    194,
+    146,
+    152,
+    252
+   ]
+  },
+  {
+   "name": "redeem",
+   "discriminator": [
+    184,
+    12,
+    86,
+    149,
+    70,
+    196,
+    97,
+    225
+   ]
+  },
+  {
+   "name": "remove_liquidity",
+   "discriminator": [
+    80,
+    85,
+    209,
+    72,
+    24,
+    206,
+    177,
+    108
+   ]
+  },
+  {
+   "name": "seed_liquidity",
+   "discriminator": [
+    180,
+    57,
+    94,
+    35,
+    73,
+    48,
+    13,
+    11
+   ]
+  },
+  {
+   "name": "sell",
+   "discriminator": [
+    51,
+    230,
+    133,
+    164,
+    1,
+    127,
+    131,
+    173
+   ]
+  },
+  {
+   "name": "set_paused",
+   "discriminator": [
+    91,
+    60,
+    125,
+    192,
+    176,
+    225,
+    166,
+    218
+   ]
+  },
+  {
+   "name": "void_market",
+   "discriminator": [
+    243,
+    175,
+    46,
+    124,
+    95,
+    101,
+    39,
+    69
+   ]
+  },
+  {
+   "name": "void_stale_dispute",
+   "discriminator": [
+    169,
+    234,
+    224,
+    93,
+    96,
+    242,
+    191,
+    151
+   ]
+  },
+  {
+   "name": "withdraw_treasury",
+   "discriminator": [
+    40,
+    63,
+    122,
+    158,
+    144,
+    216,
+    83,
+    96
+   ]
+  }
+ ],
+ "errors": [
+  {
+   "code": 6000,
+   "name": "Unauthorized"
+  },
+  {
+   "code": 6001,
+   "name": "Paused"
+  },
+  {
+   "code": 6002,
+   "name": "InvalidState"
+  },
+  {
+   "code": 6003,
+   "name": "ZeroAmount"
+  },
+  {
+   "code": 6004,
+   "name": "MathError"
+  },
+  {
+   "code": 6005,
+   "name": "SlippageExceeded"
+  },
+  {
+   "code": 6006,
+   "name": "FeeTooHigh"
+  },
+  {
+   "code": 6007,
+   "name": "InvalidOpeningPrice"
+  },
+  {
+   "code": 6008,
+   "name": "InvalidMint"
+  },
+  {
+   "code": 6009,
+   "name": "InvalidOracleSigners"
+  },
+  {
+   "code": 6010,
+   "name": "InvalidThreshold"
+  },
+  {
+   "code": 6011,
+   "name": "InvalidDisputeWindow"
+  },
+  {
+   "code": 6012,
+   "name": "InvalidDisputeBond"
+  },
+  {
+   "code": 6013,
+   "name": "InvalidMarketId"
+  },
+  {
+   "code": 6014,
+   "name": "InvalidResort"
+  },
+  {
+   "code": 6015,
+   "name": "InvalidSnowThreshold"
+  },
+  {
+   "code": 6016,
+   "name": "InvalidWindow"
+  },
+  {
+   "code": 6017,
+   "name": "InvalidSources"
+  },
+  {
+   "code": 6018,
+   "name": "AmountTooSmall"
+  },
+  {
+   "code": 6019,
+   "name": "QuoteFailed"
+  },
+  {
+   "code": 6020,
+   "name": "FeeTooLow"
+  },
+  {
+   "code": 6021,
+   "name": "ProtocolShareTooHigh"
+  },
+  {
+   "code": 6022,
+   "name": "ReportMismatch"
+  },
+  {
+   "code": 6023,
+   "name": "WrongSource"
+  },
+  {
+   "code": 6024,
+   "name": "InvalidReport"
+  },
+  {
+   "code": 6025,
+   "name": "StaleReport"
+  },
+  {
+   "code": 6026,
+   "name": "OutcomeNotAllowed"
+  },
+  {
+   "code": 6027,
+   "name": "InvalidSignatureInstruction"
+  },
+  {
+   "code": 6028,
+   "name": "UnknownSigner"
+  },
+  {
+   "code": 6029,
+   "name": "NotEnoughSigners"
+  },
+  {
+   "code": 6030,
+   "name": "DisputeWindowClosed"
+  },
+  {
+   "code": 6031,
+   "name": "DisputeWindowOpen"
+  },
+  {
+   "code": 6032,
+   "name": "TooEarly"
+  },
+  {
+   "code": 6033,
+   "name": "ReportTooLate"
+  },
+  {
+   "code": 6034,
+   "name": "UnexpectedInstruction"
+  },
+  {
+   "code": 6035,
+   "name": "RulingTimeoutNotReached"
+  },
+  {
+   "code": 6036,
+   "name": "RulingTimeoutPassed"
+  }
+ ]
+}

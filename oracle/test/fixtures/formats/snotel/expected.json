@@ -1,0 +1,17 @@
+{
+  "body": "body-2023-02.csv",
+  "content_type": "text/plain;charset=UTF-8",
+  "fetched_at": "2026-12-01T19:50:00Z",
+  "result": {
+    "ok": true,
+    "days": [
+      {
+        "day": "2023-02-11",
+        "mm": 2616,
+        "final": true,
+        "stamp": "2023-02-11T06:00:00Z"
+      }
+    ],
+    "stamp": "2023-02-11T06:00:00Z"
+  }
+}

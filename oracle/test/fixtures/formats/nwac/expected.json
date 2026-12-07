@@ -1,0 +1,17 @@
+{
+  "body": "body-27-20261203T194418Z.json",
+  "content_type": "application/json",
+  "fetched_at": "2026-12-03T19:44:18Z",
+  "result": {
+    "ok": true,
+    "days": [
+      {
+        "day": "2026-12-03",
+        "mm": 533,
+        "final": true,
+        "stamp": "2026-12-03T19:00:00Z"
+      }
+    ],
+    "stamp": "2026-12-03T19:00:00Z"
+  }
+}

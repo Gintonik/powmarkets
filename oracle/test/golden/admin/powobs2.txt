@@ -1,0 +1,6 @@
+POWOBS/2
+source_id=7
+rules_hash=0903d2113309ecd192e89b8ac33acae3beb29adcbe4136ee2baffbf69509d2c6
+2026-12-03,125,7
+2026-12-04,50,8
+2026-12-05,140,7

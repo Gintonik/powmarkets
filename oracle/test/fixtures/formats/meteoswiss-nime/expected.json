@@ -1,0 +1,65 @@
+{
+  "body": "body-2025-26.csv",
+  "content_type": "text/csv",
+  "fetched_at": "2026-12-01T13:40:30Z",
+  "result": {
+    "ok": true,
+    "days": [
+      {
+        "day": "2026-11-19",
+        "mm": 100,
+        "final": true
+      },
+      {
+        "day": "2026-11-20",
+        "mm": 60,
+        "final": true
+      },
+      {
+        "day": "2026-11-21",
+        "mm": 0,
+        "final": true
+      },
+      {
+        "day": "2026-11-22",
+        "mm": 0,
+        "final": true
+      },
+      {
+        "day": "2026-11-23",
+        "mm": 0,
+        "final": true
+      },
+      {
+        "day": "2026-11-24",
+        "mm": 10,
+        "final": true
+      },
+      {
+        "day": "2026-11-25",
+        "mm": 0,
+        "final": true
+      },
+      {
+        "day": "2026-11-26",
+        "mm": 0,
+        "final": true
+      },
+      {
+        "day": "2026-11-27",
+        "mm": 0,
+        "final": true
+      },
+      {
+        "day": "2026-11-28",
+        "mm": 0,
+        "final": true
+      },
+      {
+        "day": "2026-11-29",
+        "mm": 0,
+        "final": true
+      }
+    ]
+  }
+}

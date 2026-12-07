@@ -1,0 +1,56 @@
+# Lawinenwarndienst Bayern (Bavarian avalanche service, LfU) weather stations, field HS (docs/oracle.md §20.24, §21.1):
+# 20 stations at 1100-2300 m with a 10-minute snow-depth sensor, three of them on the Bavarian ski areas
+# (Osterfelder 2 at Garmisch, Fellhorn 8 at Oberstdorf, Schneibsteinhaus 14 at Berchtesgaden).
+# CONSENT-GATED: reuse needs the service's consent, granted by phone to the owner on 2026-12-04 (scope: a few requests
+# per hour per station, our named client, credit by name with a link, no redistribution, stop on request). The fetcher
+# refuses api-la-dok.bayern.de for a source without a recorded consent, so a bookmark of this format is not fetched
+# (fail closed) until a source entry carries it. Credit on any page:
+# "Data: Lawinenwarndienst Bayern (lawinenwarndienst.bayern.de)". robots.txt: the site allows everything, the API host answers 404 (no rules).
+# One request per station and no window: the endpoint serves the last 48-60 hours (about 360 rows of 10 minutes).
+# The body is a JSON array of {"ID": "<station id>", "TS": "YYYY-MM-DD HH:MM:SS", "HS": cm, ...}, ascending; TS has no
+# zone marker and is read as UTC+01:00 all year (the service's own web client does the same; Etc/GMT-1 below); the
+# reader refuses a body whose newest TS is later than the fetch (the clock would then not be fixed CET). Read by
+# depth-readers.ts lwdBayernDepth (the request URL and every row's ID name the station), the same reader settlement uses.
+# Unit conversion: centimetres to whole millimetres, cut toward zero, then the sign, on the decimal text (integer
+# arithmetic). A null or absent HS is missing, never 0.
+version: 1
+name: lwd-bayern
+rev: 1
+title: Lawinenwarndienst Bayern, 10-minute snow depth
+networks:
+  - Lawinenwarndienst Bayern
+  - LWD Bayern
+  - Lawinenwarndienst
+  - LfU Bayern
+  - lwd-bayern
+measures: depth
+engine: depth-lwd-bayern@1
+extract:
+  field: HS
+station_id:
+  pattern: "^[1-9][0-9]{0,2}$"
+  max_len: 3
+hosts:
+  - api-la-dok.bayern.de
+data_url: "https://api-la-dok.bayern.de/public/weatherWeb/{id}"
+page_url: null
+page_hosts:
+  - lawinenwarndienst.bayern.de
+metadata: null
+units: cm
+decimal_comma: false
+encoding: utf8
+markers:
+  zero: []
+  trace: []
+  missing: []
+  not_final: []
+max_mm: 8000
+time:
+  payload: network_fixed
+  network_tz: Etc/GMT-1
+anchor_tz:
+  - Europe/Berlin
+schedule:
+  every_min: 60
+settle_ok: false

@@ -1,0 +1,79 @@
+# pow.markets oracle checker, instance i = a|b|c (docs/oracle.md §19.1): SYSTEM unit template, installed by
+# scripts/devnet-oracle-system.sh (§19.5). It fetches and archives the automatic sources, pins, observes, reads
+# the chain and answers the keeper on its socket. It holds NO key: signing is done by its key holder
+# (pow-oracle-key@%i), which this unit may reach only through its own key group. Its one credential is the IPC
+# token, used only as the HMAC key of the keeper socket. The environment file (RPC URL, ORACLE_SIGNER_INDEX 0, 1
+# or 2, build id) holds no secret; the file must not name a key (the checker refuses one in its environment).
+[Unit]
+Description=pow.markets oracle checker %i (devnet)
+After=network-online.target pow-oracle-key@%i.socket
+Wants=network-online.target
+StartLimitIntervalSec=600
+StartLimitBurst=5
+
+[Service]
+Type=simple
+DynamicUser=yes
+WorkingDirectory=/opt/pow-oracle
+EnvironmentFile=/etc/pow-markets/oracle-signer-%i.env
+Environment=NODE_ENV=production
+Environment=POW_CONFIG=/opt/pow-oracle/config/devnet.json
+Environment=POW_IDL=/opt/pow-oracle/target/idl/pow_markets.json
+Environment=ORACLE_SOURCES=/opt/pow-oracle/oracle/sources.yaml
+Environment=ORACLE_SOURCES_LOCK=/opt/pow-oracle/oracle/sources.lock.json
+Environment=ORACLE_LISTEN=systemd
+Environment=ORACLE_KEYD_SOCKET=/run/pow-oracle-key-%i/key.sock
+Environment=ORACLE_STATE_DIR=/var/lib/pow-oracle-signer-%i
+Environment=ORACLE_IPC_TOKEN=%d/oracle-ipc-token-%i
+LoadCredential=oracle-ipc-token-%i
+SupplementaryGroups=pow-oracle-key-%i
+ExecStart=/opt/pow-oracle/node/bin/node /opt/pow-oracle/oracle/dist/oracle/src/signer/main.js
+Restart=on-failure
+RestartSec=30
+RestartPreventExitStatus=2
+KillSignal=SIGTERM
+TimeoutStopSec=90
+StateDirectory=pow-oracle-signer-%i
+StateDirectoryMode=0700
+MemoryMax=768M
+LimitCORE=0
+TasksMax=128
+
+# --- hardening (the keeper's block; outbound HTTPS and the RPC only, public addresses only). PrivateUsers is left
+# off: the key holder's socket is reached through a real supplementary group, which a private user namespace
+# would hide; the installer's probe (§19.5) proves the group works and that no other index's socket can be opened.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+PrivateIPC=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+LockPersonality=yes
+ProtectProc=invisible
+ProcSubset=pid
+ProtectClock=yes
+ProtectHostname=yes
+ProtectKernelLogs=yes
+RestrictNamespaces=yes
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged
+SystemCallArchitectures=native
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+IPAddressDeny=localhost
+IPAddressDeny=link-local
+IPAddressDeny=multicast
+IPAddressDeny=10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 100.64.0.0/10 fc00::/7 fe80::/10
+IPAddressAllow=127.0.0.53 127.0.0.54
+CapabilityBoundingSet=
+UMask=0077
+TemporaryFileSystem=/opt:ro
+TemporaryFileSystem=/etc/credstore:ro
+BindReadOnlyPaths=-/opt/pow-oracle
+
+[Install]
+WantedBy=multi-user.target

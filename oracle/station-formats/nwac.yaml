@@ -1,0 +1,45 @@
+# Northwest Avalanche Center (NWAC) telemetry graph-data (docs/oracle.md §20.18, §21.1): PNW ski-area stations.
+# CONSENT-GATED: nwac.us forbids robots without NWAC's prior written consent; the fetcher refuses the host for any
+# source without a recorded consent (consent_missing), so a bookmark of this format shows nothing until the owner
+# records that consent. Attribution on any page: "Northwest Avalanche Center (nwac.us)" with a link.
+# One request per station: stations=nwac:<id>, vars=snow_depth, a 32 h window ending at the round's hour
+# ({nwac_from}, {nwac_to}: ISO UTC with ':' as %3A). Series snow_depth, raw, unit in (inches), decimals 0;
+# read by depth-readers.ts nwacDepth with the key/stid check, the same reader settlement uses.
+# Unit conversion: floor(inches x 254 / 10), rounded down to whole millimetres. A null hour is missing, never 0.
+version: 1
+name: nwac
+rev: 1
+title: Northwest Avalanche Center (NWAC), hourly snow depth
+networks:
+  - NWAC
+  - Northwest Avalanche Center
+measures: depth
+engine: depth-nwac@1
+extract:
+  field: snow_depth
+station_id:
+  pattern: "^[1-9][0-9]{0,3}$"
+  max_len: 4
+hosts:
+  - nwac.us
+data_url: "https://nwac.us/weather/graph-data?stations=nwac%3A{id}&vars=snow_depth&from={nwac_from}&to={nwac_to}&units=default"
+page_url: null
+page_hosts:
+  - nwac.us
+metadata: null
+units: in
+decimal_comma: false
+encoding: utf8
+markers:
+  zero: []
+  trace: []
+  missing: []
+  not_final: []
+max_mm: 8000
+time:
+  payload: utc
+anchor_tz:
+  - America/Los_Angeles
+schedule:
+  every_min: 60
+settle_ok: false

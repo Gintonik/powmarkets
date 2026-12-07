@@ -1,0 +1,29 @@
+{
+  "v": 1,
+  "bookmark_id": 900702,
+  "format": "lwd-smet-salzburg@1",
+  "station_id": "ZWOE1",
+  "name": "Zwoelferhorn Bergstation",
+  "network": "LWD Salzburg",
+  "data_url": "https://lawinen.at/smet/sbg/woche/ZWOE1.smet.gz",
+  "page_url": null,
+  "lat": 47.74194444,
+  "lon": 13.35416667,
+  "elevation_m": 1487,
+  "resort": "Postalm",
+  "region": "Alps",
+  "resort_lat": 47.7357,
+  "resort_lon": 13.4067,
+  "data_tz": null,
+  "anchor_tz": "Europe/Vienna",
+  "metadata": {
+    "method": "manual",
+    "url": "https://lawinen.at/smet/sbg/woche/ZWOE1.smet.gz",
+    "checked_at": "2026-12-04T20:00:00Z"
+  },
+  "status": "display",
+  "source_id": null,
+  "from_pick": null,
+  "created_at": "2026-12-04T20:05:00Z",
+  "distance_km": 4.0
+}

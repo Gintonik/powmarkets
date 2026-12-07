@@ -1,0 +1,29 @@
+{
+  "v": 1,
+  "bookmark_id": 900604,
+  "format": "lwd-bayern@1",
+  "station_id": "2",
+  "name": "Osterfelder",
+  "network": "Lawinenwarndienst Bayern",
+  "data_url": "https://api-la-dok.bayern.de/public/weatherWeb/2",
+  "page_url": null,
+  "lat": 47.4298,
+  "lon": 11.0599,
+  "elevation_m": 1800,
+  "resort": "Garmisch-Classic",
+  "region": "Alps",
+  "resort_lat": 47.47,
+  "resort_lon": 11.06,
+  "data_tz": null,
+  "anchor_tz": "Europe/Berlin",
+  "metadata": {
+    "method": "manual",
+    "url": "https://api-la-dok.bayern.de/public/weatherstations/all",
+    "checked_at": "2026-12-04T19:30:00Z"
+  },
+  "status": "display",
+  "source_id": null,
+  "from_pick": null,
+  "created_at": "2026-12-04T19:35:00Z",
+  "distance_km": 4.47
+}

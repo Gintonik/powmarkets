@@ -1,0 +1,221 @@
+{
+  "_doc": "docs/webapp.md \u00a73.2 phase table; shared by services/web phaseOf and app marketPhase. chain_now and window_end are unix seconds.",
+  "rows": [
+    {
+      "note": "finalized yes",
+      "status": "Finalized",
+      "outcome": "Yes",
+      "window_end": 1764856800,
+      "chain_now": 1764856810,
+      "paused": false,
+      "phase": "settled_yes"
+    },
+    {
+      "note": "finalized no",
+      "status": "Finalized",
+      "outcome": "No",
+      "window_end": 1764856800,
+      "chain_now": 1764856810,
+      "paused": false,
+      "phase": "settled_no"
+    },
+    {
+      "note": "finalized void",
+      "status": "Finalized",
+      "outcome": "Void",
+      "window_end": 1764856800,
+      "chain_now": 1764856810,
+      "paused": false,
+      "phase": "called_off"
+    },
+    {
+      "note": "voided before window_end",
+      "status": "Finalized",
+      "outcome": "Void",
+      "window_end": 1764856800,
+      "chain_now": 1764856790,
+      "paused": false,
+      "phase": "called_off"
+    },
+    {
+      "note": "disputed",
+      "status": "Disputed",
+      "outcome": null,
+      "window_end": 1764856800,
+      "chain_now": 1764856810,
+      "paused": false,
+      "phase": "challenged"
+    },
+    {
+      "note": "proposed after window_end",
+      "status": "Proposed",
+      "outcome": null,
+      "window_end": 1764856800,
+      "chain_now": 1764856810,
+      "paused": false,
+      "phase": "result_in"
+    },
+    {
+      "note": "proposed early",
+      "status": "Proposed",
+      "outcome": null,
+      "window_end": 1764856800,
+      "chain_now": 1764856790,
+      "paused": false,
+      "phase": "result_in"
+    },
+    {
+      "note": "created before window_end",
+      "status": "Created",
+      "outcome": null,
+      "window_end": 1764856800,
+      "chain_now": 1764856790,
+      "paused": false,
+      "phase": "opening"
+    },
+    {
+      "note": "created after window_end",
+      "status": "Created",
+      "outcome": null,
+      "window_end": 1764856800,
+      "chain_now": 1764856810,
+      "paused": false,
+      "phase": "opening"
+    },
+    {
+      "note": "finalized yes",
+      "status": "Finalized",
+      "outcome": "Yes",
+      "window_end": 1764856800,
+      "chain_now": 1764856810,
+      "paused": true,
+      "phase": "settled_yes"
+    },
+    {
+      "note": "finalized no",
+      "status": "Finalized",
+      "outcome": "No",
+      "window_end": 1764856800,
+      "chain_now": 1764856810,
+      "paused": true,
+      "phase": "settled_no"
+    },
+    {
+      "note": "finalized void",
+      "status": "Finalized",
+      "outcome": "Void",
+      "window_end": 1764856800,
+      "chain_now": 1764856810,
+      "paused": true,
+      "phase": "called_off"
+    },
+    {
+      "note": "voided before window_end",
+      "status": "Finalized",
+      "outcome": "Void",
+      "window_end": 1764856800,
+      "chain_now": 1764856790,
+      "paused": true,
+      "phase": "called_off"
+    },
+    {
+      "note": "disputed",
+      "status": "Disputed",
+      "outcome": null,
+      "window_end": 1764856800,
+      "chain_now": 1764856810,
+      "paused": true,
+      "phase": "challenged"
+    },
+    {
+      "note": "proposed after window_end",
+      "status": "Proposed",
+      "outcome": null,
+      "window_end": 1764856800,
+      "chain_now": 1764856810,
+      "paused": true,
+      "phase": "result_in"
+    },
+    {
+      "note": "proposed early",
+      "status": "Proposed",
+      "outcome": null,
+      "window_end": 1764856800,
+      "chain_now": 1764856790,
+      "paused": true,
+      "phase": "result_in"
+    },
+    {
+      "note": "created before window_end",
+      "status": "Created",
+      "outcome": null,
+      "window_end": 1764856800,
+      "chain_now": 1764856790,
+      "paused": true,
+      "phase": "opening"
+    },
+    {
+      "note": "created after window_end",
+      "status": "Created",
+      "outcome": null,
+      "window_end": 1764856800,
+      "chain_now": 1764856810,
+      "paused": true,
+      "phase": "opening"
+    },
+    {
+      "note": "trading at window_end - 1",
+      "status": "Trading",
+      "outcome": null,
+      "window_end": 1764856800,
+      "chain_now": 1764856799,
+      "paused": false,
+      "phase": "open"
+    },
+    {
+      "note": "trading at window_end",
+      "status": "Trading",
+      "outcome": null,
+      "window_end": 1764856800,
+      "chain_now": 1764856800,
+      "paused": false,
+      "phase": "waiting"
+    },
+    {
+      "note": "trading at window_end + 1",
+      "status": "Trading",
+      "outcome": null,
+      "window_end": 1764856800,
+      "chain_now": 1764856801,
+      "paused": false,
+      "phase": "waiting"
+    },
+    {
+      "note": "paused at window_end - 1",
+      "status": "Trading",
+      "outcome": null,
+      "window_end": 1764856800,
+      "chain_now": 1764856799,
+      "paused": true,
+      "phase": "paused"
+    },
+    {
+      "note": "paused at window_end (waiting wins)",
+      "status": "Trading",
+      "outcome": null,
+      "window_end": 1764856800,
+      "chain_now": 1764856800,
+      "paused": true,
+      "phase": "waiting"
+    },
+    {
+      "note": "trading at chain_now 0",
+      "status": "Trading",
+      "outcome": null,
+      "window_end": 1764856800,
+      "chain_now": 0,
+      "paused": false,
+      "phase": "open"
+    }
+  ]
+}

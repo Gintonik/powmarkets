@@ -1,0 +1,29 @@
+{
+  "v": 1,
+  "bookmark_id": 900601,
+  "format": "suedtirol-meteo@1",
+  "station_id": "61690SF",
+  "name": "Abtei Piz La Ila",
+  "network": "Suedtirol Meteo",
+  "data_url": "https://geoservices.buergernetz.bz.it/services/meteo/v1/timeseries?station_code=61690SF&sensor_code=HS&date_from={sued_from}&date_to={sued_to}",
+  "page_url": null,
+  "lat": 46.565,
+  "lon": 11.9036,
+  "elevation_m": 2050,
+  "resort": "Alta Badia",
+  "region": "Alps",
+  "resort_lat": 46.5869,
+  "resort_lon": 11.9006,
+  "data_tz": null,
+  "anchor_tz": "Europe/Rome",
+  "metadata": {
+    "method": "manual",
+    "url": "https://geoservices.buergernetz.bz.it/services/meteo/v1/timeseries?station_code=61690SF&sensor_code=HS&date_from=20261202&date_to=20261205",
+    "checked_at": "2026-12-04T12:00:00Z"
+  },
+  "status": "display",
+  "source_id": null,
+  "from_pick": null,
+  "created_at": "2026-12-04T12:05:00Z",
+  "distance_km": 2.45
+}

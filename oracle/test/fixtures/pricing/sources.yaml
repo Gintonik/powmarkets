@@ -1,0 +1,291 @@
+# Sources for the opening-odds tests (docs/pricing.md §11). Example data only.
+# 410, 411: verbatim copies of oracle/sources.yaml (Alyeska SNOTEL 1103, Sounkyo AMeDAS 12471).
+# 413: a SNOTEL station that is in no factor table (--region required).
+# 420: a retired DEPTH_GAIN entry. 421: an HN_SUM entry (copy of 100). 422: a JMA entry on a
+# 30-minute-offset zone (Asia/Kolkata, UTC+05:30): its 08:00 day boundary is not a whole UTC hour.
+# 430: a Utah-like SNOTEL entry (data_tz Etc/GMT+8, day.tz America/Denver; §11.14 A14).
+# 423: a JMA entry with units `in` (network/units not supported, §11.14 A10).
+version: 1
+sources:
+  - id: 410
+    key: snotel-alyeska-depth
+    status: enabled
+    settlement: manual
+    kind: station
+    resort: "Alyeska"
+    region: "Alaska"
+    name: "NRCS SNOTEL Mt. Alyeska (1103:AK:SNTL), hourly snow depth"
+    publisher: "USDA Natural Resources Conservation Service (NRCS) SNOTEL"
+    url: "https://wcc.sc.egov.usda.gov/nwcc/site?sitenum=1103"
+    named_by_resort: false
+    resort_lat: 60.9705
+    resort_lon: -149.098
+    resort_base_m: 76
+    resort_top_m: 838
+    station:
+      name: "Mt. Alyeska SNOTEL 1103"
+      network: nrcs-snotel
+      station_id: "1103:AK:SNTL"
+      data_tz: "Etc/GMT+9"
+      lat: 60.95842
+      lon: -149.08858
+      elevation_m: 457
+      distance_km: 1.44
+    history: true
+    metric: DEPTH_GAIN
+    tz: "America/Anchorage"
+    day: { tz: "America/Anchorage", ends_at: "08:00", label: end }
+    units: in
+    decimal_comma: false
+    encoding: utf8
+    markers: { zero: [], trace: [], missing: [""], not_final: [] }
+    max_daily_mm: 1000
+    max_hs_mm: 6000
+    allowed_hosts: ["wcc.sc.egov.usda.gov"]
+    endpoint: "https://wcc.sc.egov.usda.gov/reportGenerator/view_csv/customSingleStationReport/hourly/start_of_period/1103:AK:SNTL%7Cid=%22%22%7Cname/-48,0/SNWD::value"
+    notes: "NRCS Report Generator hourly CSV, element SNWD (snow depth, whole inches), rows 'YYYY-MM-DD HH:MM,<value>' in Alaska standard time, fixed UTC-9 with no DST (NRCS metadata dataTimeZone -9.0); an empty value is missing. Provisional data, may be revised; the first readings we saved count. Depth-gain market (rules v4): 08:00 AKST anchors, lower median of readings 06:00-10:00. Station 1500 ft = 457 m, mid-mountain, about 1.4 km from the base (resort point approximate). Honest UA; robots.txt is 404."
+  - id: 411
+    key: jma-sounkyo-depth
+    status: enabled
+    settlement: manual
+    kind: station
+    resort: "Kurodake"
+    region: "Japan"
+    name: "JMA AMeDAS Sounkyo (12471), hourly snow depth"
+    publisher: "Japan Meteorological Agency (JMA) AMeDAS"
+    url: "https://www.jma.go.jp/bosai/amedas/#amdno=12471"
+    named_by_resort: false
+    resort_lat: 43.7262
+    resort_lon: 142.9551
+    resort_base_m: 670
+    resort_top_m: 1520
+    station:
+      name: "JMA AMeDAS Sounkyo 12471"
+      network: jma-amedas
+      station_id: "12471"
+      lat: 43.7533
+      lon: 142.93
+      elevation_m: 540
+      distance_km: 3.63
+    history: true
+    metric: DEPTH_GAIN
+    tz: "Asia/Tokyo"
+    day: { tz: "Asia/Tokyo", ends_at: "08:00", label: end }
+    units: cm
+    decimal_comma: false
+    encoding: utf8
+    markers: { zero: [], trace: [], missing: [""], not_final: [] }
+    max_daily_mm: 1000
+    max_hs_mm: 4000
+    allowed_hosts: ["www.jma.go.jp"]
+    endpoint: "https://www.jma.go.jp/bosai/amedas/data/point/12471/YYYYMMDD_HH.json"
+    notes: "JMA AMeDAS point JSON in 3-hour blocks (file name YYYYMMDD_HH, HH = 00, 03, ..., 21 JST); keys YYYYMMDDHHmmss JST; 'snow' = [depth cm, quality flag], hourly at :00 only; flag 0 = valid, anything else or null = invalid. The site keeps about 9 days; files are rewritten 1-2 days later, and the first readings we saved count. Depth-gain market (rules v4): 08:00 JST anchors, lower median of readings 06:00-10:00. Station 540 m in Sounkyo, Kurodake's base village (owner-amended D47: base village or higher within 10 km); distance to the ropeway base about 3.6 km (approximate). Honest UA; robots.txt is 404."
+  - id: 413
+    key: snotel-example-notable
+    status: enabled
+    settlement: manual
+    kind: station
+    resort: "Alyeska"
+    region: "Alaska"
+    name: "NRCS SNOTEL Mt. Alyeska (1103:AK:SNTL), hourly snow depth"
+    publisher: "USDA Natural Resources Conservation Service (NRCS) SNOTEL"
+    url: "https://wcc.sc.egov.usda.gov/nwcc/site?sitenum=1103"
+    named_by_resort: false
+    resort_lat: 60.9705
+    resort_lon: -149.098
+    resort_base_m: 76
+    resort_top_m: 838
+    station:
+      name: "Example SNOTEL 9999 (not in any table)"
+      network: nrcs-snotel
+      station_id: "9999:AK:SNTL"
+      data_tz: "Etc/GMT+9"
+      lat: 60.95842
+      lon: -149.08858
+      elevation_m: 457
+      distance_km: 1.44
+    history: true
+    metric: DEPTH_GAIN
+    tz: "America/Anchorage"
+    day: { tz: "America/Anchorage", ends_at: "08:00", label: end }
+    units: in
+    decimal_comma: false
+    encoding: utf8
+    markers: { zero: [], trace: [], missing: [""], not_final: [] }
+    max_daily_mm: 1000
+    max_hs_mm: 6000
+    allowed_hosts: ["wcc.sc.egov.usda.gov"]
+    endpoint: "https://wcc.sc.egov.usda.gov/reportGenerator/view_csv/customSingleStationReport/hourly/start_of_period/9999:AK:SNTL%7Cid=%22%22%7Cname/-48,0/SNWD::value"
+    notes: "NRCS Report Generator hourly CSV, element SNWD (snow depth, whole inches), rows 'YYYY-MM-DD HH:MM,<value>' in Alaska standard time, fixed UTC-9 with no DST (NRCS metadata dataTimeZone -9.0); an empty value is missing. Provisional data, may be revised; the first readings we saved count. Depth-gain market (rules v4): 08:00 AKST anchors, lower median of readings 06:00-10:00. Station 1500 ft = 457 m, mid-mountain, about 1.4 km from the base (resort point approximate). Honest UA; robots.txt is 404."
+  - id: 420
+    key: snotel-example-retired
+    status: retired
+    settlement: manual
+    kind: station
+    resort: "Alyeska"
+    region: "Alaska"
+    name: "NRCS SNOTEL Mt. Alyeska (1103:AK:SNTL), hourly snow depth"
+    publisher: "USDA Natural Resources Conservation Service (NRCS) SNOTEL"
+    url: "https://wcc.sc.egov.usda.gov/nwcc/site?sitenum=1103"
+    named_by_resort: false
+    resort_lat: 60.9705
+    resort_lon: -149.098
+    resort_base_m: 76
+    resort_top_m: 838
+    station:
+      name: "Mt. Alyeska SNOTEL 1103"
+      network: nrcs-snotel
+      station_id: "9998:AK:SNTL"
+      data_tz: "Etc/GMT+9"
+      lat: 60.95842
+      lon: -149.08858
+      elevation_m: 457
+      distance_km: 1.44
+    history: true
+    metric: DEPTH_GAIN
+    tz: "America/Anchorage"
+    day: { tz: "America/Anchorage", ends_at: "08:00", label: end }
+    units: in
+    decimal_comma: false
+    encoding: utf8
+    markers: { zero: [], trace: [], missing: [""], not_final: [] }
+    max_daily_mm: 1000
+    max_hs_mm: 6000
+    allowed_hosts: ["wcc.sc.egov.usda.gov"]
+    endpoint: "https://wcc.sc.egov.usda.gov/reportGenerator/view_csv/customSingleStationReport/hourly/start_of_period/1103:AK:SNTL%7Cid=%22%22%7Cname/-48,0/SNWD::value"
+    notes: "NRCS Report Generator hourly CSV, element SNWD (snow depth, whole inches), rows 'YYYY-MM-DD HH:MM,<value>' in Alaska standard time, fixed UTC-9 with no DST (NRCS metadata dataTimeZone -9.0); an empty value is missing. Provisional data, may be revised; the first readings we saved count. Depth-gain market (rules v4): 08:00 AKST anchors, lower median of readings 06:00-10:00. Station 1500 ft = 457 m, mid-mountain, about 1.4 km from the base (resort point approximate). Honest UA; robots.txt is 404."
+  - id: 421
+    key: alta-report-copy
+    status: enabled
+    settlement: manual
+    kind: resort_report
+    resort: "Alta"
+    region: "Rockies"
+    name: "Alta Ski Area daily snowfall history (alta.com/weather), new snow per day"
+    publisher: "Alta Ski Area"
+    url: "https://www.alta.com/weather"
+    listing:
+      url: "https://www.alta.com/weather"
+      quote: "new_snow"
+      snapshot_sha256: "094c954dab76dd965ae457c69de83d2e06f10acc0040fa5f8ac3b33b5ccbf4e0"
+    publish_lag_min: 540
+    metric: HN_SUM
+    tz: "America/Denver"
+    day: { tz: "America/Denver", ends_at: "00:00", label: start }
+    units: in
+    decimal_comma: false
+    encoding: utf8
+    markers: { zero: [], trace: [], missing: [""], not_final: [] }
+    max_daily_mm: 1500
+    allowed_hosts: ["www.alta.com"]
+    endpoint: "https://www.alta.com/weather"
+    notes: "Per-day series: embedded window.Alta weather.snowfall.history[] rows, value new_snow (inches, 0.5 steps) by reported_at. Rows are edited for up to 4 days; read the day only from 09:00 local the next day. A missing row is a missing day, never zero. Whether staff measure midnight-to-midnight is unconfirmed."
+  - id: 422
+    key: jma-example-half-hour
+    status: enabled
+    settlement: manual
+    kind: station
+    resort: "Kurodake"
+    region: "Japan"
+    name: "JMA AMeDAS Sounkyo (12471), hourly snow depth"
+    publisher: "Japan Meteorological Agency (JMA) AMeDAS"
+    url: "https://www.jma.go.jp/bosai/amedas/#amdno=12471"
+    named_by_resort: false
+    resort_lat: 43.7262
+    resort_lon: 142.9551
+    resort_base_m: 670
+    resort_top_m: 1520
+    station:
+      name: "JMA AMeDAS Sounkyo 12471"
+      network: jma-amedas
+      station_id: "12471"
+      lat: 43.7533
+      lon: 142.93
+      elevation_m: 540
+      distance_km: 3.63
+    history: true
+    metric: DEPTH_GAIN
+    tz: "Asia/Kolkata"
+    day: { tz: "Asia/Kolkata", ends_at: "08:00", label: end }
+    units: cm
+    decimal_comma: false
+    encoding: utf8
+    markers: { zero: [], trace: [], missing: [""], not_final: [] }
+    max_daily_mm: 1000
+    max_hs_mm: 4000
+    allowed_hosts: ["www.jma.go.jp"]
+    endpoint: "https://www.jma.go.jp/bosai/amedas/data/point/12471/YYYYMMDD_HH.json"
+    notes: "JMA AMeDAS point JSON in 3-hour blocks (file name YYYYMMDD_HH, HH = 00, 03, ..., 21 JST); keys YYYYMMDDHHmmss JST; 'snow' = [depth cm, quality flag], hourly at :00 only; flag 0 = valid, anything else or null = invalid. The site keeps about 9 days; files are rewritten 1-2 days later, and the first readings we saved count. Depth-gain market (rules v4): 08:00 JST anchors, lower median of readings 06:00-10:00. Station 540 m in Sounkyo, Kurodake's base village (owner-amended D47: base village or higher within 10 km); distance to the ropeway base about 3.6 km (approximate). Honest UA; robots.txt is 404."
+  - id: 423
+    key: jma-example-inches
+    status: enabled
+    settlement: manual
+    kind: station
+    resort: "Kurodake"
+    region: "Japan"
+    name: "JMA AMeDAS Sounkyo (12471), hourly snow depth"
+    publisher: "Japan Meteorological Agency (JMA) AMeDAS"
+    url: "https://www.jma.go.jp/bosai/amedas/#amdno=12471"
+    named_by_resort: false
+    resort_lat: 43.7262
+    resort_lon: 142.9551
+    resort_base_m: 670
+    resort_top_m: 1520
+    station:
+      name: "JMA AMeDAS Sounkyo 12471"
+      network: jma-amedas
+      station_id: "12471"
+      lat: 43.7533
+      lon: 142.93
+      elevation_m: 540
+      distance_km: 3.63
+    history: true
+    metric: DEPTH_GAIN
+    tz: "Asia/Tokyo"
+    day: { tz: "Asia/Tokyo", ends_at: "08:00", label: end }
+    units: in
+    decimal_comma: false
+    encoding: utf8
+    markers: { zero: [], trace: [], missing: [""], not_final: [] }
+    max_daily_mm: 1000
+    max_hs_mm: 4000
+    allowed_hosts: ["www.jma.go.jp"]
+    endpoint: "https://www.jma.go.jp/bosai/amedas/data/point/12471/YYYYMMDD_HH.json"
+    notes: "JMA AMeDAS point JSON in 3-hour blocks (file name YYYYMMDD_HH, HH = 00, 03, ..., 21 JST); keys YYYYMMDDHHmmss JST; 'snow' = [depth cm, quality flag], hourly at :00 only; flag 0 = valid, anything else or null = invalid. The site keeps about 9 days; files are rewritten 1-2 days later, and the first readings we saved count. Depth-gain market (rules v4): 08:00 JST anchors, lower median of readings 06:00-10:00. Station 540 m in Sounkyo, Kurodake's base village (owner-amended D47: base village or higher within 10 km); distance to the ropeway base about 3.6 km (approximate). Honest UA; robots.txt is 404."
+  - id: 430
+    key: snotel-example-utah
+    status: enabled
+    settlement: manual
+    kind: station
+    resort: "Snowbird"
+    region: "Utah"
+    name: "NRCS SNOTEL Snowbird (766:UT:SNTL), hourly snow depth (test entry)"
+    publisher: "USDA Natural Resources Conservation Service (NRCS) SNOTEL"
+    url: "https://wcc.sc.egov.usda.gov/nwcc/site?sitenum=766"
+    named_by_resort: false
+    resort_lat: 40.581
+    resort_lon: -111.657
+    resort_base_m: 2365
+    resort_top_m: 3353
+    station:
+      name: "Snowbird SNOTEL 766"
+      network: nrcs-snotel
+      station_id: "766:UT:SNTL"
+      lat: 40.56
+      lon: -111.66
+      elevation_m: 2938
+      distance_km: 2.35
+      data_tz: "Etc/GMT+8"
+    history: true
+    metric: DEPTH_GAIN
+    tz: "America/Denver"
+    day: { tz: "America/Denver", ends_at: "08:00", label: end }
+    units: in
+    decimal_comma: false
+    encoding: utf8
+    markers: { zero: [], trace: [], missing: [""], not_final: [] }
+    max_daily_mm: 1000
+    max_hs_mm: 6000
+    allowed_hosts: ["wcc.sc.egov.usda.gov"]
+    endpoint: "https://wcc.sc.egov.usda.gov/reportGenerator/view_csv/customSingleStationReport/hourly/start_of_period/766:UT:SNTL%7Cid=%22%22%7Cname/-48,0/SNWD::value"
+    notes: "Test entry (Utah-like): NRCS dataTimeZone UTC-8 (Etc/GMT+8) while the measuring day is America/Denver (MST, UTC-7), so the 08:00 MST anchor is the CSV's 07:00 row."

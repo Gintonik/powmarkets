@@ -1,0 +1,23 @@
+[
+  {
+    "submission_id": 11,
+    "storm_id": "IDAHO-sv",
+    "rank": 1,
+    "resort": "Sun Valley",
+    "run_time_utc": "2026-12-05T06:00Z",
+    "fields": {
+      "run_time_utc": "2026-12-05T06:00Z",
+      "storm_id": "IDAHO-sv",
+      "rank": "1",
+      "region": "R",
+      "resort": "Sun Valley",
+      "country": "US",
+      "resort_lat_lon": "43.6971, -114.3517",
+      "resort_timezone": "America/Boise",
+      "storm_window_local": "-",
+      "storm_window_utc": "2026-12-07T09:00Z/2026-12-09T00:00Z",
+      "models_cm": "30/28/35/31",
+      "confidence": "high"
+    }
+  }
+]

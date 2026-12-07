@@ -1,0 +1,69 @@
+# TEST-ONLY entries refused by R2b review 1 (see README.md): kept as recorded so the tests can show why.
+# Tomamu: stamp_window 05:00-20:00 around ends_at 17:00 is refused by the loader (from < ends_at - 60 min), and
+# its value element (div.condition-item-detail) holds a child element (the unit div), which html-fields@1 refuses.
+version: 1
+sources:
+  - id: 302
+    key: tomamu-report
+    status: recording
+    settlement: auto
+    kind: resort_report
+    resort: Tomamu
+    region: Japan
+    name: Hoshino Resorts Tomamu snow conditions, 24時間降雪
+    publisher: Hoshino Resorts Tomamu
+    url: https://www.snowtomamu.jp/winter/ski/ski-slope/condition/
+    listing:
+      url: https://www.snowtomamu.jp/winter/ski/ski-slope/condition/
+      quote: 24時間降雪
+      snapshot_sha256: 5f70d4272b79ba739f0d6c8f6361ae384a7aefbcd29fe647fe0071984dbf1db3
+    metric: HN_SUM
+    tz: Asia/Tokyo
+    day:
+      tz: Asia/Tokyo
+      ends_at: 17:00
+      label: end
+    report:
+      field: value
+      stamp: stamp
+      tz: Asia/Tokyo
+      stamp_window:
+        - 05:00
+        - 20:00
+      stamp_kind: full
+    units: cm
+    decimal_comma: false
+    encoding: utf8
+    markers:
+      zero: []
+      trace: []
+      missing:
+        - ""
+      not_final: []
+    max_daily_mm: 1500
+    allowed_hosts:
+      - www.snowtomamu.jp
+    endpoint: https://www.snowtomamu.jp/winter/ski/ski-slope/condition/
+    parser:
+      engine: html-fields@1
+      extract:
+        value:
+          path:
+            - tag: div
+              attrs:
+                class: condition-item-name
+              text: 24時間降雪
+          sibling:
+            dir: next
+            tag: div
+            attrs:
+              class: condition-item-detail en
+          match: ^(.*) cm$
+        stamp:
+          path:
+            - tag: div
+              attrs:
+                class: condition-update
+          format: YYYY.MM.DD HH:mm 更新
+    fixtures: oracle/test/fixtures/sources/resorts/tomamu-report
+    notes: div.condition-snowfall with label 24時間降雪, whole cm; stamp '2026.11.30 17:07 更新' was an afternoon stamp, so the measuring-day end (17:00) and the wide stamp window are a first guess to be confirmed by recording.

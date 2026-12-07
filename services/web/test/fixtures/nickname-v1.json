@@ -1,0 +1,32 @@
+{
+  "_doc": "docs/webapp.md \u00a74.6 signed nickname message v1 (UTF-8, LF line ends, final LF). Shared by services/web and app nicknameMessage.",
+  "vectors": [
+    {
+      "domain": "pow.markets",
+      "cluster": "devnet",
+      "wallet": "4Nd1mBQtrMJVYVfKf2PJy9NZUZdTAsp7D4xWLs4gDB4T",
+      "nickname": "PowderHound",
+      "issuedAt": 1764522000,
+      "message_utf8": "pow.markets nickname v1\ndomain: pow.markets\ncluster: devnet\nwallet: 4Nd1mBQtrMJVYVfKf2PJy9NZUZdTAsp7D4xWLs4gDB4T\nnickname: PowderHound\nissued_at: 1764522000\n",
+      "message_hex": "706f772e6d61726b657473206e69636b6e616d652076310a646f6d61696e3a20706f772e6d61726b6574730a636c75737465723a206465766e65740a77616c6c65743a20344e64316d425174724d4a565956664b6632504a79394e5a555a645441737037443478574c733467444234540a6e69636b6e616d653a20506f77646572486f756e640a6973737565645f61743a20313736343532323030300a"
+    },
+    {
+      "domain": "pow.markets",
+      "cluster": "devnet",
+      "wallet": "ELjCRCx2hygLWdxWnHjvQCB4vzuds28H2dwdDwuweHa3",
+      "nickname": "a_b",
+      "issuedAt": 0,
+      "message_utf8": "pow.markets nickname v1\ndomain: pow.markets\ncluster: devnet\nwallet: ELjCRCx2hygLWdxWnHjvQCB4vzuds28H2dwdDwuweHa3\nnickname: a_b\nissued_at: 0\n",
+      "message_hex": "706f772e6d61726b657473206e69636b6e616d652076310a646f6d61696e3a20706f772e6d61726b6574730a636c75737465723a206465766e65740a77616c6c65743a20454c6a43524378326879674c576478576e486a7651434234767a7564733238483264776444777577654861330a6e69636b6e616d653a20615f620a6973737565645f61743a20300a"
+    },
+    {
+      "domain": "127.0.0.1:3000",
+      "cluster": "localnet",
+      "wallet": "DCAptuwv8j1bS3bxvuvxAr1vT7SDAgTwim5HCUwYRqCL",
+      "nickname": "Snow_Hound_2026_xyz1",
+      "issuedAt": 1800000000,
+      "message_utf8": "pow.markets nickname v1\ndomain: 127.0.0.1:3000\ncluster: localnet\nwallet: DCAptuwv8j1bS3bxvuvxAr1vT7SDAgTwim5HCUwYRqCL\nnickname: Snow_Hound_2026_xyz1\nissued_at: 1800000000\n",
+      "message_hex": "706f772e6d61726b657473206e69636b6e616d652076310a646f6d61696e3a203132372e302e302e313a333030300a636c75737465723a206c6f63616c6e65740a77616c6c65743a204443417074757776386a31625333627876757678417231765437534441675477696d3548435577595271434c0a6e69636b6e616d653a20536e6f775f486f756e645f323032365f78797a310a6973737565645f61743a20313830303030303030300a"
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "v": 1,
+  "bookmark_id": 900401,
+  "format": "eccc-swob@1",
+  "station_id": "CWIS",
+  "name": "Charlevoix (MRC)",
+  "network": "MSC SWOB-ML",
+  "data_url": "https://dd.weather.gc.ca/today/observations/swob-ml/{hour_utc}-CWIS-AUTO-swob.xml",
+  "page_url": null,
+  "lat": 47.284039,
+  "lon": -70.637251,
+  "elevation_m": 722,
+  "resort": "Le Massif",
+  "region": "Eastern North America",
+  "resort_lat": 47.279,
+  "resort_lon": -70.623,
+  "data_tz": null,
+  "anchor_tz": "America/Toronto",
+  "metadata": {
+    "method": "manual",
+    "url": "https://dd.weather.gc.ca/today/observations/swob-ml/20261202/CWIS/2026-12-02-0800-CWIS-AUTO-swob.xml",
+    "checked_at": "2026-12-02T10:25:00Z"
+  },
+  "status": "display",
+  "source_id": null,
+  "from_pick": null,
+  "created_at": "2026-12-02T10:30:00Z",
+  "distance_km": 1.21
+}

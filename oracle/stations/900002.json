@@ -1,0 +1,33 @@
+{
+  "v": 1,
+  "bookmark_id": 900002,
+  "format": "snotel@1",
+  "station_id": "628:UT:SNTL",
+  "name": "Mill-D North",
+  "network": "NRCS SNOTEL",
+  "data_url": "https://wcc.sc.egov.usda.gov/reportGenerator/view_csv/customSingleStationReport/hourly/start_of_period/628:UT:SNTL%7Cid=%22%22%7Cname/-48,0/SNWD::value",
+  "page_url": "https://wcc.sc.egov.usda.gov/reportGenerator/view/customSingleStationReport/hourly/start_of_period/628:UT:SNTL%7Cid=%22%22%7Cname/-48,0/SNWD::value",
+  "lat": 40.65883,
+  "lon": -111.63683,
+  "elevation_m": 2725,
+  "resort": "Brighton",
+  "region": "Rockies",
+  "resort_lat": 40.598,
+  "resort_lon": -111.5837,
+  "distance_km": 8.12,
+  "data_tz": "Etc/GMT+8",
+  "anchor_tz": "America/Denver",
+  "metadata": {
+    "method": "manual",
+    "url": "https://wcc.sc.egov.usda.gov/awdbRestApi/services/v1/stations?stationTriplets=628:UT:SNTL",
+    "checked_at": "2026-12-01T23:12:42Z"
+  },
+  "status": "display",
+  "source_id": null,
+  "from_pick": {
+    "storm_id": "ROCKIES-20261204-wasatch",
+    "run_time_utc": "2026-12-01T20:05Z",
+    "n": 2
+  },
+  "created_at": "2026-12-01T23:12:42Z"
+}

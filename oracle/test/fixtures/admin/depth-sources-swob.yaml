@@ -1,0 +1,46 @@
+# An MSC SWOB-ML DEPTH_GAIN entry (docs/oracle.md §20.11). Example data only, modelled on the first target:
+# Le Massif de Charlevoix on CWIS "Charlevoix (MRC)" (station values copied from the real SWOB-ML files in
+# test/fixtures/depth/swob-cwis: msc_id 7041312, 47.284039 -70.637251, 722 m). Appended by
+# test/helpers/depth.ts swobDoc(), never by depthDoc(), so the existing depth tests do not see it.
+# The file times are UTC (date_tm), so station.data_tz is Etc/GMT+0. Days end 08:00 America/Toronto (13:00Z in
+# winter). The resort point is illustrative (1.21 km from the station by the §3.9 haversine).
+# ASSUMED: the `endpoint` form for eccc-swob is not fixed by §20.11 (the recorder builds the six hourly URLs from
+# station_id); here the spec URL with the JMA-style literal stamps.
+sources:
+  - id: 46
+    key: swob-example-cwis
+    status: enabled
+    settlement: manual
+    kind: station
+    resort: Le Massif
+    region: Testland
+    name: MSC SWOB-ML Example CWIS (QC), hourly snow depth
+    publisher: Environment and Climate Change Canada
+    url: https://dd.weather.gc.ca/today/observations/swob-ml/
+    named_by_resort: false
+    resort_lat: 47.2790
+    resort_lon: -70.6230
+    resort_base_m: 36
+    resort_top_m: 806
+    station:
+      name: Charlevoix (MRC)
+      network: eccc-swob
+      station_id: "CWIS"
+      msc_id: "7041312"
+      lat: 47.284039
+      lon: -70.637251
+      elevation_m: 722
+      distance_km: 1.21
+      data_tz: "Etc/GMT+0"
+    history: true
+    metric: DEPTH_GAIN
+    tz: America/Toronto
+    day: { tz: America/Toronto, ends_at: "08:00", label: end }
+    units: cm
+    decimal_comma: false
+    encoding: utf8
+    markers: { zero: [], trace: [], missing: ["MSNG"], not_final: [] }
+    max_daily_mm: 1000
+    max_hs_mm: 4000
+    allowed_hosts: ["dd.weather.gc.ca"]
+    endpoint: "https://dd.weather.gc.ca/today/observations/swob-ml/YYYYMMDD/CWIS/YYYY-MM-DD-HH00-CWIS-AUTO-swob.xml"

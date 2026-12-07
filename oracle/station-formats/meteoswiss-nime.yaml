@@ -1,0 +1,46 @@
+# MeteoSwiss manual stations (OGD "nime" daily CSV, column hns000d0, fresh snow in cm) through the settlement
+# engine meteoswiss-nime@1 (docs/oracle.md §11.2). Row D covers 06 UTC D to 06 UTC D+1 (label start).
+# Unit conversion: cm to whole mm, x10, rounded down once. A blank cell is missing, never 0.
+version: 1
+name: meteoswiss-nime
+rev: 1
+title: MeteoSwiss manual stations, daily new snow
+networks:
+  - MeteoSwiss
+  - MeteoSwiss NIME
+measures: new_snow
+engine: meteoswiss-nime@1
+extract:
+  field: hns000d0
+station_id:
+  pattern: "^[A-Z0-9]{3,5}$"
+  max_len: 5
+hosts:
+  - data.geo.admin.ch
+data_url: "https://data.geo.admin.ch/ch.meteoschweiz.ogd-nime/{id_lower}/ogd-nime_{id_lower}_d_recent.csv"
+page_url: null
+page_hosts:
+  - www.meteoswiss.admin.ch
+metadata: null
+units: cm
+decimal_comma: false
+encoding: latin1
+markers:
+  zero: []
+  trace: []
+  missing: [""]
+  not_final: []
+max_mm: 2000
+time:
+  payload: utc
+day:
+  tz: UTC
+  ends_at: "06:00"
+  label: start
+anchor_tz:
+  - Europe/Zurich
+schedule:
+  fetch_at:
+    - "08:30Z"
+    - "12:30Z"
+settle_ok: false

@@ -1,0 +1,21 @@
+{
+  "name": "Revelstoke LP · 50cm Dec 11",
+  "symbol": "POW-LP",
+  "description": "LP share of the pool in pow.markets market #7: Will Revelstoke get at least 50 cm of new snow between 2026-12-07 08:00 and 2026-12-11 08:00 (America/Vancouver)? Redeemable for a share of the pool after the market settles. Devnet test token, no real value.",
+  "image": "https://pow.markets/brand/tokens/lp.png",
+  "external_url": "https://pow.markets/m/?id=7",
+  "attributes": [
+    {
+      "trait_type": "Market id",
+      "value": "7"
+    },
+    {
+      "trait_type": "Resort",
+      "value": "Revelstoke"
+    },
+    {
+      "trait_type": "Side",
+      "value": "LP"
+    }
+  ]
+}

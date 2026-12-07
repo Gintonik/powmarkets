@@ -1,0 +1,21 @@
+{
+  "name": "Hinterstoder LP · 40cm Dec 12",
+  "symbol": "POW-LP",
+  "description": "LP share of the pool in pow.markets market #5: Will Hinterstoder get at least 40 cm of new snow between 2026-12-09 08:00 and 2026-12-12 08:00 (Europe/Vienna)? Redeemable for a share of the pool after the market settles. Devnet test token, no real value.",
+  "image": "https://pow.markets/brand/tokens/lp.png",
+  "external_url": "https://pow.markets/m/?id=5",
+  "attributes": [
+    {
+      "trait_type": "Market id",
+      "value": "5"
+    },
+    {
+      "trait_type": "Resort",
+      "value": "Hinterstoder"
+    },
+    {
+      "trait_type": "Side",
+      "value": "LP"
+    }
+  ]
+}

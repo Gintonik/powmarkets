@@ -1,0 +1,13 @@
+{
+  "admin": "ELjCRCx2hygLWdxWnHjvQCB4vzuds28H2dwdDwuweHa3",
+  "cluster": "devnet",
+  "disputeWindow": "7200",
+  "faucetWallet": "DCAptuwv8j1bS3bxvuvxAr1vT7SDAgTwim5HCUwYRqCL",
+  "keeper": "AcLZW4p83o28eM4pYbBxJ7AA34zPM4byZWag7X2DYs3r",
+  "oracleSigners": "8GvFdXxAp1e867m63mLf3jdSpKXF2vLMRFoYDVeV4oNH,9xgMtPMnB6NrJJKHWAPad6kJrKibPWuPsZB72CCWgijn,GoEaCcx3ApfmGCRBJ4xLF5YrYZcp3y8bizpq5sLwjsao",
+  "oracleThreshold": "2",
+  "powusdMint": "7FvZntAm1rzddBjZwfuKRwG63AnynFyFRE5mKcjrhPNU",
+  "powusdMintAuthority": "6UjqLW94s7JDqfDoLgFamQmGvghPUAADkmraRMhH7sHH",
+  "programId": "2uGhhkcaqa6wDZnk6TcQQzx396LJm9QoRVutte8TAjzb",
+  "relay": "4ZmPjBdhQ2FNT4BDMuMb2ZWp3ZnPCjzc6LUdjWGRXeGq"
+}

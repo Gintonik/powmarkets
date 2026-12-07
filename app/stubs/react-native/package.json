@@ -1,0 +1,6 @@
+{
+  "name": "react-native",
+  "version": "0.88.1",
+  "private": true,
+  "description": "Empty stand-in. Only the Android mobile-wallet code of @solana-mobile needs react-native; this web app never loads it, and the real package would add about 250 installs."
+}

@@ -1,0 +1,21 @@
+{
+  "name": "Willamette Pass NO · 24.1cm",
+  "symbol": "POW-NO",
+  "description": "NO share in pow.markets market #8: Will Willamette Pass get at least 24.1 cm of new snow between 2026-12-10 08:00 and 2026-12-13 08:00 (America/Los_Angeles)? Pays 1 powUSD if NO. Devnet test token, no real value.",
+  "image": "https://pow.markets/brand/tokens/no.png",
+  "external_url": "https://pow.markets/m/?id=8",
+  "attributes": [
+    {
+      "trait_type": "Market id",
+      "value": "8"
+    },
+    {
+      "trait_type": "Resort",
+      "value": "Willamette Pass"
+    },
+    {
+      "trait_type": "Side",
+      "value": "NO"
+    }
+  ]
+}

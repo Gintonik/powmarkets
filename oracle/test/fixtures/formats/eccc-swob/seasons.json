@@ -1,0 +1,78 @@
+[
+  {
+    "body": "body-2026-12-02-0300.xml",
+    "url": "https://dd.weather.gc.ca/today/observations/swob-ml/20261202/CWIS/2026-12-02-0300-CWIS-AUTO-swob.xml",
+    "content_type": "application/xml",
+    "fetched_at": "2026-12-02T10:23:00Z",
+    "label": "CWIS hour 2026-12-02 03:00Z (22:00 EST the day before; the day is the UTC date of the reading)",
+    "result": {
+      "ok": true,
+      "days": [
+        {
+          "day": "2026-12-02",
+          "mm": 150,
+          "final": true,
+          "stamp": "2026-12-02T03:00:00Z"
+        }
+      ],
+      "stamp": "2026-12-02T03:00:00Z"
+    }
+  },
+  {
+    "body": "body-2026-12-02-0500.xml",
+    "url": "https://dd.weather.gc.ca/today/observations/swob-ml/20261202/CWIS/2026-12-02-0500-CWIS-AUTO-swob.xml",
+    "content_type": "application/xml",
+    "fetched_at": "2026-12-02T10:23:00Z",
+    "label": "CWIS hour 2026-12-02 05:00Z",
+    "result": {
+      "ok": true,
+      "days": [
+        {
+          "day": "2026-12-02",
+          "mm": 150,
+          "final": true,
+          "stamp": "2026-12-02T05:00:00Z"
+        }
+      ],
+      "stamp": "2026-12-02T05:00:00Z"
+    }
+  },
+  {
+    "body": "body-2026-12-02-0800.xml",
+    "url": "https://dd.weather.gc.ca/today/observations/swob-ml/20261202/CWIS/2026-12-02-0800-CWIS-AUTO-swob.xml",
+    "content_type": "application/xml",
+    "fetched_at": "2026-12-02T10:23:00Z",
+    "label": "CWIS hour 2026-12-02 08:00Z",
+    "result": {
+      "ok": true,
+      "days": [
+        {
+          "day": "2026-12-02",
+          "mm": 150,
+          "final": true,
+          "stamp": "2026-12-02T08:00:00Z"
+        }
+      ],
+      "stamp": "2026-12-02T08:00:00Z"
+    }
+  },
+  {
+    "body": "body-2026-12-02-1000.xml",
+    "url": "https://dd.weather.gc.ca/today/observations/swob-ml/20261202/CWIS/2026-12-02-1000-CWIS-AUTO-swob.xml",
+    "content_type": "application/xml",
+    "fetched_at": "2026-12-02T10:23:00Z",
+    "label": "CWIS hour 2026-12-02 10:00Z",
+    "result": {
+      "ok": true,
+      "days": [
+        {
+          "day": "2026-12-02",
+          "mm": 150,
+          "final": true,
+          "stamp": "2026-12-02T10:00:00Z"
+        }
+      ],
+      "stamp": "2026-12-02T10:00:00Z"
+    }
+  }
+]

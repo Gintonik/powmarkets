@@ -1,0 +1,24 @@
+# Sample display data for the display.ts tests (docs/oracle.md §13.3, D34). Not the real
+# oracle/display.yaml. Display only: never read by signers, never part of rules text or reports.
+version: 1
+sources:
+  7:
+    name: MeteoSwiss Zermatt (ZER)
+    url: https://www.meteoswiss.admin.ch/services-and-publications/applications/measurement-values.html
+    field_label: Fresh snow, daily (hns000d0)
+    place: Zermatt village
+    region: Alps
+    lat: 46.0293
+    lon: 7.7525
+    elevation_m: 1638
+    units_hint: metric
+  12:
+    name: Snowbird mountain report
+    url: https://www.snowbird.com/the-mountain/mountain-report/current-conditions-weather/
+    field_label: 24 Hour Total
+    place: Snowbird, Utah
+    region: Rockies
+    lat: 40.581
+    lon: -111.6556
+    elevation_m: 3353
+    units_hint: us

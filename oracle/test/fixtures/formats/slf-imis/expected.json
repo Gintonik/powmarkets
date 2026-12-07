@@ -1,0 +1,17 @@
+{
+  "body": "body-WFJ2-20261204T1145Z.json",
+  "content_type": "application/json",
+  "fetched_at": "2026-12-04T11:45:00Z",
+  "result": {
+    "ok": true,
+    "days": [
+      {
+        "day": "2026-12-04",
+        "mm": 447,
+        "final": true,
+        "stamp": "2026-12-04T11:30:00Z"
+      }
+    ],
+    "stamp": "2026-12-04T11:30:00Z"
+  }
+}

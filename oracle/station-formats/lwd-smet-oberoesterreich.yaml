@@ -1,0 +1,49 @@
+# LWD Oberösterreich (the owner's phone consent, 2026-12-04): weekly SMET station file, snow depth HS (docs/oracle.md §20.23, §21.1). Consent by phone to the owner on
+# 2026-12-04 (a few requests per hour per station; named client; credit with a link; no redistribution; stop on
+# request): the display recorder fetches a source only when its entry carries `consent`, and station setup and
+# bookmarks never fetch it (the fetch guard refuses the host without consent). Credit on any page: "Data: LWD Oberösterreich / lawinen.at."
+# One gzip file per station = the last 7 days of 10 minutes rows (SMET text, UTC, nodata -999); the HS column is found by
+# the header's `fields` line, HS is in metres. Read by depth-readers.ts lwdSmetDepthGz (strict, size-capped gunzip),
+# the same reader settlement uses. Unit conversion: metres to whole millimetres, cut toward zero, by integer
+# arithmetic on the decimal text (0.795 m -> 795 mm). Nodata is missing, never 0.
+version: 1
+name: lwd-smet-oberoesterreich
+rev: 1
+title: LWD Oberoesterreich (via lawinen.at), 10-minute snow depth
+networks:
+  - LWD Oberoesterreich
+  - LWD Oberösterreich
+  - lwd-smet-oberoesterreich
+measures: depth
+engine: depth-lwd-smet@1
+extract:
+  field: HS
+station_id:
+  pattern: "^[A-Z]{4,5}[0-9]$"
+  max_len: 6
+hosts:
+  - lawinen.at
+data_url: "https://lawinen.at/smet/ooe/woche/{id}.smet.gz"
+page_url: null
+page_hosts:
+  - lawinen.at
+metadata: null
+units: cm
+decimal_comma: false
+encoding: utf8
+markers:
+  zero: []
+  trace: []
+  missing: []
+  not_final: []
+max_mm: 8000
+time:
+  payload: utc
+anchor_tz:
+  - Europe/Vienna
+  - Europe/Rome
+  - Europe/Zurich
+  - Europe/Berlin
+schedule:
+  every_min: 60
+settle_ok: false

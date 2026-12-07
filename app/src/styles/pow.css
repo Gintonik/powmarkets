@@ -1,0 +1,646 @@
+/* POW rebrand (brand kit "Glacier Navy", 2026-12-02; the site stays dark). Loaded LAST: it maps the older
+   theme variables onto the tokens in tokens.css and applies the system: Rubik (900 display, 400/500/700 text),
+   JetBrains Mono 500 for numbers only, one blue (Glacier) for links, the active tab and focus, 20 px cards (hero 28),
+   pill buttons, thin lines, no heavy shadows, green / red only on market actions and price moves. */
+:root{
+  --night:var(--pow-bg); --slate:var(--pow-surface); --slate-hi:var(--pow-surface-2);
+  --line:var(--pow-border); --line-strong:var(--pow-border-strong);
+  --snow:var(--pow-text); --fog:var(--pow-text-2);
+  --ice:var(--pow-accent); --lift:var(--pow-accent); --need:var(--pow-text);
+  --glow:var(--pow-no-text); --glow-soft:var(--pow-no-soft); --ice-soft:rgba(63,169,245,.14); --snow-soft:rgba(255,255,255,.06);
+  --yes:var(--pow-yes-text); --yes-hi:var(--pow-yes-text); --yes-soft:var(--pow-yes-soft);
+  --no:var(--pow-no-text); --no-hi:var(--pow-no-text); --no-soft:var(--pow-no-soft);
+  --r:var(--pow-radius); --r-lg:var(--pow-radius-hero); --r-pill:var(--pow-radius-pill);
+  --shadow:none;
+  --pop-shadow:0 12px 32px rgba(4,14,26,.32);
+  color-scheme:dark;
+}
+.app,body{
+  --display:var(--font-rubik),var(--pow-font);
+  --body:var(--font-rubik),var(--pow-font);
+  --mono:var(--font-mono),var(--pow-font-num);
+  --marker:var(--font-rubik),var(--pow-font);
+}
+body{background:var(--pow-bg);color:var(--pow-text);font-family:var(--body)}
+button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible,select:focus-visible{outline:2px solid var(--pow-accent)}
+a{text-underline-offset:3px}
+
+/* ---- type: headlines Rubik 900; questions and labels Rubik 700/500; numbers JetBrains Mono 500 ---- */
+.hero h1,.sec-h h2,.lb-head h1,.prof-head h1,.doc h1,.doc h2,.modal h2,.fullscreen h1,.panel h2,.result .big,.lbr .rk,.br-h h2,.br-hero h1{
+  font-family:var(--display);font-weight:900;letter-spacing:-.03em;text-transform:none}
+.feat-q,.card .q,.mk-hero h1,details.rules summary,.card h3{font-family:var(--body);font-weight:700;letter-spacing:-.01em}
+.mono,.left,.card-foot .left,.bal,.bal-chip .bal,.amt input,.amt span,.prices,table.dp td,.chart text,.fmini text,
+.tile .v,.lbr .val,.claimbar b,.card-pct .num,.feat-pct .num,.odds-panel .pct,.pill b,.sum .win b,.sum .row span:last-child,
+.pcard-pnl-v,.pcard-stats .v,.pcard-bal b,.prof-row .acts,.chip b,.stats .v:not(.sm),.quick button,.pcard-addr,.prof-sub .mono,
+.resort-strip b,.bet .meta .mono{
+  font-family:var(--mono);font-weight:500;font-variant-numeric:tabular-nums;letter-spacing:0}
+.odds-panel .pct small,.feat-pct .lbl,.card-pct .lbl{font-family:var(--body)}
+.q-amt{color:var(--pow-accent)}
+
+/* Rubik ships 400/500/700/900 here: the older 600/800 text weights map to 500/700 (800 would fall to Black). */
+.logo,.feat-resort,.stats .k,.stats .v.sm,.feat-meta,.card-foot,.feat-r-h,.card-pct .lbl,.feat-pct .lbl,.tag,.steps,.tile .k,
+.lbr .nm,.bet .l b,.pcard-pnl-k,.chip,.onb-t b,.empty b,.sum .win,.mcard .n,.amt input,.seg button,.side,.units button{font-weight:700}
+.feat-meta,.card-foot,.feat-r-h,.stats .k,.card-pct .lbl,.feat-pct .lbl,.chip,.seg button,.units button,.nav a{font-weight:500}
+
+/* ---- top bar: the POW wordmark; one blue for the active tab ---- */
+.top{background:rgba(14,42,71,.94);border-bottom:1px solid var(--pow-border);backdrop-filter:blur(10px)}
+.logo{display:flex;align-items:center;gap:0;color:var(--pow-text);text-decoration:none}
+.logo svg.wordmark{display:block;width:auto;height:22px;padding:0;border-radius:0;background:none;color:var(--pow-text)}
+.nav a{font-weight:500;color:var(--pow-text-2)}
+.nav a.on{color:var(--pow-text);border-bottom-color:var(--pow-accent)}
+.nav a:hover{color:var(--pow-text)}
+.tabs,.sticky-bet{background:rgba(14,42,71,.97)!important;border-top:1px solid var(--pow-border)}
+.tabs a.on{color:var(--pow-accent)}
+
+/* ---- buttons: pills; the call to action is white on navy (the kit's button, reversed); Glacier stays the accent ---- */
+.btn{border-radius:var(--pow-radius-pill);font-weight:500}
+.btn-cta{background:var(--pow-white);color:var(--pow-navy);box-shadow:none;font-weight:700}
+.btn-cta:hover{filter:none;background:var(--pow-ice)}
+.btn-snow{background:var(--pow-white);color:var(--pow-navy)}
+.btn-ghost{background:var(--pow-surface-2);color:var(--pow-text)}
+.btn-ghost:hover{background:var(--pow-border)}
+.btn-line{border:1px solid var(--pow-border);color:var(--pow-text)}
+.btn-yes{background:var(--pow-yes-solid);color:var(--pow-navy);font-weight:700}
+.btn-no{background:var(--pow-no-solid);color:var(--pow-navy);font-weight:700}
+.btn-quiet{color:var(--pow-text);font-weight:500}
+.btn-quiet:hover{color:var(--pow-accent)}
+
+/* ---- YES / NO pills (market actions): tinted, as in the kit's example market ---- */
+.pill{border-radius:var(--pow-radius-pill);font-weight:700}
+.pill.yes{background:var(--pow-yes-soft);color:var(--pow-yes-text);box-shadow:inset 0 0 0 1px rgba(31,166,122,.45)}
+.pill.no{background:var(--pow-no-soft);color:var(--pow-no-text);box-shadow:inset 0 0 0 1px rgba(229,72,77,.45)}
+.pill:hover{filter:brightness(1.12)}
+.side{border-radius:var(--pow-radius-pill)}
+.side.yes.on{border-color:var(--pow-yes);background:var(--pow-yes-soft);color:var(--pow-yes-text)}
+.side.no.on{border-color:var(--pow-no);background:var(--pow-no-soft);color:var(--pow-no-text)}
+.tag-yes{background:var(--pow-yes-soft);color:var(--pow-yes-text)}
+.tag-no{background:var(--pow-no-soft);color:var(--pow-no-text)}
+.tag-live{background:var(--pow-accent);color:var(--pow-on-accent)}
+.pnl-up{color:var(--pow-yes-text)}.pnl-dn{color:var(--pow-no-text)}
+
+/* ---- surfaces: flat navy panels, thin lines, no gradients, no heavy shadows ---- */
+.feat,.mk-hero{background:var(--pow-surface);border:1px solid var(--pow-border);border-radius:var(--pow-radius-hero);box-shadow:none}
+.feat-r,.source{background:var(--pow-sunk);border:1px solid var(--pow-border);border-radius:var(--pow-radius)}
+.stats>div{background:var(--pow-surface-2)}
+.card,.panel,details.rules,.empty,.result,.tile,.bet,.trade,.claimbar{border-radius:var(--pow-radius)}
+.card,.panel,.tile,.bet,.trade,details.rules{background:var(--pow-surface);border:1px solid var(--pow-border);box-shadow:none}
+.card:hover,.prof-row:hover{border-color:var(--pow-border-strong)}
+.empty{background:var(--pow-surface);border:1px dashed var(--pow-border-strong)}
+.lbr{border-radius:16px;background:var(--pow-surface);border:1px solid var(--pow-border)}
+a.lbr:hover{background:var(--pow-surface-2)}
+.lbr.me{outline:2px solid var(--pow-accent)}
+.onb{background:var(--pow-surface);border:1px solid var(--pow-border);border-radius:var(--pow-radius)}
+.steps li.on span{background:var(--pow-accent);color:var(--pow-on-accent)}
+.steps li.done span{background:var(--pow-surface-2);color:var(--pow-accent)}
+.live-dot{background:var(--pow-accent);box-shadow:0 0 0 4px rgba(63,169,245,.22)}
+.feat-kicker{color:var(--pow-accent)}
+.feat-empty-ic{background:var(--pow-surface-2);color:var(--pow-accent)}
+.chip{background:var(--pow-surface);border-color:var(--pow-border);font-weight:500;color:var(--pow-text-2)}
+.chip.on{background:var(--pow-white);color:var(--pow-navy);border-color:var(--pow-white)}
+.chip.on b{color:var(--pow-navy)}
+.seg{border-radius:var(--pow-radius-pill);background:var(--pow-sunk)}
+.seg button{border-radius:var(--pow-radius-pill);font-weight:500}
+.seg button.on{background:var(--pow-surface-2);color:var(--pow-text)}
+.amt{background:var(--pow-sunk);border-color:var(--pow-border)}
+/* One focus frame around "$" and the number (the ring sat on the inner input and cut the "$" off).
+   The global input:focus-visible ring is turned off inside .amt; the wrapper shows focus instead: its border for every
+   focus, plus the 2 px ring (the site's keyboard style) at the wrapper's own radius when the focus is from the keyboard. */
+.amt input:focus,.amt input:focus-visible{outline:none;box-shadow:none;border:0}
+.amt:focus-within{border-color:var(--pow-accent)}
+.amt:has(input:focus-visible){outline:2px solid var(--pow-accent);outline-offset:2px}
+.quick button{border-radius:var(--pow-radius-pill)}
+.units{background:var(--pow-sunk);border-color:var(--pow-border)}
+.units button.on{background:var(--pow-surface-2);color:var(--pow-text)}
+.bal-chip{background:var(--pow-surface);border-color:var(--pow-border)}
+.bal-chip:hover{border-color:var(--pow-border-strong)}
+.avatar,.lb-av{background:var(--pow-surface-2);border-color:var(--pow-border)}
+.prof-av,.pcard-av{background:var(--pow-accent);color:var(--pow-on-accent);font-family:var(--display);font-weight:900}
+.menu,.pcard,.modal{background:var(--pow-surface);border:1px solid var(--pow-border);box-shadow:var(--pop-shadow)}
+.pcard{border-radius:var(--pow-radius)}
+.modal{border-radius:var(--pow-radius-hero)}
+.pcard-pnl{background:var(--pow-sunk);border:1px solid var(--pow-border);border-radius:16px}
+.pcard-addr span{color:var(--pow-accent)}
+.toast{background:var(--pow-white);color:var(--pow-navy)}
+input,select,textarea{font-family:var(--body)}
+.field input,.modal input{background:var(--pow-sunk);border-color:var(--pow-border);color:var(--pow-text)}
+.left.soon{color:var(--pow-accent)}
+.fmini .need,.chart .need{stroke:var(--pow-text)}
+.fmini .need-t{fill:var(--pow-text)}
+.sticker{font-family:var(--display);font-weight:900;color:var(--pow-accent);transform:none}
+.doc a,.settles a,.locked a,.onb-links a,.fp summary{color:var(--pow-accent)}
+
+/* ---- footer: wordmark + tagline, links, the name line ---- */
+.foot{gap:8px 16px}
+.foot-brand{display:flex;align-items:center;gap:12px;flex-basis:100%;justify-content:center;color:var(--pow-text)}
+.foot-brand svg.wordmark{height:16px;width:auto}
+.foot-brand span{font-weight:500;color:var(--pow-text)}
+.home-h{margin:8px 0 16px;font-family:var(--display);font-weight:900;font-size:clamp(36px,5vw,56px);line-height:1;letter-spacing:-.04em}
+@media (max-width:760px){.home-h{margin:4px 0 12px}}
+
+/* ---- third-party dialogs in the same look ---- */
+#privy-dialog,#privy-modal-content{
+  --privy-color-background:#1A3550 !important;
+  --privy-color-background-2:#263F59 !important;
+  --privy-color-background-3:#0B2137 !important;
+  --privy-color-foreground:#FFFFFF !important;
+  --privy-color-foreground-2:#A4B4C3 !important;
+  --privy-color-foreground-3:#A4B4C3 !important;
+  --privy-color-accent:#3FA9F5 !important;
+  --privy-color-border-default:#2E4761 !important;
+  --privy-border-radius-md:999px !important;
+  --privy-border-radius-lg:20px !important;
+  --privy-border-radius-mdlg:20px !important;
+}
+.wallet-adapter-modal-wrapper{background:var(--pow-surface)!important;border:1px solid var(--pow-border);border-radius:var(--pow-radius-hero)!important;box-shadow:var(--pop-shadow)!important;font-family:var(--body)}
+.wallet-adapter-button{font-family:var(--body)!important;border-radius:var(--pow-radius-pill)!important}
+.get-wallets{background:var(--pow-surface);border-color:var(--pow-border);border-radius:var(--pow-radius)}
+
+/* ---- /branding (the kit page in dark site chrome; asset cards keep their own backgrounds) ---- */
+.br{padding-bottom:48px}
+.br-hero{display:flex;flex-wrap:wrap;gap:24px;align-items:center;margin:16px 0;padding:48px;border-radius:var(--pow-radius-hero);
+  background:var(--pow-surface);border:1px solid var(--pow-border);overflow:hidden}
+.br-hero>div:first-child{flex:999 1 420px;min-width:0}
+.br-hero>div:last-child{flex:1 1 240px;display:flex;justify-content:center}
+.br-kick{font:500 14px/1.4 var(--mono);color:var(--pow-accent)}
+.br-hero h1{margin:14px 0 0;font-size:clamp(44px,6vw,76px);line-height:1;letter-spacing:-.04em}
+.br-hero p{margin:18px 0 0;max-width:520px;font-size:18px;line-height:1.55;color:var(--pow-text-2)}
+.br-hero .btn{margin-top:26px;padding:14px 24px;font-size:var(--fs-md)}
+.br-sec{padding:64px 0 0;margin-top:56px;border-top:1px solid var(--pow-border)}
+.br-h{display:flex;gap:14px;align-items:baseline;flex-wrap:wrap}
+.br-h span{font:500 15px var(--mono);color:var(--pow-accent)}
+.br-h h2{margin:0;font-size:40px}
+.br-sec>p{margin:14px 0 0;max-width:680px;font-size:17px;line-height:1.6;color:var(--pow-text-2)}
+.br-grid{margin-top:32px;display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr))}
+.br-grid.logos{grid-template-columns:repeat(auto-fit,minmax(min(440px,100%),1fr))}
+.br-grid.sm{grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr))}
+.br-fig{margin:0;border:1px solid var(--pow-border);border-radius:var(--pow-radius);overflow:hidden;background:var(--pow-surface)}
+.br-art{height:240px;display:flex;align-items:center;justify-content:center;padding:16px}
+.br-art.icon{height:200px}
+.br-art.tall{height:300px}
+.br-art.wide{height:150px;justify-content:flex-end;padding-right:28px}
+.br-art img{display:block;max-width:100%;max-height:100%}
+.br-art .wm{width:min(320px,86%);height:auto}
+.br-fig figcaption{padding:14px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.br-fig figcaption span{font-weight:500;font-size:15px}
+.br-dl{display:flex;gap:6px}
+.br-dl a{font-size:13px;font-weight:500;color:var(--pow-text);border:1px solid var(--pow-border);border-radius:var(--pow-radius-pill);padding:6px 12px;text-decoration:none}
+.br-dl a:hover{border-color:var(--pow-accent);color:var(--pow-accent)}
+.br-type{border:1px solid var(--pow-border);border-radius:var(--pow-radius);padding:28px;background:var(--pow-surface)}
+.br-type .k{font:500 13px var(--mono);color:var(--pow-accent)}
+.br-type .s{margin-top:14px;line-height:1;color:var(--pow-text)}
+.br-type b{display:block;margin-top:18px;font-weight:700}
+.br-type p{margin:6px 0 0;color:var(--pow-text-2);line-height:1.5}
+.br-copied{font:500 14px var(--mono);color:var(--pow-text-2);margin:28px 0 14px;min-height:20px}
+.br-sw{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr))}
+.br-sw button{padding:0;border:1px solid var(--pow-border);border-radius:18px;overflow:hidden;background:var(--pow-surface);text-align:left}
+.br-sw button:hover{border-color:var(--pow-border-strong)}
+.br-sw .chipc{height:96px;border-bottom:1px solid var(--pow-border)}
+.br-sw .t{padding:12px 14px}
+.br-sw .t b{display:block;font-weight:700;font-size:15px}
+.br-sw .t code{display:block;font:500 13px var(--mono);color:var(--pow-text-2);margin-top:4px}
+.br-sw .t span{display:block;font-size:13px;color:var(--pow-text-2);margin-top:6px;line-height:1.4}
+.br-sw-h{margin:28px 0 12px;font-weight:700;font-size:var(--fs-md)}
+.br-rule{border:1px solid var(--pow-border);border-radius:var(--pow-radius);padding:22px;background:var(--pow-surface)}
+.br-rule b{display:block;font-weight:700;font-size:18px}
+.br-rule p{margin:8px 0 0;font-size:15px;line-height:1.5;color:var(--pow-text-2)}
+.br-ex{margin-top:24px;border:1px solid var(--pow-border);border-radius:24px;padding:24px;background:var(--pow-surface);max-width:560px}
+.br-ex-top{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center}
+.br-ex-top span:first-child{font-size:13px;font-weight:500;color:var(--pow-text-2)}
+.br-ex-top span:last-child{font:500 13px var(--mono);background:var(--pow-sunk);padding:4px 10px;border-radius:999px}
+.br-ex-q{margin-top:12px;font-weight:700;font-size:22px;line-height:1.25}
+.br-ex .pills{margin-top:18px}
+.br-ex .pill{padding:14px;font-size:16px}
+@media (max-width:760px){
+  .br-hero{padding:24px}
+  .br-h h2{font-size:30px}
+  .br-sec{margin-top:40px;padding-top:40px}
+}
+
+/* ---- the footer always at the bottom (2026-12-02): a full-height column, the footer pushed down ---- */
+.app{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
+.app>main{flex:1 0 auto;display:flex;flex-direction:column;width:100%}
+.app>main>.wrap{width:100%}
+.app>main>.foot{margin-top:auto}
+
+/* ---- documentation library ---- */
+.docs{display:grid;grid-template-columns:240px minmax(0,1fr);gap:40px;align-items:start;padding-bottom:32px}
+.docs-side{position:sticky;top:80px;max-height:calc(100vh - 96px);overflow:auto;display:grid;gap:16px;padding-right:4px}
+.docs-drawer{display:none}
+.docs-main{min-width:0}
+.docs-toc{display:none}
+.docs-nav{display:grid;gap:2px}
+.docs-nav a{display:block;padding:6px 12px;border-radius:999px;color:var(--pow-text-2);text-decoration:none;font-size:var(--fs-sm)}
+.docs-nav a:hover{color:var(--pow-text);background:var(--pow-surface)}
+.docs-nav a.on{color:var(--pow-text);background:var(--pow-surface-2);font-weight:500}
+.docs-group{display:grid;gap:2px;margin-top:12px}
+.docs-group-t{padding:0 12px 4px;font-size:var(--fs-xs);font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--pow-text-2)}
+.docs-search{position:relative}
+.docs-search input{width:100%;padding:10px 16px;border-radius:999px;border:1px solid var(--pow-border);background:var(--pow-sunk);color:var(--pow-text);font:inherit;font-size:var(--fs-sm)}
+.docs-search input::placeholder{color:var(--pow-text-2)}
+.docs-hits{list-style:none;margin:8px 0 0;padding:8px;border-radius:16px;background:var(--pow-surface);border:1px solid var(--pow-border);display:grid;gap:2px;position:absolute;left:0;right:0;z-index:30;box-shadow:var(--pop-shadow)}
+.docs-hits li.muted{padding:6px 8px;font-size:var(--fs-sm)}
+.docs-hits a{display:grid;padding:6px 8px;border-radius:10px;text-decoration:none;color:var(--pow-text)}
+.docs-hits a:hover{background:var(--pow-surface-2)}
+.docs-hits b{font-weight:500;font-size:var(--fs-sm)}
+.docs-hits span{font-size:var(--fs-xs);color:var(--pow-text-2)}
+.docs-article{max-width:720px;margin:8px 0 0}
+.docs-kick{font:500 13px var(--mono);color:var(--pow-accent);margin-bottom:8px}
+.docs-article h1{margin-top:0}
+.docs-sec{scroll-margin-top:88px}
+.docs-pn{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:48px;padding-top:24px;border-top:1px solid var(--pow-border)}
+.docs-pn a{display:grid;gap:4px;padding:16px;border-radius:var(--pow-radius);border:1px solid var(--pow-border);background:var(--pow-surface);text-decoration:none;color:var(--pow-text)}
+.docs-pn a:hover{border-color:var(--pow-accent)}
+.docs-pn a span{font-size:var(--fs-xs);color:var(--pow-text-2)}
+.docs-pn a b{font-weight:700}
+.docs-pn .next{grid-column:2;text-align:right}
+.docs-cards{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(220px,100%),1fr));margin-top:24px}
+.docs-card{border:1px solid var(--pow-border);border-radius:var(--pow-radius);background:var(--pow-surface);padding:16px 20px}
+.docs-card h2{margin:0 0 8px!important;font-size:var(--fs-md)!important}
+.docs-card ul{list-style:none;padding:0;margin:0;display:grid;gap:6px}
+.docs-card li{margin:0!important}
+.docs-card a{text-decoration:none}
+@media (min-width:1200px){
+  .docs{grid-template-columns:220px minmax(0,1fr) 200px}
+  .docs-toc{display:grid;gap:4px;position:sticky;top:80px}
+  .docs-toc a{color:var(--pow-text-2);text-decoration:none;font-size:var(--fs-xs);padding:4px 12px;border-left:1px solid var(--pow-border)}
+  .docs-toc a:hover{color:var(--pow-text);border-left-color:var(--pow-accent)}
+}
+@media (max-width:900px){.docs{grid-template-columns:minmax(0,1fr);gap:16px}.docs-side{display:none}
+  .docs-drawer{display:block;border:1px solid var(--pow-border);border-radius:var(--pow-radius);background:var(--pow-surface);padding:0 16px}
+  .docs-drawer>summary{list-style:none;cursor:pointer;padding:12px 0;font-weight:700;display:flex;justify-content:space-between;align-items:center}
+  .docs-drawer>summary::-webkit-details-marker{display:none}
+  .docs-drawer>summary::after{content:"+";font:500 18px var(--mono);color:var(--pow-accent)}
+  .docs-drawer[open]>summary::after{content:"−"}
+  .docs-drawer[open]{padding-bottom:16px}
+  .docs-drawer .docs-search{margin-bottom:8px}
+  .docs-pn{grid-template-columns:1fr}
+  .docs-pn .next{grid-column:1}
+}
+
+/* ---- snow-so-far bar: the hero of the market page's top card ---- */
+.odds-row{display:flex;align-items:center;gap:16px 24px;flex-wrap:wrap;margin-top:20px}
+.odds-row .pct{font-family:var(--mono);font-weight:500;font-size:var(--fs-xl);line-height:1;display:flex;align-items:baseline;gap:8px;white-space:nowrap;color:var(--pow-text)}
+.odds-row .pct small{font-family:var(--body);font-size:var(--fs-sm);font-weight:500;color:var(--pow-text-2)}
+.odds-row .pills{flex:1;min-width:260px;max-width:440px}
+.odds-meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-top:12px;font-size:var(--fs-xs);color:var(--pow-text-2)}
+@media (max-width:760px){.odds-row .pills{display:none}}
+
+/* ---- home featured card: sparkline + compact snow bar fill the left column ---- */
+.feat-l>.feat-meta{margin-top:auto;padding-top:16px}
+.feat-l>.pills{margin-bottom:4px}
+.spark{margin-top:20px;display:grid;gap:8px}
+.spark-h{display:flex;align-items:baseline;gap:8px 12px;flex-wrap:wrap;font-size:var(--fs-sm)}
+.spark-k{color:var(--pow-text-2);font-weight:500}
+.spark-now{font-family:var(--mono);font-weight:500;font-size:var(--fs-md);color:var(--pow-text)}
+.spark-chg{padding:2px 10px;border-radius:999px;font-size:var(--fs-xs);background:var(--pow-surface-2);color:var(--pow-text-2)}
+.spark-chg.up{background:var(--pow-yes-soft);color:var(--pow-yes-text)}
+.spark-chg.dn{background:var(--pow-no-soft);color:var(--pow-no-text)}
+.spark-box{position:relative;height:64px}
+.spark-box svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.spark-area{fill:rgba(63,169,245,.16)}
+.spark-line{fill:none;stroke:var(--pow-accent);stroke-width:2}
+.spark-dot{position:absolute;right:-5px;width:10px;height:10px;margin-top:-5px;border-radius:50%;background:var(--pow-accent);box-shadow:0 0 0 3px rgba(63,169,245,.25)}
+.spark-open{position:absolute;left:0;bottom:-18px;font-family:var(--mono);font-size:var(--fs-xs);color:var(--pow-text-2);opacity:.7}
+
+/* ---- no dead space on any card ---- */
+.grid,.mini{grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr))}
+.card .pills{margin-top:0}
+.card-foot{margin-top:auto}
+.tiles{grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr))}
+.sec-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
+@media (max-width:760px){
+  .tiles{grid-template-columns:1fr 1fr}
+  .tiles>.tile:last-child:nth-child(odd){grid-column:1/-1}
+  .sec-h>p,.sec-h>span{flex-basis:100%}
+}
+.feat-r{justify-content:space-between;gap:12px}
+
+/* ---- never split an amount, a date or a countdown ---- */
+.q-amt,.nw{white-space:nowrap}
+.left,.card-foot .left,.tag{white-space:nowrap}
+/* the hero title ends with the flake as its full stop, on the baseline, like the POW wordmark (34/110 of the size) */
+.home-flake{display:inline-block;width:.31em;height:.31em;margin-left:.04em;vertical-align:baseline}
+/* a range ("4.3–9.8 in") never breaks after its dash; on very narrow phones the tiles stack full width */
+.stats .v:not(.sm){white-space:nowrap}
+/* the bar header: two pieces in a wrapping row, no separator character (so a wrapped line never starts with "·") */
+/* hero forecast box: chart centred in the free space, model chips directly above the Likely / Range tiles */
+.feat-r{justify-content:flex-start}
+.feat-r .fmini-box{flex:1;min-height:190px;position:relative;margin-top:10px}
+.feat-r .fmini{position:absolute;inset:0;margin:0;width:100%;height:100%}
+.fmini .mline{fill:none;stroke:var(--pow-accent);stroke-width:1.5;stroke-linejoin:round;opacity:.75}
+
+/* The goal bar: fallen vs needed, one thick bar, the forecasts as a quiet line. */
+.goal{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin-top:16px;container-type:inline-size}
+.goal-head{display:flex;flex-wrap:nowrap;white-space:nowrap;align-items:baseline;justify-content:space-between;gap:2px 12px;font-size:var(--fs-sm);font-weight:500}
+.goal-head>.goal-need{margin-left:auto}
+.goal-so{color:var(--pow-text)}
+.goal-starts{color:var(--pow-text-2)}
+.goal-need{color:var(--pow-accent)}
+.goal-head b.mono{font-family:var(--mono);font-weight:500;font-size:20px;letter-spacing:-.01em}
+.goal-so b.mono{color:#EAF2F8}
+.goal-need b.mono{color:var(--pow-accent)}
+.goal-done .goal-need{color:var(--pow-text-2)}
+.goal-track{height:14px;border-radius:999px;background:var(--pow-sunk);box-shadow:inset 0 0 0 1px var(--pow-border);overflow:hidden}
+.goal-fill{height:100%;background:#EAF2F8;border-radius:999px}
+/* Not started: a dashed, empty outline, so it can't read as "0 fallen" */
+.goal-track.goal-track-wait{box-sizing:border-box;background:transparent;box-shadow:none;border:1.5px dashed var(--pow-text-2);opacity:.6}
+.goal-starts b.mono{color:#EAF2F8}
+.goal-when{margin-top:6px;font-size:12px;color:var(--pow-text-2)}
+.goal-fc{font-family:var(--mono);font-size:clamp(9px,calc(100cqw / (var(--nl) * .62)),12px);line-height:1.5;color:#7F92A6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.goal-fc-i{white-space:nowrap}
+.goal-meta{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:var(--fs-xs);color:var(--pow-text-2)}
+.goal-meta b{color:var(--pow-text);font-weight:500}
+.goal-chips{display:flex;flex-wrap:wrap;gap:6px}
+.goal-chip{padding:2px 10px;border-radius:999px;background:var(--pow-surface-2)}
+.goal-hero{margin-top:24px}
+.goal-card{margin-top:0;gap:8px}
+.goal-card .goal-head b.mono{font-size:16px}
+.goal-card .goal-track{height:10px}
+.goal-card .goal-fc{font-size:clamp(9px,calc(100cqw / (var(--nl) * .62)),11px)}
+/* Forecast timing (2026-12-05): one quiet line, never wraps (ellipsis on a very narrow card) */
+.goal-timing{margin-top:4px;font-size:12px;line-height:1.4;color:var(--pow-text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.goal-card .goal-timing{font-size:11.5px}
+@media (max-width:760px){.goal-timing,.goal-card .goal-timing{font-size:11px}}
+
+/* Thin footer: wordmark + tagline, the devnet line, one Documentation button and a quiet X. */
+.foot{justify-content:space-between;gap:8px 16px;padding-block:20px 16px}
+.foot-brand{flex-basis:auto;justify-content:flex-start}
+.foot-nav{display:flex;flex-wrap:nowrap;align-items:center;gap:18px}
+/* Map thumbnail (2026-12-04): the server-rendered POW Map picture at the resort, linking to the map. */
+.map-thumb{margin:0}
+.map-thumb>a{position:relative;display:block;aspect-ratio:1280/560;border-radius:var(--pow-radius);overflow:hidden;border:1px solid var(--pow-border);background:var(--pow-sunk)}
+.map-thumb>a:hover{border-color:var(--pow-accent)}
+.map-thumb img{display:block;width:100%;height:100%;object-fit:cover}
+.map-thumb-cta{position:absolute;left:10px;bottom:10px;display:inline-flex;align-items:center;gap:4px;padding:5px 10px;border-radius:999px;background:var(--pow-surface);border:1px solid var(--pow-border);color:var(--pow-text);font-size:13px;font-weight:600}
+.map-thumb-cta svg{width:12px;height:12px}
+.map-thumb figcaption{margin-top:6px;font-size:11px;color:var(--pow-text-2)}
+.map-thumb figcaption a{color:inherit;text-decoration:underline}
+/* Network-check banner (2026-12-04): only when the background check fails; the page stays usable to read. */
+.fold-wait{height:220px}
+.cluster-banner{position:sticky;top:0;z-index:60;display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:10px 16px;background:var(--pow-no-soft);color:var(--pow-text);border-bottom:1px solid var(--pow-border);font-size:14px}
+.cluster-banner b{font-weight:700}
+.cluster-banner .btn{height:32px;padding:0 14px}
+/* Sign-in card (2026-12-05): wallet rows (primary), email + Google (secondary), one divider, a quiet footer. */
+.signin{display:grid;gap:14px}
+.signin h2{margin:0}
+.signin-sub{margin:4px 0 0;color:var(--pow-text-2)}
+.signin-wallets{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.signin-wallet{display:flex;align-items:center;gap:12px;width:100%;min-height:50px;padding:8px 14px 8px 10px;border-radius:14px;border:1px solid var(--pow-border);background:var(--pow-sunk);color:var(--pow-text);font:inherit;font-weight:500;font-size:15px;text-decoration:none;text-align:left;cursor:pointer}
+.signin-wallet:hover,.signin-wallet:focus-visible,.signin-wallet.is-picked{border-color:var(--pow-accent);outline:none}
+.signin-wallet img,.signin-wallet-dot{width:30px;height:30px;border-radius:9px;flex:none}
+.signin-wallet-dot{display:grid;place-items:center;background:var(--pow-surface);color:var(--pow-text-2)}
+.signin-wallet-name{flex:1}
+.signin-wallet-tag{font-size:12.5px;font-weight:500;color:var(--pow-text-2)}
+.signin-wallet-tag.is-detected{color:var(--pow-yes-text)}
+.signin-tip{margin:0;padding:9px 12px;border-radius:12px;background:var(--pow-surface);border:1px solid var(--pow-border);font-size:13px;line-height:1.45;color:var(--pow-text)}
+.signin-or{display:flex;align-items:center;gap:12px;font-size:12.5px;color:var(--pow-text-2)}
+.signin-or::before,.signin-or::after{content:"";flex:1;height:1px;background:var(--pow-border)}
+.signin-email{display:flex;gap:8px}
+.signin-email input{flex:1;min-width:0;height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--pow-border-strong);background:var(--pow-sunk);color:var(--pow-text);font:inherit;font-size:15px}
+.signin-email input:focus{outline:none;border-color:var(--pow-accent)}
+.signin-send{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:12px;border:1px solid var(--pow-border-strong);background:var(--pow-surface);color:var(--pow-text);cursor:pointer}
+.signin-send:disabled{color:var(--pow-text-2);cursor:default}
+/* Google's dark theme (branding guidelines): #131314, 1px #8E918F, #E3E3E3; the G on white; 12/10/12 px */
+.signin-google{display:flex;align-items:center;justify-content:center;gap:10px;height:44px;padding:0 12px;border-radius:12px;background:#131314;border:1px solid #8E918F;color:#E3E3E3;font:500 14px/20px var(--pow-font);cursor:pointer}
+.signin-g{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#fff}
+.signin-foot{margin:2px 0 0;font-size:12px;color:var(--pow-text-2);text-align:center}
+/* Market states (lib/market-state.ts TONE_COLOR; mirrored in pow-map src/style.css .tone-*). One colour per state,
+   spread in lightness: green Settled YES is darker than orange Settled NO, slate Paused lighter than grey Called off. */
+.state-blue{--st:#63b3f4;--st-bg:rgba(99,179,244,.16)}
+.state-slate{--st:#b4c0cd;--st-bg:rgba(180,192,205,.14)}
+.state-amber{--st:#f8cb63;--st-bg:rgba(248,203,99,.15)}
+.state-green{--st:#3fb886;--st-bg:rgba(63,184,134,.17)}
+.state-orange{--st:#ffb47e;--st-bg:rgba(255,180,126,.15)}
+.state-grey{--st:#8b9aab;--st-bg:rgba(139,154,171,.15)}
+.state{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;background:var(--st-bg);color:var(--st);font-size:12px;font-weight:600;line-height:1.4;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.state-dot{flex:none;display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--st)}
+.doc-table .state-dot{margin-right:8px;vertical-align:1px}
+.card-state{margin-bottom:10px}
+.foot a.foot-link{color:var(--pow-text-2);font-size:13px}
+.foot a.foot-link:hover{color:var(--pow-text)}
+.foot a.foot-x{display:inline-flex;color:var(--pow-text-2)}
+.foot a.foot-x:hover{color:var(--pow-text)}
+.foot-x svg{width:16px;height:16px}
+.foot-note{flex:1;text-align:center}
+@media (max-width:760px){.foot{justify-content:center}.foot-brand,.foot-note{flex-basis:100%;justify-content:center}.foot-note{order:3}}
+/* phone: Documentation, Data sources, Branding and X stay on one row (2026-12-05) */
+@media (max-width:420px){.foot-nav{gap:14px}}
+
+/* The docs library's essentials row: how it works, terms, privacy, branding, contact. */
+.docs-start{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(150px,100%),1fr));margin-top:24px}
+.docs-start a{display:flex;flex-direction:column;gap:4px;padding:14px 16px;border-radius:var(--pow-radius);border:1px solid var(--pow-border);background:var(--pow-surface-2);color:var(--pow-text);text-decoration:none}
+.docs-start a:hover{border-color:var(--pow-accent)}
+.docs-start b{font-weight:600}
+.docs-start span{font-size:var(--fs-xs);color:var(--pow-text-2)}
+.goal-measuring{color:var(--pow-text-2);font-weight:500}
+/* Phone (nothing wraps): shorter labels, the tag becomes an (i), the forecasts line drops its label. */
+@media (max-width:480px){
+  .goal-head{gap:2px 8px;font-size:12px}
+  .goal-head b.mono{font-size:18px}
+  .goal-card .goal-head b.mono{font-size:15px}
+  .goal-tz,.goal-fc-k{display:none}
+  .goal-fc{font-size:clamp(9px,calc(100cqw / (var(--n) * .62)),12px)}
+  .goal-card .goal-fc{font-size:clamp(9px,calc(100cqw / (var(--n) * .62)),11px)}
+}
+/* Phone, nothing wraps: the window in two set lines, the source name cut with "…",
+   the "New here?" links on their own line, the footer tagline on one line. */
+.win-narrow{display:none}
+@media (max-width:480px){
+  .win-wide{display:none}
+  .win-narrow{display:inline-grid}
+  .settles{flex-wrap:nowrap;white-space:nowrap;min-width:0}
+  .settles a{display:inline-block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .onb-links{display:block}
+  .foot-brand{gap:8px}
+  .foot-brand span{font-size:11px;white-space:nowrap}
+}
+@media (max-width:480px){.docs-start{grid-template-columns:minmax(0,1fr);gap:8px}.docs-start a{padding:10px 14px;gap:2px}.docs-start span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
+/* Phone: the market question on one line, sized to the space (nothing goes under). */
+@media (max-width:480px){
+  .card-t,.feat-head>div{container-type:inline-size;min-width:0}
+  .feat-head>div{flex:1}
+  .card-t,.feat-q{white-space:nowrap}
+  .card-t>a .q{font-size:clamp(13px,calc((100cqw - var(--qi,0px)) / (var(--qn) * .5)),18px)}
+  .feat-q{font-size:clamp(16px,calc((100cqw - var(--qi,0px)) / (var(--qn) * .5)),24px)}
+}
+@media (max-width:480px){
+  .mk-title>h1{flex:1;min-width:0;container-type:inline-size}
+  .mk-title>h1 .h1-a,.mk-title>h1 .h1-b{display:block;white-space:nowrap;font-size:clamp(16px,calc(100cqw / (var(--hn) * .52)),24px)}
+  .mk-hero .card-top{row-gap:6px!important;min-width:0}
+  .mk-hero .card-top>*{white-space:nowrap}
+  .mk-hero .card-top>.state{flex:none;max-width:100%;overflow:visible;white-space:normal}
+}
+/* Desktop (1101 px and up): every card's question on one line, sized to the space (up to the usual size), so the
+   cards in a row always have the same number of question lines (no gaps). */
+@media (min-width:1101px){
+  .card-t{container-type:inline-size;min-width:0;white-space:nowrap}
+  .card-t>a .q{font-size:clamp(14px,calc((100cqw - var(--qi,0px)) / (var(--qn) * .56)),var(--fs-lg))}
+}
+/* every size: the card question itself never wraps (night.css's `.card .q{text-wrap:balance}` would undo the
+   nowrap it inherits from .card-t) */
+.card-t>a .q{white-space:nowrap}
+/* Tablet (481-1100 px): the question on one line, sized to the space; the New here? text above its steps; nav on one line. */
+@media (min-width:481px) and (max-width:1100px){
+  .card-t,.feat-head>div{container-type:inline-size;min-width:0}
+  .feat-head>div{flex:1}
+  .card-t,.feat-q{white-space:nowrap}
+  .card-t>a .q{font-size:clamp(14px,calc((100cqw - var(--qi,0px)) / (var(--qn) * .5)),20px)}
+  .feat-q{font-size:clamp(18px,calc((100cqw - var(--qi,0px)) / (var(--qn) * .5)),30px)}
+  .onb{flex-wrap:wrap}
+  .onb-t{flex-basis:100%}
+}
+.nav a{white-space:nowrap}
+@media (max-width:1000px){.nav{gap:16px}}
+@media (min-width:761px) and (max-width:1100px){.foot-note{flex-basis:100%;order:3}}
+.foot-note{white-space:nowrap}
+/* Add liquidity: the summary rows, a total line, nothing wraps on a phone. */
+.lp .sum{margin:8px 0}
+.lp-h{font-size:var(--fs-xs);color:var(--pow-text-2);font-weight:500}
+.lp .sum .row{white-space:nowrap}
+.lp .sum .row span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.lp .sum .row.lp-total{border-top:1px solid var(--pow-border);padding-top:6px;font-weight:600}
+.lp .sum .row.lp-total span:first-child{color:var(--pow-text)}
+.lp .pos .btn{margin-top:8px}
+.lp-risk a{color:var(--pow-accent);white-space:nowrap}
+/* Insufficient balance: a plain disabled button, a quiet Refill link only when the faucet is ready. */
+.refill-link{display:block;margin:6px auto 0;background:none;border:0;padding:2px 6px;color:var(--pow-text-2);font:500 var(--fs-xs) var(--body);text-decoration:underline;cursor:pointer}
+.refill-link:hover{color:var(--pow-text)}
+@media (max-width:480px){.foot-note{font-size:11px}}
+/* Home subtitle: small and muted, tight under the title, one line on a phone. */
+.home-h:has(+ .home-sub){margin-bottom:6px}
+.home-sub{margin:0 0 16px;font-family:var(--body);font-weight:400;font-size:16px;line-height:1.3;color:var(--pow-text-2);white-space:nowrap}
+@media (max-width:760px){.home-h:has(+ .home-sub){margin-bottom:4px}.home-sub{font-size:15px;margin-bottom:12px}}
+.home-sub:has(+ .home-note){margin-bottom:4px}
+.home-note{margin:0 0 16px;font-family:var(--body);font-size:13px;line-height:1.3;color:var(--pow-text-2)}
+@media (max-width:760px){.home-note{font-size:12px;margin-bottom:12px}}
+/* Docs rewrite (2026-12-03): tables, formulas, legal sub-sections, index cards. */
+.doc-table-wrap{overflow-x:auto;margin:12px 0 16px}
+/* Data sources (2026-12-05): an opening line and the counted numbers */
+.doc-intro{font-size:17px;line-height:1.5;color:var(--pow-text)}
+.doc-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0 18px}
+.doc-stat{display:grid;gap:4px;padding:14px 16px;border-radius:14px;background:var(--pow-surface);border:1px solid var(--pow-border)}
+.doc-stat b{font-family:var(--pow-font-num);font-weight:500;font-size:26px;white-space:nowrap;line-height:1.1;color:var(--pow-text);font-variant-numeric:tabular-nums}
+.doc-stat span{font-size:12.5px;color:var(--pow-text-2)}
+@media (max-width:560px){.doc-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.doc-stat b{font-size:clamp(17px,5.6vw,26px)}.doc-stat{padding:12px 14px}}
+.doc-table{width:100%;border-collapse:collapse;font-size:var(--fs-sm)}
+.doc-table th,.doc-table td{text-align:left;vertical-align:top;padding:8px 12px;border-bottom:1px solid var(--pow-border)}
+.doc-table th{font-weight:600;color:var(--pow-text-2);font-size:var(--fs-xs);white-space:nowrap}
+.doc-table td:first-child{color:var(--pow-text);font-weight:500}
+/* Phone (bug hunt 2026-12-07: the fee table ran off a 390 px screen): every row a small card, each cell under its
+   column's heading, so no table is ever wider than the screen. */
+@media (max-width:560px){
+  .doc-table thead{display:none}
+  .doc-table,.doc-table tbody,.doc-table tr,.doc-table td{display:block;width:auto}
+  .doc-table tr{padding:8px 0;border-bottom:1px solid var(--pow-border)}
+  .doc-table td{border-bottom:0;padding:2px 0}
+  .doc-table td[data-h]:not(:first-child)::before{content:attr(data-h) ": ";color:var(--pow-text-2);font-size:var(--fs-xs);font-weight:600}
+}
+.doc-math{margin:10px 0 14px;padding:12px 14px;border-radius:12px;background:var(--pow-sunk);border:1px solid var(--pow-border);font:500 13px/1.6 var(--mono);color:var(--pow-text);white-space:pre;overflow-x:auto}
+.doc code{font-family:var(--mono);font-size:.92em;overflow-wrap:anywhere}
+.doc-sub{scroll-margin-top:88px}
+.doc-sub h3{margin:18px 0 6px;font-size:var(--fs-md);font-weight:600}
+a.docs-card{display:flex;flex-direction:column;gap:4px;text-decoration:none;color:var(--pow-text)}
+a.docs-card:hover{border-color:var(--pow-accent)}
+a.docs-card b{font-weight:600}
+a.docs-card span{font-size:var(--fs-sm);color:var(--pow-text-2)}
+/* A failed action's underlying error, behind a small Details toggle (2026-12-03). */
+.err-detail{margin:-4px 0 8px;font-size:var(--fs-xs);color:var(--pow-text-2)}
+.err-detail summary{cursor:pointer}
+.err-detail code{display:block;margin-top:4px;font-family:var(--mono);overflow-wrap:anywhere}
+/* Station private until settled (2026-12-03): the neutral line may wrap like a sentence. */
+.settles.settles-neutral{display:block;white-space:normal}
+/* "Max $X at this pool size" (2026-12-03). */
+.max-link{background:none;border:0;padding:0;color:var(--pow-accent);font:inherit;text-decoration:underline;cursor:pointer}
+
+@media (max-width:400px){.goal-page .goal-head{gap:2px 6px}.goal-page .goal-head b.mono{font-size:16px}}
+.goal-meta a.goal-method{color:var(--pow-accent);text-decoration:none}
+.goal-meta a.goal-method:hover{text-decoration:underline}
+.settles-neutral a{color:var(--pow-accent);text-decoration:none}
+
+@media (max-width:400px){.goal-page .goal-head b.mono{font-size:15px}.goal-page .goal-head{gap:2px 4px}.settles.settles-neutral{white-space:nowrap;font-size:12.5px}}
+.settles.settles-neutral a{display:inline;font-size:inherit;vertical-align:baseline;overflow:visible}
+
+/* card rows. Cards side by side share their row tracks: each card
+   is a subgrid of five slots (MarketCards.tsx: state, head, Yes/No, snow, footer; MiniCard: title, two lines), so
+   the Yes/No buttons, the snow bar and the footer line up across a row even when one card has a tag, a note or a
+   two-line title. Optional content sits at the end of its slot (the state row), never in a new row in between. */
+.card-state{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0;min-width:0}
+.card-state .state,.card-state .tag,.goal-flag .tag{line-height:17px;padding-top:3px;padding-bottom:3px}
+.goal-flag{margin-top:6px}
+/* a tag beside the state chip (or under the forecast lines) reads like the chip: same size and case */
+.goal-flag .tag,.card-state .tag{font-size:12px;font-weight:600;letter-spacing:0;text-transform:none;padding-left:9px;padding-right:9px}
+.card-state .fine{flex-basis:100%;margin:2px 0 0}
+@supports (grid-template-rows:subgrid){
+  .grid>.card{display:grid;grid-template-rows:subgrid;grid-row:span 5;align-content:start}
+  .grid>.card>.card-foot{align-self:end}
+  .grid>.card>.card-state,.grid>.card>.goal{align-self:start}
+  /* the fitted forecasts line shrinks its font, never its height: the lines under it stay level across a row */
+  .grid>.card .goal-fc{line-height:18px}
+  .mini>.mcard{grid-template-rows:subgrid;grid-row:span 3;align-content:start}
+}
+
+/* a narrow card (2 columns on a tablet): the one-line head ("Starts in 3d 16h · 15.7 in needed") fits */
+@container (max-width:340px){.goal-card .goal-head{gap:8px;font-size:12px}.goal-card .goal-head b.mono{font-size:14px}}
+
+/* the measured line's numbers under the forecast chart (Charts.tsx); the colour comes inline (red, or green once reached) */
+.meas-row{margin-top:6px;font-size:13px;line-height:1.5}
+.meas-row b{font-weight:600}
+.meas-key{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:6px;vertical-align:3px;box-shadow:0 0 3px color-mix(in srgb,currentColor 30%,transparent)}
+
+/* the featured card's state row on a phone (2026-12-05): the chip and "closes in" wrap as whole units, closes-in drops
+   under the chip when there is no room, and the chip is never cut (it only wraps its own text if wider than the card) */
+.feat-kicker{flex-wrap:wrap;row-gap:6px}
+.feat-kicker>.state{flex:none;max-width:100%;overflow:visible;white-space:normal}
+.feat-kicker>.feat-left{white-space:nowrap}
+/* "8 of 51 forecasts reach 24.1 cm" on the Forecast header: small, muted, regular, never a box;
+   under the title on a phone */
+.fold-note{margin-left:10px;font-family:var(--body);font-size:12.5px;font-weight:400;letter-spacing:0;color:var(--pow-text-2);white-space:nowrap}
+@media (max-width:480px){.fold-note{display:block;margin:2px 0 0;font-size:12px;white-space:normal}}
+
+/* the market page's top row: a small Rules link at its end (the top box keeps only what you bet on) */
+.mk-hero .card-top .top-rules{margin-left:auto;color:var(--fog);font-size:var(--fs-xs);text-decoration:underline;text-underline-offset:3px}
+.mk-hero .card-top .top-rules:hover{color:var(--snow)}
+.mk-hero .card-top .top-vol{color:var(--pow-text-2);white-space:nowrap}
+.mk-hero .card-top .left-b{display:none}
+/* Phone: the market page's top row on one line: the state, "4d 5h left", the volume and Rules. The
+   region goes (the title below names the resort, with its flag; a long one pushed the rest off the row), the gaps
+   tighten, and one step smaller at 380 px and under. The time and the volume give way rather than wrap. */
+@media (max-width:480px){
+  .mk-hero .card-top{flex-wrap:nowrap!important;min-width:0;gap:6px!important}
+  .mk-hero .card-top>*{flex:none}
+  .mk-hero .card-top>.region{display:none}
+  .mk-hero .card-top .left-a{display:none}
+  .mk-hero .card-top .left-b{display:inline}
+  .mk-hero .card-top>.left,.mk-hero .card-top>.top-vol{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+}
+@media (max-width:380px){
+  .mk-hero .card-top{gap:4px!important}
+  .mk-hero .card-top>.left,.mk-hero .card-top>.top-vol,.mk-hero .card-top>.top-rules{font-size:11px}
+}
+/* Phone: the featured card's bar row on one line too, like the market page ("Starts in 2d 15h" beside
+   "21.5 cm needed") */
+@media (max-width:480px){.goal-hero .goal-head{gap:2px 4px}.goal-hero .goal-head b.mono{font-size:15px}}
+/* The bar's head, everywhere (cards, featured, market page): one line on one baseline, the countdown
+   or so-far on the left and "35 cm needed" on the right, both numbers the same size, weight and white; it never
+   wraps into a staggered second line. A narrow bar steps the type down instead. */
+@container (max-width:300px){.goal .goal-head{gap:4px}.goal .goal-head b.mono{font-size:14px}}
+@container (max-width:260px){.goal .goal-head{gap:4px;font-size:11px}.goal .goal-head b.mono{font-size:13px}}
+
+/* collect banner and the My bets dot (2026-12-07): one slim line under the top bar, the content's own edges */
+.collect{background:var(--yes-soft);border-bottom:1px solid var(--pow-border)}
+.collect-in{display:flex;align-items:center;gap:12px;min-height:48px;padding-block:6px}
+.collect-t{flex:1 1 auto;min-width:0;margin:0;font-size:var(--fs-sm);font-weight:500;line-height:1.35;color:var(--pow-text);font-variant-numeric:tabular-nums}
+.collect-go{flex:none;padding:7px 18px}
+.collect-x{flex:none;display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;margin-right:-8px;padding:0;border:0;border-radius:999px;background:none;color:var(--pow-text-2);cursor:pointer}
+.collect-x:hover{color:var(--pow-text);background:var(--snow-soft)}
+.nav-dot{flex:none;width:7px;height:7px;border-radius:50%;background:var(--yes)}
+.nav a .nav-dot{margin:0 0 8px 5px}
+.tabs a{position:relative}
+.tabs a .nav-dot{position:absolute;top:8px;left:calc(50% + 9px)}
+/* phones: one line for a single win down to 360 px wide */
+@media (max-width:560px){
+  .collect-in{gap:6px;min-height:46px}
+  .collect-t{font-size:13px}
+  .collect-go{padding:6px 12px}
+  .collect-x{width:28px;height:28px;margin-right:-6px}
+}

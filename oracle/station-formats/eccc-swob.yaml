@@ -1,0 +1,49 @@
+# Canada MSC SWOB-ML hourly station files through the open MSC Datamart (docs/oracle.md §20.11, §21.1).
+# One XML file per station-hour; {hour_utc} expands to YYYYMMDD/<id>/YYYY-MM-DD-HH00 for the last 6 UTC hours
+# (current hour last; a 404 for the current hour, not yet published, is allowed, any other failure drops the round).
+# Element avg_snw_dpth_pst5mts, unit cm (checked), qa_summary 100 = good; read by depth-readers.ts swobDepth with the
+# station check (tc_id), the same reader settlement uses. The bookmark has no msc_id; a DEPTH_GAIN source entry does.
+# Unit conversion: centimetres to whole millimetres, x10, rounded down once. MSNG or a flagged value is absent, never 0.
+version: 1
+name: eccc-swob
+rev: 1
+title: Canada MSC SWOB-ML (ECCC), hourly snow depth
+networks:
+  - ECCC SWOB
+  - MSC SWOB-ML
+  - ECCC-SWOB
+measures: depth
+engine: depth-eccc-swob@1
+extract:
+  field: avg_snw_dpth_pst5mts
+station_id:
+  pattern: "^[A-Z]{4}$"
+  max_len: 4
+hosts:
+  - dd.weather.gc.ca
+data_url: "https://dd.weather.gc.ca/today/observations/swob-ml/{hour_utc}-{id}-AUTO-swob.xml"
+page_url: null
+page_hosts:
+  - dd.weather.gc.ca
+metadata: null
+units: cm
+decimal_comma: false
+encoding: utf8
+markers:
+  zero: []
+  trace: []
+  missing: ["MSNG"]
+  not_final: []
+max_mm: 8000
+time:
+  payload: utc
+anchor_tz:
+  - America/Toronto
+  - America/Vancouver
+  - America/Edmonton
+  - America/Winnipeg
+  - America/Halifax
+  - America/Regina
+schedule:
+  every_min: 60
+settle_ok: false

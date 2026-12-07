@@ -1,0 +1,21 @@
+{
+  "name": "Kurodake LP · 20cm Dec 5",
+  "symbol": "POW-LP",
+  "description": "LP share of the pool in pow.markets market #2: Will Kurodake get at least 20 cm of new snow between 2026-12-03 08:00 and 2026-12-05 08:00 (Asia/Tokyo)? Redeemable for a share of the pool after the market settles. Devnet test token, no real value.",
+  "image": "https://pow.markets/brand/tokens/lp.png",
+  "external_url": "https://pow.markets/m/?id=2",
+  "attributes": [
+    {
+      "trait_type": "Market id",
+      "value": "2"
+    },
+    {
+      "trait_type": "Resort",
+      "value": "Kurodake"
+    },
+    {
+      "trait_type": "Side",
+      "value": "LP"
+    }
+  ]
+}

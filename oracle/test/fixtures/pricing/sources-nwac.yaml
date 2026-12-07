@@ -1,0 +1,176 @@
+# NWAC sources for the A21 tests (docs/pricing.md §11.14 A21; docs/oracle.md §20.18). Example data only.
+# 412, 413, 414: verbatim copies of oracle/sources.yaml (NWAC Mt. Baker - Heather Meadows nwac:5, Crystal -
+# Green Valley nwac:27, Stevens Pass - Grace Lakes nwac:14), each with `consent`, except that `settlement` is
+# manual (no hand_fallback, parser or publish_lag_min): the test helper writes a lock without parser_hash.
+# 415: a retired nwac entry WITHOUT `consent` (Crystal - Campbell Basin nwac:54). The loader admits an nwac
+# entry without consent only when it is retired, so the A21 consent refusal is tested on it. An enabled entry
+# without consent is refused by the loader itself; the tests build that file by removing the consent of 412.
+version: 1
+sources:
+  - id: 412
+    key: nwac-baker-heather-meadows-depth
+    status: enabled
+    settlement: manual
+    depth_floor_mm: 10
+    kind: station
+    resort: "Mt. Baker"
+    region: "Pacific NW"
+    name: "NWAC Mt. Baker - Heather Meadows"
+    publisher: "Northwest Avalanche Center (nwac.us)"
+    url: "https://nwac.us/weather/stations/mt-baker-ski-area"
+    named_by_resort: false
+    consent:
+      {
+        date: "2026-12-03",
+        ref: "written consent by email from NWAC to hello@pow.markets; scope: 5-10 stations, hourly depth, a few requests/hour, attribution, stop on request; the owner keeps the email",
+      }
+    resort_lat: 48.857
+    resort_lon: -121.664
+    resort_base_m: 1067
+    resort_top_m: 1551
+    station:
+      name: "Mt. Baker - Heather Meadows"
+      network: nwac
+      station_id: "5"
+      nwac_id: 5
+      lat: 48.86302
+      lon: -121.67785
+      elevation_m: 1283
+      distance_km: 1.21
+    history: true
+    metric: DEPTH_GAIN
+    tz: "America/Los_Angeles"
+    day: { tz: "America/Los_Angeles", ends_at: "08:00", label: end }
+    units: in
+    decimal_comma: false
+    encoding: utf8
+    markers: { zero: [], trace: [], missing: [], not_final: [] }
+    max_daily_mm: 1000
+    max_hs_mm: 6000
+    allowed_hosts: ["nwac.us"]
+    endpoint: "https://nwac.us/weather/graph-data?stations=nwac%3A5&vars=snow_depth&from=FROM_ISO&to=TO_ISO&units=default"
+    notes: "NWAC telemetry station Mt. Baker - Heather Meadows (4,210 ft = 1283 m), at Heather Meadows inside the ski area, near the base; NWAC-run on ski-area land, not resort-controlled (§20.18). nwac.us graph-data JSON, hourly snow depth in whole inches, UTC ms timestamps, published about 45-55 min after the hour; unpublished hours are absent (checked live 2026-12-03). Checkers fetch at 11:00 and 13:00 PT (2 slots/day), the display recorder hourly; at most 2 requests per station per hour per client (our promise to NWAC). Depth-gain market (rules v4.1, 10 mm floor): 08:00 PT anchors, lower median of readings 06:00-10:00. Hybrid (devnet): checkers settle, settle-manual --fallback with the owner's OK. Coordinates from MesoWest station metadata (matches NWAC's label elevation). Honest UA; robots.txt allows; written consent recorded."
+  - id: 413
+    key: nwac-crystal-green-valley-depth
+    status: enabled
+    settlement: manual
+    depth_floor_mm: 10
+    kind: station
+    resort: "Crystal Mountain"
+    region: "Pacific NW"
+    name: "NWAC Crystal - Green Valley"
+    publisher: "Northwest Avalanche Center (nwac.us)"
+    url: "https://nwac.us/weather/stations/crystal-mt-green-valley"
+    named_by_resort: false
+    consent:
+      {
+        date: "2026-12-03",
+        ref: "written consent by email from NWAC to hello@pow.markets; scope: 5-10 stations, hourly depth, a few requests/hour, attribution, stop on request; the owner keeps the email",
+      }
+    resort_lat: 46.9282
+    resort_lon: -121.522
+    resort_base_m: 1345
+    resort_top_m: 2137
+    station:
+      name: "Crystal - Green Valley"
+      network: nwac
+      station_id: "27"
+      nwac_id: 27
+      lat: 46.93943
+      lon: -121.49433
+      elevation_m: 1899
+      distance_km: 2.44
+    history: true
+    metric: DEPTH_GAIN
+    tz: "America/Los_Angeles"
+    day: { tz: "America/Los_Angeles", ends_at: "08:00", label: end }
+    units: in
+    decimal_comma: false
+    encoding: utf8
+    markers: { zero: [], trace: [], missing: [], not_final: [] }
+    max_daily_mm: 1000
+    max_hs_mm: 6000
+    allowed_hosts: ["nwac.us"]
+    endpoint: "https://nwac.us/weather/graph-data?stations=nwac%3A27&vars=snow_depth&from=FROM_ISO&to=TO_ISO&units=default"
+    notes: "NWAC telemetry station Crystal - Green Valley (6,230 ft = 1899 m), in Green Valley inside the ski area, near the top; NWAC-run on ski-area land, not resort-controlled (§20.18). nwac.us graph-data JSON, hourly snow depth in whole inches, UTC ms timestamps, published about 45-55 min after the hour; unpublished hours are absent (checked live 2026-12-03). Checkers fetch at 11:00 and 13:00 PT (2 slots/day), the display recorder hourly; at most 2 requests per station per hour per client (our promise to NWAC). Depth-gain market (rules v4.1, 10 mm floor): 08:00 PT anchors, lower median of readings 06:00-10:00. Hybrid (devnet): checkers settle, settle-manual --fallback with the owner's OK. Coordinates from MesoWest station metadata (matches NWAC's label elevation). Honest UA; robots.txt allows; written consent recorded."
+  - id: 414
+    key: nwac-stevens-grace-lakes-depth
+    status: enabled
+    settlement: manual
+    depth_floor_mm: 10
+    kind: station
+    resort: "Stevens Pass"
+    region: "Pacific NW"
+    name: "NWAC Stevens Pass - Grace Lakes"
+    publisher: "Northwest Avalanche Center (nwac.us)"
+    url: "https://nwac.us/weather/stations/grace-lakes"
+    named_by_resort: false
+    consent:
+      {
+        date: "2026-12-03",
+        ref: "written consent by email from NWAC to hello@pow.markets; scope: 5-10 stations, hourly depth, a few requests/hour, attribution, stop on request; the owner keeps the email",
+      }
+    resort_lat: 47.745
+    resort_lon: -121.089
+    resort_base_m: 1232
+    resort_top_m: 1781
+    station:
+      name: "Stevens Pass - Grace Lakes"
+      network: nwac
+      station_id: "14"
+      nwac_id: 14
+      lat: 47.74085
+      lon: -121.11708
+      elevation_m: 1460
+      distance_km: 2.15
+    history: true
+    metric: DEPTH_GAIN
+    tz: "America/Los_Angeles"
+    day: { tz: "America/Los_Angeles", ends_at: "08:00", label: end }
+    units: in
+    decimal_comma: false
+    encoding: utf8
+    markers: { zero: [], trace: [], missing: [], not_final: [] }
+    max_daily_mm: 1000
+    max_hs_mm: 6000
+    allowed_hosts: ["nwac.us"]
+    endpoint: "https://nwac.us/weather/graph-data?stations=nwac%3A14&vars=snow_depth&from=FROM_ISO&to=TO_ISO&units=default"
+    notes: "NWAC telemetry station Stevens Pass - Grace Lakes (4,790 ft = 1460 m), at Grace Lakes inside the ski area, mid-mountain; NWAC-run on ski-area land, not resort-controlled (§20.18). nwac.us graph-data JSON, hourly snow depth in whole inches, UTC ms timestamps, published about 45-55 min after the hour; unpublished hours are absent (checked live 2026-12-03). Checkers fetch at 11:00 and 13:00 PT (2 slots/day), the display recorder hourly; at most 2 requests per station per hour per client (our promise to NWAC). Depth-gain market (rules v4.1, 10 mm floor): 08:00 PT anchors, lower median of readings 06:00-10:00. Hybrid (devnet): checkers settle, settle-manual --fallback with the owner's OK. Coordinates from MesoWest station metadata (matches NWAC's label elevation). Honest UA; robots.txt allows; written consent recorded."
+  - id: 415
+    key: nwac-crystal-campbell-basin-depth
+    status: retired
+    settlement: manual
+    depth_floor_mm: 10
+    kind: station
+    resort: "Crystal Mountain"
+    region: "Pacific NW"
+    name: "NWAC Crystal - Campbell Basin"
+    publisher: "Northwest Avalanche Center (nwac.us)"
+    url: "https://nwac.us/weather/stations/crystal-mt-campbell-basin"
+    named_by_resort: false
+    resort_lat: 46.9282
+    resort_lon: -121.522
+    resort_base_m: 1345
+    resort_top_m: 2137
+    station:
+      name: "Crystal - Campbell Basin"
+      network: nwac
+      station_id: "54"
+      nwac_id: 54
+      lat: 46.93
+      lon: -121.48
+      elevation_m: 1811
+      distance_km: 3.2
+    history: true
+    metric: DEPTH_GAIN
+    tz: "America/Los_Angeles"
+    day: { tz: "America/Los_Angeles", ends_at: "08:00", label: end }
+    units: in
+    decimal_comma: false
+    encoding: utf8
+    markers: { zero: [], trace: [], missing: [], not_final: [] }
+    max_daily_mm: 1000
+    max_hs_mm: 6000
+    allowed_hosts: ["nwac.us"]
+    endpoint: "https://nwac.us/weather/graph-data?stations=nwac%3A54&vars=snow_depth&from=FROM_ISO&to=TO_ISO&units=default"
+    notes: "Test entry: an nwac station with no recorded consent (retired, so the loader admits it); the opening-odds tool must refuse it (A21 consent)."

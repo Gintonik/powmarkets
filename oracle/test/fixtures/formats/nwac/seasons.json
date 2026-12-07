@@ -1,0 +1,56 @@
+[
+  {
+    "body": "body-27-20261203T194418Z.json",
+    "content_type": "application/json",
+    "fetched_at": "2026-12-03T19:44:18Z",
+    "label": "real response, 2026-12-03 captured 19:44:18Z (10 days)",
+    "result": {
+      "ok": true,
+      "days": [
+        {
+          "day": "2026-12-03",
+          "mm": 533,
+          "final": true,
+          "stamp": "2026-12-03T19:00:00Z"
+        }
+      ],
+      "stamp": "2026-12-03T19:00:00Z"
+    }
+  },
+  {
+    "body": "body-27-window-20261202T1300Z.json",
+    "content_type": "application/json",
+    "fetched_at": "2026-12-02T13:07:00Z",
+    "label": "30 h window ending 2026-12-02T13:00Z cut from the real response",
+    "result": {
+      "ok": true,
+      "days": [
+        {
+          "day": "2026-12-02",
+          "mm": 558,
+          "final": true,
+          "stamp": "2026-12-02T13:00:00Z"
+        }
+      ],
+      "stamp": "2026-12-02T13:00:00Z"
+    }
+  },
+  {
+    "body": "body-27-window-20261126T1100Z.json",
+    "content_type": "application/json",
+    "fetched_at": "2026-11-26T11:07:00Z",
+    "label": "30 h window ending 2026-11-26T11:00Z cut from the real response",
+    "result": {
+      "ok": true,
+      "days": [
+        {
+          "day": "2026-11-26",
+          "mm": 330,
+          "final": true,
+          "stamp": "2026-11-26T11:00:00Z"
+        }
+      ],
+      "stamp": "2026-11-26T11:00:00Z"
+    }
+  }
+]

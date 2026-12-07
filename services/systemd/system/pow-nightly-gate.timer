@@ -1,0 +1,10 @@
+[Unit]
+Description=pow.markets nightly full test gate, about 03:00 UTC
+
+[Timer]
+OnCalendar=*-*-* 03:00:00 UTC
+RandomizedDelaySec=10min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

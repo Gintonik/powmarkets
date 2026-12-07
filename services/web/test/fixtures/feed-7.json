@@ -1,0 +1,33 @@
+{
+  "v": 1,
+  "display_only": true,
+  "source_id": 7,
+  "generated_at": "2026-12-03T13:55:00Z",
+  "latest": {
+    "day": "2026-12-03",
+    "mm": 120,
+    "value_text": "4.7\"",
+    "period": "24h",
+    "stamp_as_printed": "Updated 6:02 AM MST",
+    "stamp_utc": "2026-12-03T13:02:00Z",
+    "fetched_at": "2026-12-03T13:50:00Z",
+    "parse_ok": true,
+    "checkers_agreeing": 2
+  },
+  "last_error_kind": null,
+  "last_checked_at": "2026-12-03T13:55:00Z",
+  "typical_update_local": "06:30",
+  "tz": "America/Denver",
+  "pins_by_market": {
+    "MARKET_12_PUBKEY": {
+      "market_id": "12",
+      "days": [
+        { "day": "2026-12-02", "mm": 80, "agreeing_checkers": 2, "status": "locked" },
+        { "day": "2026-12-03", "mm": 120, "agreeing_checkers": 1, "status": "pending" }
+      ],
+      "total_mm_agreed": 80,
+      "notes": ["Dec 3 is not locked yet"]
+    }
+  },
+  "powscout": { "value_mm": 150, "value_text": "15 cm", "at": "2026-12-03T12:00:00Z" }
+}

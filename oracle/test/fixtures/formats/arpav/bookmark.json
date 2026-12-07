@@ -1,0 +1,29 @@
+{
+  "v": 1,
+  "bookmark_id": 900701,
+  "format": "arpav@1",
+  "station_id": "300001972",
+  "name": "Monte Piana",
+  "network": "ARPAV",
+  "data_url": "https://api.arpa.veneto.it/REST/v1/meteo_meteogrammi_tabella?codseqst=300001972",
+  "page_url": null,
+  "lat": 46.6134,
+  "lon": 12.2503,
+  "elevation_m": 2262,
+  "resort": "Cortina d'Ampezzo",
+  "region": "Alps",
+  "resort_lat": 46.5405,
+  "resort_lon": 12.1357,
+  "data_tz": null,
+  "anchor_tz": "Europe/Rome",
+  "metadata": {
+    "method": "manual",
+    "url": "https://www.arpa.veneto.it/",
+    "checked_at": "2026-12-04T19:30:00Z"
+  },
+  "status": "display",
+  "source_id": null,
+  "from_pick": null,
+  "created_at": "2026-12-04T19:35:00Z",
+  "distance_km": 9.6
+}

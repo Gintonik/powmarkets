@@ -1,0 +1,47 @@
+# GeoSphere Austria TAWES 10-minute station data (docs/oracle.md §20.20, §21.1): Austrian automatic weather stations.
+# Open data, CC BY 4.0, no key, no consent. Credit on any page: "Datenquelle: GeoSphere Austria, data.hub.geosphere.at
+# (CC BY 4.0)". Limits: 5 requests/second and 240/hour per client address (shared by the whole server).
+# One request per station: parameters=SCHNEE (snow depth, cm), a 32 h window ending at the round's hour
+# ({tawes_from}, {tawes_to}: YYYY-MM-DDTHH:MM UTC, ':' unencoded). CSV `time,station,SCHNEE`, one row per 10 minutes,
+# times `...+00:00`; an empty value is missing. Read by depth-readers.ts tawesDepth with the row station check, the
+# same reader settlement uses. Many mountain stations have no snow sensor (all values empty): add a bookmark only
+# for a station with a recent full series.
+# Unit conversion: centimetres to whole millimetres = cm x 10 cut toward zero, then the sign, from the decimal text (no float). Empty = missing, never 0.
+version: 1
+name: geosphere-tawes
+rev: 1
+title: GeoSphere Austria TAWES, 10-minute snow depth
+networks:
+  - GeoSphere TAWES
+  - GeoSphere Austria TAWES
+  - TAWES
+measures: depth
+engine: depth-geosphere-tawes@1
+extract:
+  field: SCHNEE
+station_id:
+  pattern: "^[1-9][0-9]{3,6}$"
+  max_len: 7
+hosts:
+  - dataset.api.hub.geosphere.at
+data_url: "https://dataset.api.hub.geosphere.at/v1/station/historical/tawes-v1-10min?parameters=SCHNEE&station_ids={id}&start={tawes_from}&end={tawes_to}&output_format=csv"
+page_url: null
+page_hosts:
+  - data.hub.geosphere.at
+metadata: null
+units: cm
+decimal_comma: false
+encoding: utf8
+markers:
+  zero: []
+  trace: []
+  missing: []
+  not_final: []
+max_mm: 8000
+time:
+  payload: utc
+anchor_tz:
+  - Europe/Vienna
+schedule:
+  every_min: 60
+settle_ok: false

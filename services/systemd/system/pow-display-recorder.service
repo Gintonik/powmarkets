@@ -1,0 +1,84 @@
+# pow.markets display recorder (docs/oracle.md section 13.3a, D39): keyless and display-only. It fetches the
+# manual sources' public pages, keeps its own archive and writes the display feed. No credential, no chain
+# access, no oracle socket; outbound HTTPS only (loopback denied except the DNS stub). SYSTEM unit, static user pow-display.
+[Unit]
+Description=pow.markets display recorder (manual sources, display only)
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=600
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=pow-display
+WorkingDirectory=/opt/pow-markets
+Environment=NODE_ENV=production
+Environment=RECORDER_STATE_DIR=/var/lib/pow-display-recorder/state
+Environment=RECORDER_FEED_DIR=/var/lib/pow-oracle-feed-display
+Environment=RECORDER_SOURCES=/opt/pow-markets/oracle/sources.yaml
+Environment=RECORDER_SOURCES_LOCK=/opt/pow-markets/oracle/sources.lock.json
+Environment=RECORDER_DISPLAY_PARSERS=/opt/pow-markets/oracle/display-parsers.yaml
+# A root-owned, world-readable copy of the admin records (markets/, settlements/), synced by the operator
+# after each create-market or settle-manual (installer subcommand sync-records); the recorder only reads it.
+Environment=RECORDER_RECORDS_DIR=/var/lib/pow-display-records
+# Fast station setup (docs/oracle.md section 21): bookmarks synced by root (installer subcommand sync-stations,
+# read only for this unit), the formats shipped in the release, and the region names for the bookmark checks.
+Environment=RECORDER_STATIONS_DIR=/var/lib/pow-display-stations
+Environment=RECORDER_FORMATS_DIR=/opt/pow-markets/oracle/station-formats
+Environment=RECORDER_REGIONS=/opt/pow-markets/config/regions.yaml
+ExecStart=/opt/pow-markets/node/bin/node /opt/pow-markets/oracle/dist/oracle/src/display-recorder-main.js
+Restart=on-failure
+RestartSec=30
+KillSignal=SIGTERM
+TimeoutStopSec=90
+StateDirectory=pow-display-recorder
+StateDirectoryMode=0700
+# The feed directory is owned by pow-display (0755) so pow-web can read it; the checkers' feed is another directory.
+ReadWritePaths=/var/lib/pow-oracle-feed-display
+MemoryMax=512M
+TasksMax=64
+
+# --- hardening (the keeper's block, except the address and IP lines, plus the /opt lines at the end;
+# `check` and `install` probe a throwaway unit with every line of this block)
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+PrivateUsers=yes
+PrivateIPC=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+LockPersonality=yes
+ProtectProc=invisible
+ProcSubset=pid
+ProtectClock=yes
+ProtectHostname=yes
+ProtectKernelLogs=yes
+RestrictNamespaces=yes
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged
+SystemCallArchitectures=native
+RestrictAddressFamilies=AF_INET AF_INET6
+# Outbound HTTPS to the public pages only; loopback only for the resolved stub (DNS).
+IPAddressDeny=localhost
+IPAddressDeny=link-local
+IPAddressDeny=multicast
+# Private ranges: the recorder only ever needs the public internet.
+IPAddressDeny=10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 100.64.0.0/10 fc00::/7 fe80::/10
+IPAddressAllow=127.0.0.53 127.0.0.54
+CapabilityBoundingSet=
+UMask=0077
+# Only this release is visible under /opt: an empty read-only tmpfs hides everything else there (the
+# keeper, website and inbox releases). scripts/devnet-display-system.sh check proves it.
+TemporaryFileSystem=/opt:ro
+# Real credstore entries (the relay key, the inbox credentials) are invisible: an empty tmpfs hides the
+# directory (the recorder has no credentials). `check` and the health check assert it.
+TemporaryFileSystem=/etc/credstore:ro
+BindReadOnlyPaths=-/opt/pow-display
+
+[Install]
+WantedBy=multi-user.target

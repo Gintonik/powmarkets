@@ -1,0 +1,56 @@
+[
+  {
+    "body": "body-2023-02.csv",
+    "content_type": "text/plain;charset=UTF-8",
+    "fetched_at": "2026-12-01T19:50:00Z",
+    "label": "February 2023 (season 2022/2023)",
+    "result": {
+      "ok": true,
+      "days": [
+        {
+          "day": "2023-02-11",
+          "mm": 2616,
+          "final": true,
+          "stamp": "2023-02-11T06:00:00Z"
+        }
+      ],
+      "stamp": "2023-02-11T06:00:00Z"
+    }
+  },
+  {
+    "body": "body-2024-02.csv",
+    "content_type": "text/plain;charset=UTF-8",
+    "fetched_at": "2026-12-01T19:50:00Z",
+    "label": "February 2024 (season 2023/2024)",
+    "result": {
+      "ok": true,
+      "days": [
+        {
+          "day": "2024-02-11",
+          "mm": 2362,
+          "final": true,
+          "stamp": "2024-02-11T06:00:00Z"
+        }
+      ],
+      "stamp": "2024-02-11T06:00:00Z"
+    }
+  },
+  {
+    "body": "body-2025-02.csv",
+    "content_type": "text/plain;charset=UTF-8",
+    "fetched_at": "2026-12-01T19:50:00Z",
+    "label": "February 2025 (season 2024/2025)",
+    "result": {
+      "ok": true,
+      "days": [
+        {
+          "day": "2025-02-11",
+          "mm": 1371,
+          "final": true,
+          "stamp": "2025-02-11T06:00:00Z"
+        }
+      ],
+      "stamp": "2025-02-11T06:00:00Z"
+    }
+  }
+]

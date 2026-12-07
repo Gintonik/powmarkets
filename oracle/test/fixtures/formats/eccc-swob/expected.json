@@ -1,0 +1,18 @@
+{
+  "body": "body-2026-12-02-0800.xml",
+  "url": "https://dd.weather.gc.ca/today/observations/swob-ml/20261202/CWIS/2026-12-02-0800-CWIS-AUTO-swob.xml",
+  "content_type": "application/xml",
+  "fetched_at": "2026-12-02T10:23:00Z",
+  "result": {
+    "ok": true,
+    "days": [
+      {
+        "day": "2026-12-02",
+        "mm": 150,
+        "final": true,
+        "stamp": "2026-12-02T08:00:00Z"
+      }
+    ],
+    "stamp": "2026-12-02T08:00:00Z"
+  }
+}

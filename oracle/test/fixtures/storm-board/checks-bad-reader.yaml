@@ -1,0 +1,16 @@
+# malformed: reader is not ready | building | missing
+ALPS-20261204-a1:
+  Cervinia:
+    station:
+      {
+        source_id: 41,
+        network: "ARPA VdA",
+        station_id: "VDA-1093",
+        distance_km: 4.25,
+        elevation_m: 3480,
+      }
+    rule: pass
+    reader: done
+    odds: "YES 41c at 50 cm"
+    blockers: "none"
+    checked_at: "2026-12-02T08:30:00Z"

@@ -1,0 +1,118 @@
+/* Additions to the mockup stylesheet (mockup.css is used unchanged). */
+.app{
+  --display:var(--font-anton),"Anton","Bebas Neue",Impact,"Arial Narrow Bold",sans-serif;
+  --body:var(--font-inter),"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --mono:var(--font-mono),"JetBrains Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --marker:var(--font-marker),"Permanent Marker","Comic Sans MS",cursive;
+  font-family:var(--body);min-height:100vh;
+}
+html,body{max-width:100%;overflow-x:hidden}
+/* Dialogs from Privy and the wallet adapter render in a portal outside .app: give them the same font variables. */
+body{
+  --display:var(--font-anton),"Anton","Bebas Neue",Impact,"Arial Narrow Bold",sans-serif;
+  --body:var(--font-inter),"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --mono:var(--font-mono),"JetBrains Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+}
+
+/* Privy sign-in dialog in the site's look: tokens, font, and no sideways overflow on phones. */
+#privy-dialog,#privy-modal-content{
+  --privy-color-background:#1C2A3D !important;
+  --privy-color-background-2:#243650 !important;
+  --privy-color-background-3:#0E1726 !important;
+  --privy-color-foreground:#F4F7FB !important;
+  --privy-color-foreground-2:#8A9BB0 !important;
+  --privy-color-foreground-3:#8A9BB0 !important;
+  --privy-color-accent:#7FD3F7 !important;
+  --privy-color-border-default:#2E4059 !important;
+  --privy-border-radius-md:10px !important;
+  --privy-border-radius-lg:14px !important;
+  --privy-border-radius-mdlg:12px !important;
+  font-family:var(--body) !important;
+}
+#privy-dialog *,#privy-modal-content *{font-family:inherit}
+#privy-dialog{max-width:100vw;overflow-x:hidden}
+#privy-modal-content{box-sizing:border-box;max-width:min(440px,100vw - 16px) !important;max-height:calc(100dvh - 16px);overflow-x:hidden;overflow-y:auto;overflow-wrap:anywhere}
+#privy-modal-content img,#privy-modal-content svg{max-width:100%}
+@media (max-width:480px){
+  #privy-modal-content{width:calc(100vw - 16px) !important;margin:8px auto !important;font-size:14px}
+}
+
+/* full-screen states (wrong network, out of date, can't reach) */
+.fullscreen{min-height:100vh;display:grid;align-content:center;justify-items:start;gap:14px;padding:32px max(20px,env(safe-area-inset-left,0px));max-width:560px;margin:0 auto}
+.fullscreen h1{font-family:var(--display);font-weight:400;text-transform:uppercase;font-size:clamp(34px,8vw,52px);line-height:1;margin:0}
+.fullscreen p{margin:0;color:var(--fog)}
+
+/* snow so far (under "Settles from") */
+.snowline{margin-top:10px;padding:10px 12px;border-radius:9px;background:var(--snow-soft);font-size:13.5px;display:grid;gap:4px;overflow-wrap:anywhere}
+.snowline[data-status="feed_unavailable"],.snowline[data-status="feed_stale"]{border:1px dashed var(--fog)}
+
+/* rules */
+.rules-text{margin:0;padding:12px;border-radius:8px;background:var(--night);border:1px solid var(--line);font-family:var(--mono);font-size:12.5px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%}
+.rules-check{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
+
+/* advanced sections inside the trade panel */
+.adv{border-top:1px solid var(--line);padding-top:10px}
+.adv summary{cursor:pointer;font-size:13px;color:var(--fog);font-weight:600;list-style:none}
+.adv summary::-webkit-details-marker{display:none}
+.adv-body{display:grid;gap:8px;padding-top:10px}
+.modal input[type=checkbox],.rules-body input[type=checkbox]{width:18px;height:18px;flex:none;accent-color:var(--ice)}
+.modal .field input[type=email],.modal .field input[type=text]{width:100%}
+.season-pick{background:var(--night);color:var(--snow);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font:inherit}
+.modal p[role=alert]{color:var(--snow)}
+.pos{display:grid;gap:8px}
+
+/* never scroll sideways on a phone */
+img,svg,table,pre,input,select{max-width:100%}
+.mk>*{min-width:0}
+.bet .l,.bet .meta,.card .q{overflow-wrap:anywhere}
+
+/* Declutter: a tighter type scale, quieter headings, folds and (i) help. */
+body{font-size:14.5px;line-height:1.5}
+.hero h1{font-size:clamp(26px,5vw,40px);line-height:1.05}
+.mk-hero h1{font-size:clamp(22px,4vw,30px);line-height:1.1;margin:8px 0 6px;letter-spacing:.005em}
+.card h3{font-size:21px}
+.card{gap:10px;padding:14px}
+.lb-head h1,.fullscreen h1{font-size:clamp(26px,5vw,36px)}
+.panel{padding:14px}
+.panel h2{font-size:14px;letter-spacing:.04em;margin:0}
+.mk{gap:16px}
+.modal h2{font-size:20px;margin:0 0 6px}
+.modal p{margin:6px 0}
+.win{font-size:15px}
+.sum .row{font-size:13.5px}
+.mk-hero .window,.card-top,.left{font-size:12.5px}
+@media (max-width:759px){.legend{display:none}}
+
+details.fold>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px}
+details.fold>summary::-webkit-details-marker{display:none}
+details.fold>summary::after{content:"+";margin-left:auto;color:var(--fog);font-family:var(--mono)}
+details.fold[open]>summary::after{content:"\2212"}
+details.fold[open]>summary{margin-bottom:10px}
+
+.info{position:relative;display:inline-flex;vertical-align:middle;text-transform:none;letter-spacing:0;font-family:var(--body);font-weight:400}
+.info-btn{width:16px;height:16px;border-radius:50%;border:1px solid var(--fog);color:var(--fog);font-size:10.5px;line-height:1;font-style:italic;font-family:var(--mono);display:inline-grid;place-items:center;padding:0;background:none}
+.info-btn:hover,.info-btn:focus-visible{color:var(--snow);border-color:var(--snow)}
+.info-tip{position:absolute;z-index:70;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);width:max-content;max-width:min(260px,70vw);padding:8px 10px;border-radius:8px;background:var(--night);border:1px solid var(--line);color:var(--snow);font-size:12.5px;line-height:1.4;font-style:normal;box-shadow:0 6px 20px rgba(0,0,0,.4);text-align:left;white-space:normal}
+@media (max-width:480px){.info-tip{position:fixed;left:12px;right:12px;bottom:14px;transform:none;width:auto;max-width:none}}
+
+.hero .sticker{display:block;width:fit-content;margin:0 0 12px 4px}
+
+.logo svg{flex:none;width:24px;height:24px}
+@media (max-width:480px){.logo .word{font-size:18px}.logo small{display:none}}
+
+/* Market logo tile, or mountain + country flag (ResortMark, docs/webapp.md §1.7) */
+.card-name{display:flex;align-items:center;gap:10px;min-width:0}
+.card-name h3{min-width:0;overflow-wrap:anywhere}
+.mk-title{display:flex;align-items:center;gap:14px}
+.mk-title h1{min-width:0}
+.rmark{flex:none;display:inline-flex;align-items:center;justify-content:center;border-radius:10px;overflow:hidden;box-sizing:border-box}
+.rmark-sm{height:40px;min-width:40px;max-width:120px}
+.rmark-lg{height:52px;min-width:52px;max-width:160px}
+.rmark-logo{background:var(--snow);padding:5px 7px;border:1px solid var(--line)}
+.rmark-logo img{display:block;height:100%;width:auto;max-width:100%;min-width:0;object-fit:contain}
+.rmark-fallback{position:relative;background:var(--slate-hi);border:1px solid var(--line);color:var(--ice);width:40px}
+.rmark-lg.rmark-fallback{width:52px}
+.rmark-mtn{width:70%;height:auto;margin-top:-4px}
+.rmark-flag{position:absolute;right:3px;bottom:3px;width:15px;height:10px;border-radius:2px;box-shadow:0 0 0 1px rgba(0,0,0,.35)}
+.rmark-lg .rmark-flag{width:19px;height:13px;right:4px;bottom:4px}
+@media (max-width:520px){.rmark-lg{height:44px;min-width:44px;max-width:104px}.rmark-lg.rmark-fallback{width:44px}.mk-title{gap:10px}}

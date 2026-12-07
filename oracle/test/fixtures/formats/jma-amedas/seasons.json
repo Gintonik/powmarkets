@@ -1,0 +1,56 @@
+[
+  {
+    "body": "body-20261201_21-20261201T134030Z.json",
+    "content_type": "application/json",
+    "fetched_at": "2026-12-01T13:40:30Z",
+    "label": "block 20261201_21 captured 20261201T134030Z",
+    "result": {
+      "ok": true,
+      "days": [
+        {
+          "day": "2026-12-01",
+          "mm": 200,
+          "final": true,
+          "stamp": "2026-12-01T13:00:00Z"
+        }
+      ],
+      "stamp": "2026-12-01T13:00:00Z"
+    }
+  },
+  {
+    "body": "body-20261201_18-20261201T134030Z.json",
+    "content_type": "application/json",
+    "fetched_at": "2026-12-01T13:40:30Z",
+    "label": "block 20261201_18 captured 20261201T134030Z",
+    "result": {
+      "ok": true,
+      "days": [
+        {
+          "day": "2026-12-01",
+          "mm": 190,
+          "final": true,
+          "stamp": "2026-12-01T11:00:00Z"
+        }
+      ],
+      "stamp": "2026-12-01T11:00:00Z"
+    }
+  },
+  {
+    "body": "body-20261201_21-20261201T131915Z.json",
+    "content_type": "application/json",
+    "fetched_at": "2026-12-01T13:40:30Z",
+    "label": "block 20261201_21 captured 20261201T131915Z",
+    "result": {
+      "ok": true,
+      "days": [
+        {
+          "day": "2026-12-01",
+          "mm": 200,
+          "final": true,
+          "stamp": "2026-12-01T13:00:00Z"
+        }
+      ],
+      "stamp": "2026-12-01T13:00:00Z"
+    }
+  }
+]

@@ -1,0 +1,21 @@
+{
+  "name": "Willamette Pass LP · 24.1cm",
+  "symbol": "POW-LP",
+  "description": "LP share of the pool in pow.markets market #8: Will Willamette Pass get at least 24.1 cm of new snow between 2026-12-10 08:00 and 2026-12-13 08:00 (America/Los_Angeles)? Redeemable for a share of the pool after the market settles. Devnet test token, no real value.",
+  "image": "https://pow.markets/brand/tokens/lp.png",
+  "external_url": "https://pow.markets/m/?id=8",
+  "attributes": [
+    {
+      "trait_type": "Market id",
+      "value": "8"
+    },
+    {
+      "trait_type": "Resort",
+      "value": "Willamette Pass"
+    },
+    {
+      "trait_type": "Side",
+      "value": "LP"
+    }
+  ]
+}

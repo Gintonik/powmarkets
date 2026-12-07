@@ -1,0 +1,30 @@
+# storm-checks.yaml fixture (docs/oracle.md §20.13), for the board built in storm-board.test.ts.
+ALPS-20261204-a1:
+  Cervinia:
+    station:
+      {
+        source_id: 41,
+        network: "ARPA VdA",
+        station_id: "VDA-1093",
+        distance_km: 4.25,
+        elevation_m: 3480,
+      }
+    rule: pass
+    reader: ready
+    odds: "YES 41c at 50 cm (CHK-ODDS-CERVINIA)"
+    blockers: "none (CHK-BLOCK-CERVINIA)"
+    checked_at: "2026-12-02T08:30:00Z"
+  Zermatt:
+    station: { network: "MeteoSwiss", station_id: "GOR", distance_km: 6.1, elevation_m: 3129 }
+    rule: waiver-needed
+    reader: building
+    odds: "YES 33c at 35 cm (CHK-ODDS-ZERMATT)"
+    blockers: "above top + 300 m, owner yes/no pending (CHK-BLOCK-ZERMATT)"
+    checked_at: "2026-12-02T09:00:00Z"
+  La Thuile:
+    station: { network: "ARPA VdA", station_id: "VDA-2001", distance_km: 3.5, elevation_m: 2200 }
+    rule: no-data
+    reader: missing
+    odds: "not quoted (CHK-ODDS-LATHUILE)"
+    blockers: "no timestamped depth (CHK-BLOCK-LATHUILE)"
+    checked_at: "2026-12-02T09:15:00Z"

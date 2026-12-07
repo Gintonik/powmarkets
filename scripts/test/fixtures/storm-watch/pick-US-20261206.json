@@ -1,0 +1,23 @@
+[
+  {
+    "submission_id": 12,
+    "storm_id": "US-20261206",
+    "rank": 1,
+    "resort": "Other Place",
+    "run_time_utc": "2026-12-05T06:00Z",
+    "fields": {
+      "run_time_utc": "2026-12-05T06:00Z",
+      "storm_id": "US-20261206",
+      "rank": "1",
+      "region": "R",
+      "resort": "Other Place",
+      "country": "US",
+      "resort_lat_lon": "41.4803, -111.657",
+      "resort_timezone": "America/Denver",
+      "storm_window_local": "-",
+      "storm_window_utc": "2026-12-06T00:00Z/2026-12-08T00:00Z",
+      "models_cm": "30/28/35/31",
+      "confidence": "high"
+    }
+  }
+]

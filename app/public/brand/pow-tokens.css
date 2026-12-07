@@ -1,0 +1,42 @@
+/* POW design tokens: the project lead's brand kit "Glacier Navy" (2026-12-02) plus the dark-site tokens derived from it.
+   One file for pow.markets and map.pow.markets. Kit values are exact; dark values are mixes of kit colours only
+   (no new hues), each text colour checked for WCAG AA (4.5:1) on the surfaces it is used on.
+   Fonts: Rubik 400/500/700/900 and JetBrains Mono 500 (Google Fonts, SIL OFL 1.1). */
+:root{
+  /* ---- the kit (exact) ---- */
+  --pow-navy:#0E2A47;      /* logo, headings, text; the dark site's background */
+  --pow-glacier:#3FA9F5;   /* the flake, the ONE accent: links, active tab, focus */
+  --pow-ice:#EAF2F8;       /* panels and fills on light surfaces */
+  --pow-white:#FFFFFF;
+  --pow-slate:#4A5B70;     /* secondary text on LIGHT surfaces only (2.1:1 on navy) */
+  --pow-line:#D6E2EC;      /* borders on light surfaces */
+  --pow-yes:#1FA67A;       /* YES / long, price up */
+  --pow-no:#E5484D;        /* NO / short, price down */
+  --pow-yes-tint:#E3F5EE; --pow-yes-ink:#146B4F;   /* YES pill on light surfaces */
+  --pow-no-tint:#FDE8E9;  --pow-no-ink:#A8282D;    /* NO pill on light surfaces */
+
+  /* ---- dark site (derived from "reversed · white on navy") ---- */
+  --pow-bg:#0E2A47;            /* page: Navy */
+  --pow-surface:#1A3550;       /* cards, panels: Navy + 5% White */
+  --pow-surface-2:#263F59;     /* raised, hover, chips: Navy + 10% White */
+  --pow-sunk:#0B2137;          /* inputs, wells: Navy + 22% black */
+  --pow-border:#2E4761;        /* thin lines: Navy + 16% Line */
+  --pow-border-strong:#465E75; /* hover lines: Navy + 28% Line */
+  --pow-text:#FFFFFF;          /* 14.6:1 on bg, 10.8:1 on surface-2 */
+  --pow-text-2:#A4B4C3;        /* secondary: Navy + 75% Line; 6.9:1 on bg, 5.1:1 on surface-2 */
+  --pow-accent:#3FA9F5;        /* Glacier; 5.7:1 on bg (links, active tab, focus) */
+  --pow-on-accent:#0E2A47;     /* text on Glacier: 5.7:1 */
+  --pow-yes-text:#79CAAF;      /* Yes + 40% White; 5.6:1 on surface-2 */
+  --pow-no-text:#EF9194;       /* No + 40% White; 4.7:1 on surface-2 */
+  --pow-yes-soft:#114050;      /* YES pill on dark: Navy + 18% Yes (text --pow-yes-text, 5.5:1) */
+  --pow-no-soft:#352F48;       /* NO pill on dark: Navy + 18% No (text --pow-no-text, 5.2:1) */
+  --pow-yes-solid:#1FA67A;     /* solid YES button, Navy text 4.7:1 */
+  --pow-no-solid:#ED7F82;      /* solid NO button: No + 30% White, Navy text 5.3:1 */
+
+  /* ---- type and system ---- */
+  --pow-font:"Rubik",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --pow-font-num:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --pow-tracking-display:-.04em;
+  --pow-radius:20px; --pow-radius-hero:28px; --pow-radius-pill:999px;
+  --pow-fs-xs:12px; --pow-fs-sm:14px; --pow-fs-md:16px; --pow-fs-lg:20px; --pow-fs-xl:30px;
+}

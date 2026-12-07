@@ -1,0 +1,19 @@
+{
+  "body": "body-KATR1-20261204T1929Z.smet.gz",
+  "url": "https://lawinen.at/smet/ooe/woche/KATR1.smet.gz",
+  "content_type": "application/x-gzip",
+  "fetched_at": "2026-12-04T19:29:00Z",
+  "result": {
+    "ok": true,
+    "days": [
+      {
+        "day": "2026-12-04",
+        "mm": 170,
+        "final": true,
+        "stamp": "2026-12-04T18:00:00Z"
+      }
+    ],
+    "stamp": "2026-12-04T18:00:00Z"
+  },
+  "label": "real file saved 2026-12-04 (gzip bytes as served)"
+}

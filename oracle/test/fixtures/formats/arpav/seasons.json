@@ -1,0 +1,59 @@
+[
+  {
+    "body": "body-300001972-20261202T1128Z.json",
+    "url": "https://api.arpa.veneto.it/REST/v1/meteo_meteogrammi_tabella?codseqst=300001972",
+    "content_type": "application/json",
+    "fetched_at": "2026-12-02T11:28:00Z",
+    "result": {
+      "ok": true,
+      "days": [
+        {
+          "day": "2026-12-02",
+          "mm": 230,
+          "final": true,
+          "stamp": "2026-12-02T11:00:00Z"
+        }
+      ],
+      "stamp": "2026-12-02T11:00:00Z"
+    },
+    "label": "derived cut of the real response: rows up to 2026-12-02 12:00 local (snow depth and air temperature only), aggiornamento rewritten to newest + 25 min"
+  },
+  {
+    "body": "body-300001972-20261203T1028Z.json",
+    "url": "https://api.arpa.veneto.it/REST/v1/meteo_meteogrammi_tabella?codseqst=300001972",
+    "content_type": "application/json",
+    "fetched_at": "2026-12-03T10:28:00Z",
+    "result": {
+      "ok": true,
+      "days": [
+        {
+          "day": "2026-12-03",
+          "mm": 270,
+          "final": true,
+          "stamp": "2026-12-03T10:00:00Z"
+        }
+      ],
+      "stamp": "2026-12-03T10:00:00Z"
+    },
+    "label": "derived cut of the real response: rows up to 2026-12-03 11:00 local, as above"
+  },
+  {
+    "body": "body-300001972-20261204T1028Z.json",
+    "url": "https://api.arpa.veneto.it/REST/v1/meteo_meteogrammi_tabella?codseqst=300001972",
+    "content_type": "application/json",
+    "fetched_at": "2026-12-04T10:28:00Z",
+    "result": {
+      "ok": true,
+      "days": [
+        {
+          "day": "2026-12-04",
+          "mm": 270,
+          "final": true,
+          "stamp": "2026-12-04T10:00:00Z"
+        }
+      ],
+      "stamp": "2026-12-04T10:00:00Z"
+    },
+    "label": "derived cut of the real response: rows up to 2026-12-04 11:00 local, as above"
+  }
+]

@@ -1,0 +1,731 @@
+{
+  "note": "subset of the recorder archive ~/parity-archive (sources 410 SNOTEL 1103, 411 JMA 12471), rounds captured 1-5 h after the 2026-12-01 and 12-02 08:00 local boundaries; public station data only",
+  "rows": [
+    {
+      "id": 225,
+      "source_id": 410,
+      "url": "https://wcc.sc.egov.usda.gov/reportGenerator/view_csv/customSingleStationReport/hourly/start_of_period/1103:AK:SNTL%7Cid=%22%22%7Cname/-48,0/SNWD::value",
+      "final_url": "https://wcc.sc.egov.usda.gov/reportGenerator/view_csv/customSingleStationReport/hourly/start_of_period/1103:AK:SNTL%7Cid=%22%22%7Cname/-48,0/SNWD::value",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain;charset=UTF-8",
+        "date": "Tue, 01 Dec 2026 19:39:25 GMT"
+      },
+      "body_sha256": "ec341b1508f8c6bcca0593c0fd6ab6860ed1d9d7ebd0810fd8ef775193ca27be",
+      "fetched_at_ms": 1796153963452,
+      "slot_ms": 1796153962000
+    },
+    {
+      "id": 240,
+      "source_id": 410,
+      "url": "https://wcc.sc.egov.usda.gov/reportGenerator/view_csv/customSingleStationReport/hourly/start_of_period/1103:AK:SNTL%7Cid=%22%22%7Cname/-48,0/SNWD::value",
+      "final_url": "https://wcc.sc.egov.usda.gov/reportGenerator/view_csv/customSingleStationReport/hourly/start_of_period/1103:AK:SNTL%7Cid=%22%22%7Cname/-48,0/SNWD::value",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain;charset=UTF-8",
+        "date": "Tue, 01 Dec 2026 20:07:24 GMT"
+      },
+      "body_sha256": "10ced34bb3a68f3b86ec367bc109ada1a70ebf1f19f6a6f0c4f1c6e817f0ec93",
+      "fetched_at_ms": 1796155643821,
+      "slot_ms": 1796155643000
+    },
+    {
+      "id": 243,
+      "source_id": 410,
+      "url": "https://wcc.sc.egov.usda.gov/reportGenerator/view_csv/customSingleStationReport/hourly/start_of_period/1103:AK:SNTL%7Cid=%22%22%7Cname/-48,0/SNWD::value",
+      "final_url": "https://wcc.sc.egov.usda.gov/reportGenerator/view_csv/customSingleStationReport/hourly/start_of_period/1103:AK:SNTL%7Cid=%22%22%7Cname/-48,0/SNWD::value",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain;charset=UTF-8",
+        "date": "Tue, 01 Dec 2026 20:37:26 GMT"
+      },
+      "body_sha256": "d4d2ba8908d2e3a0623f436038e3caa7ac247a823535c78fca0f06e96c7f94b4",
+      "fetched_at_ms": 1796157445630,
+      "slot_ms": 1796157445000
+    },
+    {
+      "id": 258,
+      "source_id": 410,
+      "url": "https://wcc.sc.egov.usda.gov/reportGenerator/view_csv/customSingleStationReport/hourly/start_of_period/1103:AK:SNTL%7Cid=%22%22%7Cname/-48,0/SNWD::value",
+      "final_url": "https://wcc.sc.egov.usda.gov/reportGenerator/view_csv/customSingleStationReport/hourly/start_of_period/1103:AK:SNTL%7Cid=%22%22%7Cname/-48,0/SNWD::value",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain;charset=UTF-8",
+        "date": "Tue, 01 Dec 2026 21:07:28 GMT"
+      },
+      "body_sha256": "67f51448e6bececf2e575acfffdc645ad6aa71f6163fc0f967a9ba26595d5c4c",
+      "fetched_at_ms": 1796159247230,
+      "slot_ms": 1796159247000
+    },
+    {
+      "id": 261,
+      "source_id": 410,
+      "url": "https://wcc.sc.egov.usda.gov/reportGenerator/view_csv/customSingleStationReport/hourly/start_of_period/1103:AK:SNTL%7Cid=%22%22%7Cname/-48,0/SNWD::value",
+      "final_url": "https://wcc.sc.egov.usda.gov/reportGenerator/view_csv/customSingleStationReport/hourly/start_of_period/1103:AK:SNTL%7Cid=%22%22%7Cname/-48,0/SNWD::value",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain;charset=UTF-8",
+        "date": "Tue, 01 Dec 2026 21:37:30 GMT"
+      },
+      "body_sha256": "0ca57ab314b3169567287fbbd207e64401dd4f6232459c5268a9a73a15129187",
+      "fetched_at_ms": 1796161048725,
+      "slot_ms": 1796161048000
+    },
+    {
+      "id": 732,
+      "source_id": 410,
+      "url": "https://wcc.sc.egov.usda.gov/reportGenerator/view_csv/customSingleStationReport/hourly/start_of_period/1103:AK:SNTL%7Cid=%22%22%7Cname/-48,0/SNWD::value",
+      "final_url": "https://wcc.sc.egov.usda.gov/reportGenerator/view_csv/customSingleStationReport/hourly/start_of_period/1103:AK:SNTL%7Cid=%22%22%7Cname/-48,0/SNWD::value",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain;charset=UTF-8",
+        "date": "Wed, 02 Dec 2026 18:07:05 GMT"
+      },
+      "body_sha256": "f6dd4261757fb27c2414367d62251bb533f80a59fce8ed1feb5fc06c32d43e8a",
+      "fetched_at_ms": 1796234823676,
+      "slot_ms": 1796234823000
+    },
+    {
+      "id": 738,
+      "source_id": 410,
+      "url": "https://wcc.sc.egov.usda.gov/reportGenerator/view_csv/customSingleStationReport/hourly/start_of_period/1103:AK:SNTL%7Cid=%22%22%7Cname/-48,0/SNWD::value",
+      "final_url": "https://wcc.sc.egov.usda.gov/reportGenerator/view_csv/customSingleStationReport/hourly/start_of_period/1103:AK:SNTL%7Cid=%22%22%7Cname/-48,0/SNWD::value",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain;charset=UTF-8",
+        "date": "Wed, 02 Dec 2026 18:37:06 GMT"
+      },
+      "body_sha256": "700ad978fef63c35a29f9482c4f5a64d2f005d26a08121d4794e84941c0de412",
+      "fetched_at_ms": 1796236625116,
+      "slot_ms": 1796236625000
+    },
+    {
+      "id": 753,
+      "source_id": 410,
+      "url": "https://wcc.sc.egov.usda.gov/reportGenerator/view_csv/customSingleStationReport/hourly/start_of_period/1103:AK:SNTL%7Cid=%22%22%7Cname/-48,0/SNWD::value",
+      "final_url": "https://wcc.sc.egov.usda.gov/reportGenerator/view_csv/customSingleStationReport/hourly/start_of_period/1103:AK:SNTL%7Cid=%22%22%7Cname/-48,0/SNWD::value",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain;charset=UTF-8",
+        "date": "Wed, 02 Dec 2026 19:07:08 GMT"
+      },
+      "body_sha256": "45451c9aede1da08d840549731fc053df187551508724be6f1105a45d56bcc02",
+      "fetched_at_ms": 1796238426761,
+      "slot_ms": 1796238426000
+    },
+    {
+      "id": 759,
+      "source_id": 410,
+      "url": "https://wcc.sc.egov.usda.gov/reportGenerator/view_csv/customSingleStationReport/hourly/start_of_period/1103:AK:SNTL%7Cid=%22%22%7Cname/-48,0/SNWD::value",
+      "final_url": "https://wcc.sc.egov.usda.gov/reportGenerator/view_csv/customSingleStationReport/hourly/start_of_period/1103:AK:SNTL%7Cid=%22%22%7Cname/-48,0/SNWD::value",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain;charset=UTF-8",
+        "date": "Wed, 02 Dec 2026 19:37:09 GMT"
+      },
+      "body_sha256": "578a63c40172cb63f190944de3b10ff0d39738f7a69ea653b149f1e58fd4fd59",
+      "fetched_at_ms": 1796240228328,
+      "slot_ms": 1796240228000
+    },
+    {
+      "id": 774,
+      "source_id": 410,
+      "url": "https://wcc.sc.egov.usda.gov/reportGenerator/view_csv/customSingleStationReport/hourly/start_of_period/1103:AK:SNTL%7Cid=%22%22%7Cname/-48,0/SNWD::value",
+      "final_url": "https://wcc.sc.egov.usda.gov/reportGenerator/view_csv/customSingleStationReport/hourly/start_of_period/1103:AK:SNTL%7Cid=%22%22%7Cname/-48,0/SNWD::value",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain;charset=UTF-8",
+        "date": "Wed, 02 Dec 2026 20:07:10 GMT"
+      },
+      "body_sha256": "d970e2d39cabeb5f3615b73c3d4a95263ed5984691d35197d2f4e1b8f8d03129",
+      "fetched_at_ms": 1796242029706,
+      "slot_ms": 1796242029000
+    },
+    {
+      "id": 780,
+      "source_id": 410,
+      "url": "https://wcc.sc.egov.usda.gov/reportGenerator/view_csv/customSingleStationReport/hourly/start_of_period/1103:AK:SNTL%7Cid=%22%22%7Cname/-48,0/SNWD::value",
+      "final_url": "https://wcc.sc.egov.usda.gov/reportGenerator/view_csv/customSingleStationReport/hourly/start_of_period/1103:AK:SNTL%7Cid=%22%22%7Cname/-48,0/SNWD::value",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain;charset=UTF-8",
+        "date": "Wed, 02 Dec 2026 20:37:12 GMT"
+      },
+      "body_sha256": "757c2080b3b090615bc05bc770b4096401b5697327de424524a11826bf1fa333",
+      "fetched_at_ms": 1796243831144,
+      "slot_ms": 1796243831000
+    },
+    {
+      "id": 795,
+      "source_id": 410,
+      "url": "https://wcc.sc.egov.usda.gov/reportGenerator/view_csv/customSingleStationReport/hourly/start_of_period/1103:AK:SNTL%7Cid=%22%22%7Cname/-48,0/SNWD::value",
+      "final_url": "https://wcc.sc.egov.usda.gov/reportGenerator/view_csv/customSingleStationReport/hourly/start_of_period/1103:AK:SNTL%7Cid=%22%22%7Cname/-48,0/SNWD::value",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain;charset=UTF-8",
+        "date": "Wed, 02 Dec 2026 21:07:13 GMT"
+      },
+      "body_sha256": "a9d5871e7472ae729b9e8e897825a727060ccd22517498e9a5cc6c63c251fa3f",
+      "fetched_at_ms": 1796245632401,
+      "slot_ms": 1796245632000
+    },
+    {
+      "id": 801,
+      "source_id": 410,
+      "url": "https://wcc.sc.egov.usda.gov/reportGenerator/view_csv/customSingleStationReport/hourly/start_of_period/1103:AK:SNTL%7Cid=%22%22%7Cname/-48,0/SNWD::value",
+      "final_url": "https://wcc.sc.egov.usda.gov/reportGenerator/view_csv/customSingleStationReport/hourly/start_of_period/1103:AK:SNTL%7Cid=%22%22%7Cname/-48,0/SNWD::value",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain;charset=UTF-8",
+        "date": "Wed, 02 Dec 2026 21:37:14 GMT"
+      },
+      "body_sha256": "668ba00a31fe10f698ae3dab6a5ba9afe40b0746f27b6a498ad5dc0d3ef4254a",
+      "fetched_at_ms": 1796247433787,
+      "slot_ms": 1796247433000
+    },
+    {
+      "id": 316,
+      "source_id": 411,
+      "url": "https://www.jma.go.jp/bosai/amedas/data/point/12471/20261202_06.json",
+      "final_url": "https://www.jma.go.jp/bosai/amedas/data/point/12471/20261202_06.json",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "content-length": "5437",
+        "date": "Wed, 02 Dec 2026 00:07:48 GMT",
+        "last-modified": "Tue, 01 Dec 2026 23:56:25 GMT",
+        "etag": "\"b0a37bc1ce219ebc05005f7157cfe4de\""
+      },
+      "body_sha256": "45512b482805973d21476bfe0cfafbb6d1a08f5a0f2e7fc3cb832d27e5759163",
+      "fetched_at_ms": 1796170067022,
+      "slot_ms": 1796170065000
+    },
+    {
+      "id": 317,
+      "source_id": 411,
+      "url": "https://www.jma.go.jp/bosai/amedas/data/point/12471/20261202_09.json",
+      "final_url": "https://www.jma.go.jp/bosai/amedas/data/point/12471/20261202_09.json",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "content-length": "368",
+        "date": "Wed, 02 Dec 2026 00:07:47 GMT",
+        "last-modified": "Wed, 02 Dec 2026 00:06:37 GMT",
+        "etag": "\"06ec181ca7f3a10b8af06d28e537f4c8\""
+      },
+      "body_sha256": "a37f277a6bd54220ed8cff593c89415cbe7175b047646c6d5dd43695547d6bdc",
+      "fetched_at_ms": 1796170067317,
+      "slot_ms": 1796170065000
+    },
+    {
+      "id": 326,
+      "source_id": 411,
+      "url": "https://www.jma.go.jp/bosai/amedas/data/point/12471/20261202_06.json",
+      "final_url": "https://www.jma.go.jp/bosai/amedas/data/point/12471/20261202_06.json",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "content-length": "5437",
+        "date": "Wed, 02 Dec 2026 00:37:50 GMT",
+        "last-modified": "Tue, 01 Dec 2026 23:56:25 GMT",
+        "etag": "\"b0a37bc1ce219ebc05005f7157cfe4de\""
+      },
+      "body_sha256": "45512b482805973d21476bfe0cfafbb6d1a08f5a0f2e7fc3cb832d27e5759163",
+      "fetched_at_ms": 1796171868534,
+      "slot_ms": 1796171867000
+    },
+    {
+      "id": 327,
+      "source_id": 411,
+      "url": "https://www.jma.go.jp/bosai/amedas/data/point/12471/20261202_09.json",
+      "final_url": "https://www.jma.go.jp/bosai/amedas/data/point/12471/20261202_09.json",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "content-length": "1235",
+        "date": "Wed, 02 Dec 2026 00:37:50 GMT",
+        "last-modified": "Wed, 02 Dec 2026 00:36:25 GMT",
+        "etag": "\"84a49fa21abe9a7c9f451fc66f2fc6f0\""
+      },
+      "body_sha256": "a305d5354458043badf25c8aa9bbb0866ff6d368c5ee7a8b0091c048997006c2",
+      "fetched_at_ms": 1796171869296,
+      "slot_ms": 1796171867000
+    },
+    {
+      "id": 341,
+      "source_id": 411,
+      "url": "https://www.jma.go.jp/bosai/amedas/data/point/12471/20261202_06.json",
+      "final_url": "https://www.jma.go.jp/bosai/amedas/data/point/12471/20261202_06.json",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "content-length": "5437",
+        "date": "Wed, 02 Dec 2026 01:07:51 GMT",
+        "last-modified": "Tue, 01 Dec 2026 23:56:25 GMT",
+        "etag": "\"b0a37bc1ce219ebc05005f7157cfe4de\""
+      },
+      "body_sha256": "45512b482805973d21476bfe0cfafbb6d1a08f5a0f2e7fc3cb832d27e5759163",
+      "fetched_at_ms": 1796173669926,
+      "slot_ms": 1796173668000
+    },
+    {
+      "id": 342,
+      "source_id": 411,
+      "url": "https://www.jma.go.jp/bosai/amedas/data/point/12471/20261202_09.json",
+      "final_url": "https://www.jma.go.jp/bosai/amedas/data/point/12471/20261202_09.json",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "content-length": "2180",
+        "date": "Wed, 02 Dec 2026 01:07:52 GMT",
+        "last-modified": "Wed, 02 Dec 2026 01:06:35 GMT",
+        "etag": "\"c3be0288fdc5488c88a9198176b72be6\""
+      },
+      "body_sha256": "e9038bac2b5997e3f8d7c67b7ac93a0796831f4bc6ab4c31b7f0bc5299774772",
+      "fetched_at_ms": 1796173670667,
+      "slot_ms": 1796173668000
+    },
+    {
+      "id": 347,
+      "source_id": 411,
+      "url": "https://www.jma.go.jp/bosai/amedas/data/point/12471/20261202_06.json",
+      "final_url": "https://www.jma.go.jp/bosai/amedas/data/point/12471/20261202_06.json",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "content-length": "5437",
+        "date": "Wed, 02 Dec 2026 01:37:07 GMT",
+        "last-modified": "Tue, 01 Dec 2026 23:56:25 GMT",
+        "etag": "\"b0a37bc1ce219ebc05005f7157cfe4de\""
+      },
+      "body_sha256": "45512b482805973d21476bfe0cfafbb6d1a08f5a0f2e7fc3cb832d27e5759163",
+      "fetched_at_ms": 1796175471208,
+      "slot_ms": 1796175470000
+    },
+    {
+      "id": 348,
+      "source_id": 411,
+      "url": "https://www.jma.go.jp/bosai/amedas/data/point/12471/20261202_09.json",
+      "final_url": "https://www.jma.go.jp/bosai/amedas/data/point/12471/20261202_09.json",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "content-length": "3047",
+        "date": "Wed, 02 Dec 2026 01:37:08 GMT",
+        "last-modified": "Wed, 02 Dec 2026 01:36:39 GMT",
+        "etag": "\"2ea9ac2559cda16d4dbf30ff7681a297\""
+      },
+      "body_sha256": "05a3c22a8fde034fa2022ecc5d84556bf611ae48b7b2261f7a91ff19c6d12816",
+      "fetched_at_ms": 1796175471222,
+      "slot_ms": 1796175470000
+    },
+    {
+      "id": 362,
+      "source_id": 411,
+      "url": "https://www.jma.go.jp/bosai/amedas/data/point/12471/20261202_06.json",
+      "final_url": "https://www.jma.go.jp/bosai/amedas/data/point/12471/20261202_06.json",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "content-length": "5437",
+        "date": "Wed, 02 Dec 2026 02:07:15 GMT",
+        "last-modified": "Tue, 01 Dec 2026 23:56:25 GMT",
+        "etag": "\"b0a37bc1ce219ebc05005f7157cfe4de\""
+      },
+      "body_sha256": "45512b482805973d21476bfe0cfafbb6d1a08f5a0f2e7fc3cb832d27e5759163",
+      "fetched_at_ms": 1796177234193,
+      "slot_ms": 1796177231000
+    },
+    {
+      "id": 363,
+      "source_id": 411,
+      "url": "https://www.jma.go.jp/bosai/amedas/data/point/12471/20261202_09.json",
+      "final_url": "https://www.jma.go.jp/bosai/amedas/data/point/12471/20261202_09.json",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "content-length": "3991",
+        "date": "Wed, 02 Dec 2026 02:07:16 GMT",
+        "last-modified": "Wed, 02 Dec 2026 02:06:36 GMT",
+        "etag": "\"d4c3eb135a7bd627e437cc0b3c1eafb8\""
+      },
+      "body_sha256": "73abdc26d0522c47aa6fdb566fcf88a3e55f51bbcca6589c58dfee3d487f7dbb",
+      "fetched_at_ms": 1796177234930,
+      "slot_ms": 1796177231000
+    },
+    {
+      "id": 368,
+      "source_id": 411,
+      "url": "https://www.jma.go.jp/bosai/amedas/data/point/12471/20261202_06.json",
+      "final_url": "https://www.jma.go.jp/bosai/amedas/data/point/12471/20261202_06.json",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "content-length": "5437",
+        "date": "Wed, 02 Dec 2026 02:37:15 GMT",
+        "last-modified": "Tue, 01 Dec 2026 23:56:25 GMT",
+        "etag": "\"b0a37bc1ce219ebc05005f7157cfe4de\""
+      },
+      "body_sha256": "45512b482805973d21476bfe0cfafbb6d1a08f5a0f2e7fc3cb832d27e5759163",
+      "fetched_at_ms": 1796179034199,
+      "slot_ms": 1796179033000
+    },
+    {
+      "id": 369,
+      "source_id": 411,
+      "url": "https://www.jma.go.jp/bosai/amedas/data/point/12471/20261202_09.json",
+      "final_url": "https://www.jma.go.jp/bosai/amedas/data/point/12471/20261202_09.json",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "content-length": "4858",
+        "date": "Wed, 02 Dec 2026 02:37:16 GMT",
+        "last-modified": "Wed, 02 Dec 2026 02:36:29 GMT",
+        "etag": "\"63c1babddd0725892435db49e6b254e9\""
+      },
+      "body_sha256": "4b742a119c3fe39115ed77a3587bc7859040315fc74de52cf06c5ab5bcfe2556",
+      "fetched_at_ms": 1796179034954,
+      "slot_ms": 1796179033000
+    },
+    {
+      "id": 383,
+      "source_id": 411,
+      "url": "https://www.jma.go.jp/bosai/amedas/data/point/12471/20261202_09.json",
+      "final_url": "https://www.jma.go.jp/bosai/amedas/data/point/12471/20261202_09.json",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "content-length": "5436",
+        "date": "Wed, 02 Dec 2026 03:07:19 GMT",
+        "last-modified": "Wed, 02 Dec 2026 03:01:31 GMT",
+        "etag": "\"b9fe9a9414d26fec8dc35a3ad864a85a\""
+      },
+      "body_sha256": "5bca2a8a3ad01fe42173e9687030fd46e410b51fc6e8510533a004d07af5c86c",
+      "fetched_at_ms": 1796180838323,
+      "slot_ms": 1796180834000
+    },
+    {
+      "id": 384,
+      "source_id": 411,
+      "url": "https://www.jma.go.jp/bosai/amedas/data/point/12471/20261202_12.json",
+      "final_url": "https://www.jma.go.jp/bosai/amedas/data/point/12471/20261202_12.json",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "content-length": "367",
+        "date": "Wed, 02 Dec 2026 03:07:19 GMT",
+        "last-modified": "Wed, 02 Dec 2026 03:06:19 GMT",
+        "etag": "\"911f02d35c2c09d46d9c88e6633a404d\""
+      },
+      "body_sha256": "df4035c3ed44fd82a7882cbc4011fe97433c96f36197a35fe7af9ed8ab9bb7e8",
+      "fetched_at_ms": 1796180839119,
+      "slot_ms": 1796180834000
+    },
+    {
+      "id": 389,
+      "source_id": 411,
+      "url": "https://www.jma.go.jp/bosai/amedas/data/point/12471/20261202_09.json",
+      "final_url": "https://www.jma.go.jp/bosai/amedas/data/point/12471/20261202_09.json",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "content-length": "5436",
+        "date": "Wed, 02 Dec 2026 03:37:19 GMT",
+        "last-modified": "Wed, 02 Dec 2026 03:31:31 GMT",
+        "etag": "\"b9fe9a9414d26fec8dc35a3ad864a85a\""
+      },
+      "body_sha256": "5bca2a8a3ad01fe42173e9687030fd46e410b51fc6e8510533a004d07af5c86c",
+      "fetched_at_ms": 1796182637590,
+      "slot_ms": 1796182636000
+    },
+    {
+      "id": 390,
+      "source_id": 411,
+      "url": "https://www.jma.go.jp/bosai/amedas/data/point/12471/20261202_12.json",
+      "final_url": "https://www.jma.go.jp/bosai/amedas/data/point/12471/20261202_12.json",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "content-length": "1234",
+        "date": "Wed, 02 Dec 2026 03:37:19 GMT",
+        "last-modified": "Wed, 02 Dec 2026 03:36:28 GMT",
+        "etag": "\"3461bc83470246f7ce8d7ba08eb2a122\""
+      },
+      "body_sha256": "8846281a648625ea602642338a40ce2b5c1b44368fd8227465286840ab8d25b3",
+      "fetched_at_ms": 1796182638347,
+      "slot_ms": 1796182636000
+    },
+    {
+      "id": 862,
+      "source_id": 411,
+      "url": "https://www.jma.go.jp/bosai/amedas/data/point/12471/20261203_06.json",
+      "final_url": "https://www.jma.go.jp/bosai/amedas/data/point/12471/20261203_06.json",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "content-length": "5413",
+        "date": "Thu, 03 Dec 2026 00:07:23 GMT",
+        "last-modified": "Wed, 02 Dec 2026 23:56:27 GMT",
+        "etag": "\"394a37bea93aedf9aba27ccb92bf1277\""
+      },
+      "body_sha256": "51627316189865f2b4086a86eb6fdcc9171b3b538df56207dd4fca53b94eabe1",
+      "fetched_at_ms": 1796256442045,
+      "slot_ms": 1796256440000
+    },
+    {
+      "id": 863,
+      "source_id": 411,
+      "url": "https://www.jma.go.jp/bosai/amedas/data/point/12471/20261203_09.json",
+      "final_url": "https://www.jma.go.jp/bosai/amedas/data/point/12471/20261203_09.json",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "content-length": "365",
+        "date": "Thu, 03 Dec 2026 00:07:23 GMT",
+        "last-modified": "Thu, 03 Dec 2026 00:06:17 GMT",
+        "etag": "\"f207ef9e2d71896c34f90f3dc5ac59bf\""
+      },
+      "body_sha256": "bcf704ac5b284f5afe9544937cdca05e55531f59672d8817a760ca84200c9766",
+      "fetched_at_ms": 1796256442785,
+      "slot_ms": 1796256440000
+    },
+    {
+      "id": 874,
+      "source_id": 411,
+      "url": "https://www.jma.go.jp/bosai/amedas/data/point/12471/20261203_06.json",
+      "final_url": "https://www.jma.go.jp/bosai/amedas/data/point/12471/20261203_06.json",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "content-length": "5413",
+        "date": "Thu, 03 Dec 2026 00:37:24 GMT",
+        "last-modified": "Wed, 02 Dec 2026 23:56:27 GMT",
+        "etag": "\"394a37bea93aedf9aba27ccb92bf1277\""
+      },
+      "body_sha256": "51627316189865f2b4086a86eb6fdcc9171b3b538df56207dd4fca53b94eabe1",
+      "fetched_at_ms": 1796258243221,
+      "slot_ms": 1796258241000
+    },
+    {
+      "id": 875,
+      "source_id": 411,
+      "url": "https://www.jma.go.jp/bosai/amedas/data/point/12471/20261203_09.json",
+      "final_url": "https://www.jma.go.jp/bosai/amedas/data/point/12471/20261203_09.json",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "content-length": "1229",
+        "date": "Thu, 03 Dec 2026 00:37:25 GMT",
+        "last-modified": "Thu, 03 Dec 2026 00:36:29 GMT",
+        "etag": "\"7747ff5943ca504851881d084a1261f2\""
+      },
+      "body_sha256": "8cc3d842fe5b583370041e901fd488329dfc60a2e1fa963ac2a2e662efec5132",
+      "fetched_at_ms": 1796258243976,
+      "slot_ms": 1796258241000
+    },
+    {
+      "id": 890,
+      "source_id": 411,
+      "url": "https://www.jma.go.jp/bosai/amedas/data/point/12471/20261203_06.json",
+      "final_url": "https://www.jma.go.jp/bosai/amedas/data/point/12471/20261203_06.json",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "content-length": "5413",
+        "date": "Thu, 03 Dec 2026 01:07:26 GMT",
+        "last-modified": "Wed, 02 Dec 2026 23:56:27 GMT",
+        "etag": "\"394a37bea93aedf9aba27ccb92bf1277\""
+      },
+      "body_sha256": "51627316189865f2b4086a86eb6fdcc9171b3b538df56207dd4fca53b94eabe1",
+      "fetched_at_ms": 1796260044948,
+      "slot_ms": 1796260043000
+    },
+    {
+      "id": 891,
+      "source_id": 411,
+      "url": "https://www.jma.go.jp/bosai/amedas/data/point/12471/20261203_09.json",
+      "final_url": "https://www.jma.go.jp/bosai/amedas/data/point/12471/20261203_09.json",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "content-length": "2169",
+        "date": "Thu, 03 Dec 2026 01:07:27 GMT",
+        "last-modified": "Thu, 03 Dec 2026 01:06:35 GMT",
+        "etag": "\"7f5e0ef50c5d5255cd83d4665dc2f673\""
+      },
+      "body_sha256": "0b53105ce1458e88ab82dd3d7ab63f01fc7ca8700ab84a4ee91bb3606ecace3c",
+      "fetched_at_ms": 1796260045687,
+      "slot_ms": 1796260043000
+    },
+    {
+      "id": 896,
+      "source_id": 411,
+      "url": "https://www.jma.go.jp/bosai/amedas/data/point/12471/20261203_06.json",
+      "final_url": "https://www.jma.go.jp/bosai/amedas/data/point/12471/20261203_06.json",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "content-length": "5413",
+        "date": "Thu, 03 Dec 2026 01:37:27 GMT",
+        "last-modified": "Wed, 02 Dec 2026 23:56:27 GMT",
+        "etag": "\"394a37bea93aedf9aba27ccb92bf1277\""
+      },
+      "body_sha256": "51627316189865f2b4086a86eb6fdcc9171b3b538df56207dd4fca53b94eabe1",
+      "fetched_at_ms": 1796261845900,
+      "slot_ms": 1796261844000
+    },
+    {
+      "id": 897,
+      "source_id": 411,
+      "url": "https://www.jma.go.jp/bosai/amedas/data/point/12471/20261203_09.json",
+      "final_url": "https://www.jma.go.jp/bosai/amedas/data/point/12471/20261203_09.json",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "content-length": "3033",
+        "date": "Thu, 03 Dec 2026 01:37:28 GMT",
+        "last-modified": "Thu, 03 Dec 2026 01:36:16 GMT",
+        "etag": "\"5e37ce265d7d4b94fab4f8dc340e3164\""
+      },
+      "body_sha256": "81076b3f7c1a974dec78b40cf44fb44e01adbecd77567b37de949bfb40be65df",
+      "fetched_at_ms": 1796261846651,
+      "slot_ms": 1796261844000
+    },
+    {
+      "id": 911,
+      "source_id": 411,
+      "url": "https://www.jma.go.jp/bosai/amedas/data/point/12471/20261203_06.json",
+      "final_url": "https://www.jma.go.jp/bosai/amedas/data/point/12471/20261203_06.json",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "content-length": "5413",
+        "date": "Thu, 03 Dec 2026 02:07:28 GMT",
+        "last-modified": "Wed, 02 Dec 2026 23:56:27 GMT",
+        "etag": "\"394a37bea93aedf9aba27ccb92bf1277\""
+      },
+      "body_sha256": "51627316189865f2b4086a86eb6fdcc9171b3b538df56207dd4fca53b94eabe1",
+      "fetched_at_ms": 1796263646940,
+      "slot_ms": 1796263645000
+    },
+    {
+      "id": 912,
+      "source_id": 411,
+      "url": "https://www.jma.go.jp/bosai/amedas/data/point/12471/20261203_09.json",
+      "final_url": "https://www.jma.go.jp/bosai/amedas/data/point/12471/20261203_09.json",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "content-length": "3973",
+        "date": "Thu, 03 Dec 2026 02:07:29 GMT",
+        "last-modified": "Thu, 03 Dec 2026 02:06:30 GMT",
+        "etag": "\"ff213fde59b7da20a53bdb6f9ce9090b\""
+      },
+      "body_sha256": "b90454c176976dba73b7d926ded66fae6a85599b0721920abe8de347cff76144",
+      "fetched_at_ms": 1796263647679,
+      "slot_ms": 1796263645000
+    },
+    {
+      "id": 917,
+      "source_id": 411,
+      "url": "https://www.jma.go.jp/bosai/amedas/data/point/12471/20261203_06.json",
+      "final_url": "https://www.jma.go.jp/bosai/amedas/data/point/12471/20261203_06.json",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "content-length": "5413",
+        "date": "Thu, 03 Dec 2026 02:37:30 GMT",
+        "last-modified": "Wed, 02 Dec 2026 23:56:27 GMT",
+        "etag": "\"394a37bea93aedf9aba27ccb92bf1277\""
+      },
+      "body_sha256": "51627316189865f2b4086a86eb6fdcc9171b3b538df56207dd4fca53b94eabe1",
+      "fetched_at_ms": 1796265449212,
+      "slot_ms": 1796265447000
+    },
+    {
+      "id": 918,
+      "source_id": 411,
+      "url": "https://www.jma.go.jp/bosai/amedas/data/point/12471/20261203_09.json",
+      "final_url": "https://www.jma.go.jp/bosai/amedas/data/point/12471/20261203_09.json",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "content-length": "4837",
+        "date": "Thu, 03 Dec 2026 02:37:31 GMT",
+        "last-modified": "Thu, 03 Dec 2026 02:36:29 GMT",
+        "etag": "\"ec7a42c77528ac38fb51e7a6c3b88df9\""
+      },
+      "body_sha256": "2545368633f9c860b226d8b534a853e9f34c16d65312243459869fe438d5b4fb",
+      "fetched_at_ms": 1796265449967,
+      "slot_ms": 1796265447000
+    },
+    {
+      "id": 932,
+      "source_id": 411,
+      "url": "https://www.jma.go.jp/bosai/amedas/data/point/12471/20261203_09.json",
+      "final_url": "https://www.jma.go.jp/bosai/amedas/data/point/12471/20261203_09.json",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "content-length": "5413",
+        "date": "Thu, 03 Dec 2026 03:07:32 GMT",
+        "last-modified": "Thu, 03 Dec 2026 02:56:26 GMT",
+        "etag": "\"add4842dd4103e06ba2a6b43588d3d1c\""
+      },
+      "body_sha256": "c3d56280fef5a23da4d5b049e59c5afd3c35e70d102b1480ef9db1c3fe795152",
+      "fetched_at_ms": 1796267250942,
+      "slot_ms": 1796267248000
+    },
+    {
+      "id": 933,
+      "source_id": 411,
+      "url": "https://www.jma.go.jp/bosai/amedas/data/point/12471/20261203_12.json",
+      "final_url": "https://www.jma.go.jp/bosai/amedas/data/point/12471/20261203_12.json",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "content-length": "365",
+        "date": "Thu, 03 Dec 2026 03:07:32 GMT",
+        "last-modified": "Thu, 03 Dec 2026 03:06:26 GMT",
+        "etag": "\"6f4ef6098d93f717d6d99a388900d781\""
+      },
+      "body_sha256": "e41ff460ed99f6c86330f9ce6ea91452a6ad253e869e06c98cf26030b13ff99b",
+      "fetched_at_ms": 1796267251688,
+      "slot_ms": 1796267248000
+    },
+    {
+      "id": 938,
+      "source_id": 411,
+      "url": "https://www.jma.go.jp/bosai/amedas/data/point/12471/20261203_09.json",
+      "final_url": "https://www.jma.go.jp/bosai/amedas/data/point/12471/20261203_09.json",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "content-length": "5413",
+        "date": "Thu, 03 Dec 2026 03:37:33 GMT",
+        "last-modified": "Thu, 03 Dec 2026 03:11:26 GMT",
+        "etag": "\"add4842dd4103e06ba2a6b43588d3d1c\""
+      },
+      "body_sha256": "c3d56280fef5a23da4d5b049e59c5afd3c35e70d102b1480ef9db1c3fe795152",
+      "fetched_at_ms": 1796269051927,
+      "slot_ms": 1796269049000
+    },
+    {
+      "id": 939,
+      "source_id": 411,
+      "url": "https://www.jma.go.jp/bosai/amedas/data/point/12471/20261203_12.json",
+      "final_url": "https://www.jma.go.jp/bosai/amedas/data/point/12471/20261203_12.json",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "content-length": "1229",
+        "date": "Thu, 03 Dec 2026 03:37:34 GMT",
+        "last-modified": "Thu, 03 Dec 2026 03:36:29 GMT",
+        "etag": "\"34c6a1757e10530ba6de5ef8ad5ddbd2\""
+      },
+      "body_sha256": "bee2ca617a5a1901f0d4569a92dea42b77c4a89620b309b59cb06cd7079cf8fa",
+      "fetched_at_ms": 1796269052693,
+      "slot_ms": 1796269049000
+    }
+  ]
+}

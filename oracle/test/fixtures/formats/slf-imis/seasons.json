@@ -1,0 +1,56 @@
+[
+  {
+    "body": "body-WFJ2-20261204T1145Z.json",
+    "content_type": "application/json",
+    "fetched_at": "2026-12-04T11:45:00Z",
+    "label": "real response, captured 2026-12-04 about 11:45Z (3 days, 144 rows)",
+    "result": {
+      "ok": true,
+      "days": [
+        {
+          "day": "2026-12-04",
+          "mm": 447,
+          "final": true,
+          "stamp": "2026-12-04T11:30:00Z"
+        }
+      ],
+      "stamp": "2026-12-04T11:30:00Z"
+    }
+  },
+  {
+    "body": "body-WFJ2-cut-20261203T1130Z.json",
+    "content_type": "application/json",
+    "fetched_at": "2026-12-03T11:37:00Z",
+    "label": "the real rows up to 2026-12-03T11:30Z (96 rows) cut from the real response",
+    "result": {
+      "ok": true,
+      "days": [
+        {
+          "day": "2026-12-03",
+          "mm": 435,
+          "final": true,
+          "stamp": "2026-12-03T11:30:00Z"
+        }
+      ],
+      "stamp": "2026-12-03T11:30:00Z"
+    }
+  },
+  {
+    "body": "body-WFJ2-cut-20261202T1130Z.json",
+    "content_type": "application/json",
+    "fetched_at": "2026-12-02T11:37:00Z",
+    "label": "the real rows up to 2026-12-02T11:30Z (48 rows) cut from the real response",
+    "result": {
+      "ok": true,
+      "days": [
+        {
+          "day": "2026-12-02",
+          "mm": 483,
+          "final": true,
+          "stamp": "2026-12-02T11:30:00Z"
+        }
+      ],
+      "stamp": "2026-12-02T11:30:00Z"
+    }
+  }
+]

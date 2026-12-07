@@ -1,0 +1,70 @@
+# pow.markets oracle key holder, instance i = a|b|c (docs/oracle.md §19.1a, D45, O36): SYSTEM unit template,
+# installed by scripts/devnet-oracle-system.sh (§19.5). It holds the ONE oracle key of its instance, the sign-once
+# record and the high-water mark, and has no network at all: its own network namespace, AF_UNIX only. It imports
+# only node:* and its own files. Only checker i can open its socket (group pow-oracle-key-%i, set up by the
+# installer's sysusers.d and tmpfiles.d files). The key arrives only as a systemd credential from /etc/credstore:
+# never Environment=, EnvironmentFile= or SetCredential=. The environment file carries no secret: KEYD_INDEX
+# (0, 1 or 2), KEYD_PUBKEY_HEX, KEYD_PROGRAM_ID_HEX and KEYD_CLUSTER, written from the config.
+[Unit]
+Description=pow.markets oracle key holder %i (devnet)
+After=pow-oracle-key@%i.socket
+Requires=pow-oracle-key@%i.socket
+StartLimitIntervalSec=600
+StartLimitBurst=5
+
+[Service]
+Type=simple
+DynamicUser=yes
+WorkingDirectory=/opt/pow-oracle
+EnvironmentFile=/etc/pow-markets/oracle-key-%i.env
+Environment=NODE_ENV=production
+LoadCredential=oracle-signer-%i-key
+# Runs from source with Node 24 type stripping, never from a build (D45/O36): the installer checks each
+# file against oracle/src/keyd/FILES.sha256 before it installs the release.
+ExecStart=/opt/pow-oracle/node/bin/node /opt/pow-oracle/oracle/src/keyd/main.ts
+Restart=on-failure
+RestartSec=30
+RestartPreventExitStatus=2
+KillSignal=SIGTERM
+TimeoutStopSec=30
+# Two directories (0700): the sign record, and the high-water mark that makes a restore of the record detectable.
+StateDirectory=pow-oracle-key-%i pow-oracle-key-%i-hwm
+StateDirectoryMode=0700
+MemoryMax=128M
+LimitCORE=0
+TasksMax=16
+
+# --- isolation (the keeper's block; no network of any kind)
+PrivateNetwork=yes
+IPAddressDeny=any
+RestrictAddressFamilies=AF_UNIX
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+PrivateUsers=yes
+PrivateIPC=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+LockPersonality=yes
+ProtectProc=invisible
+ProcSubset=pid
+ProtectClock=yes
+ProtectHostname=yes
+ProtectKernelLogs=yes
+RestrictNamespaces=yes
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged
+SystemCallArchitectures=native
+CapabilityBoundingSet=
+UMask=0077
+# Only this release is visible under /opt, and no other credential is.
+TemporaryFileSystem=/opt:ro
+BindReadOnlyPaths=-/opt/pow-oracle
+
+[Install]
+WantedBy=multi-user.target

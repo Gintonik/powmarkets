@@ -1,0 +1,22 @@
+# Review round 1: fix decisions (operator)
+
+Sources: reviewer (R#) and security-auditor (M#/L#/I#) on the uncommitted services code.
+Product policy is unchanged; these are technical decisions.
+
+- D1 (R1, L5) Repo root and paths: services find the repo root with one shared helper in common that does not depend on the build layout (src vs dist). `devnet-services.sh install` also writes absolute POW_CONFIG, POW_IDL, key paths and DB paths into the env file. Regression: after `npm run build`, `parseKeeperEnv({})` and `parseFaucetEnv({})` imported from dist give `<repo>/config/devnet.json` etc.
+- D2 (R2) Keeper: RPC and network failures during send or confirm are `transient`, never `error`, and never alert. That covers timeouts, `fetch failed`, ECONNRESET, HTTP 429/5xx, and JSON-RPC errors that are not a simulation/program error. Covers getLatestBlockhash, sendRawTransaction, getSignatureStatuses and getBlockHeight.
+- D3 (R3, L1) Faucet failed-mint finality: a claim becomes `failed` only when (i) preflight/simulation returned a transaction or program error, or (ii) block height > last_valid_block_height AND `getSignatureStatuses(..., {searchTransactionHistory: true})` finds nothing. Any other send or RPC error leaves it `pending` (HTTP 202) for the sweeper. The same rule applies in the request path and in the sweeper. The `pending` UPDATE is guarded by expected status (I8).
+- D4 (R4) Keeper start order: the observation-source vs cluster check (fixture refused on devnet) runs right after the cluster guard, before any key file is read or any further RPC call.
+- D5 (R5, I6) Env file: the spec adopts `~/.config/pow-markets/services.env` (mode 600, outside the repo). Optional `KEEPER_RPC_URL` overrides `RPC_URL` for the keeper (recommended: a separate API key, M2).
+- D6 (R6, R7, R8, I5) devnet-services.sh: `keys` asks before any change to config/devnet.json. `fund` aborts if any balance read fails. `build` and `status` are documented in spec §5.
+- D7 (M2) `/health` serves the faucet-wallet balance from the existing 60 s cache (at most one getBalance per 60 s however many requests come in), and is subject to the check-2 request-rate limit.
+- D8 (L2) IPv6 clients are grouped by /56 (was /64) for all per-IP limits.
+- D9 (L3) Wallet account type: if the wallet's account exists and is not System-owned with executable=false and data length 0, refuse with 400 `invalid_wallet` (no mint, no SOL). Also refuse the configured powusdMint, programId and admin addresses, and well-known program IDs (System, Token, Token-2022, ATA, Compute Budget, ed25519, sysvars).
+- D10 (I1) Keeper: after a benign `InvalidReport` or `StaleReport` on propose, that market's proposal attempts back off for 5 cycles. Before signing, the keeper re-reads chain time.
+- D11 (I2) `KEEPER_CU_PRICE_MICROLAMPORTS` above 1_000_000 refuses start (env).
+- D12 (nit) An invalid `LOG_LEVEL` refuses start (env) in both services.
+- D13 (nits) Outbox: a claim is reclaimed only when strictly older than 10 min (`claimed_at < now - 600_000`). A notify that failed in this cycle is not retried again in the same cycle.
+- D14 (I7) Key cross-checks: every service checks that each key it loads differs from every other role key it can see in config (admin, powusdMintAuthority, faucetWallet, optional `keeper`, oracleSigners). The keeper refuses if `config.keeper` is present and its key differs from it. `keeper` becomes an optional public field in config.
+- D15 (M1, I9) systemd: the services must not be able to read other keys. Use `LoadCredential=` for exactly the key files each service needs (keeper: its key; faucet: mint authority + faucet wallet), with env paths pointing at `%d/<name>`. Add `InaccessiblePaths=` for `%h/pow-markets/keys`, `%h/.config/solana` and `%h/pow-markets/.env`. Also add ProtectProc=invisible, ProtectClock, ProtectHostname, ProtectKernelLogs, RestrictNamespaces=yes, SystemCallFilter=@system-service, SystemCallArchitectures=native, plus LimitNOFILE for the faucet. The key-mode check must accept credential files (0400/0440 owned by the user). Regression: a unit-file test asserts these directives are present and that no unit names `dev-wallet.json` or the oracle keys.
+
+Not fixed here, reported to the operator instead: L4 (command-approval rules for `scripts/devnet-services.sh` / `./scripts/devnet-*` belong to the local tooling, outside the repo), I3 (periodic genesis re-check), I4 (RPC URL on command lines in scripts), and pre-existing `lib.sh` `cfg_set cluster devnet` on every source.

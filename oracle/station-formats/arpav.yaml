@@ -1,0 +1,55 @@
+# ARPAV (ARPA Veneto, Centro Valanghe di Arabba) meteogram table, sensor "Altezza neve" (docs/oracle.md §20.25, §21.1):
+# about 25 automatic snow-depth stations in the Veneto Dolomites and Prealps (Cortina, Arabba, Marmolada, Alleghe).
+# CONSENT-GATED: the API is the ARPAV website backend; ARPA Veneto / CVA Arabba consented by phone on 2026-12-04 to a few
+# requests per hour per station for our named client. The fetcher refuses the host for any source without a recorded
+# consent (consent_missing), so a bookmark of this format shows nothing until a source carries it. Site content is
+# CC BY 4.0 Italia; credit on any page: "Data: ARPAV – Centro Valanghe di Arabba (CC BY 4.0), https://www.arpa.veneto.it/".
+# One request per station: codseqst={id}; the table holds ALL sensors of the station from 00:30 local two days ago
+# (30-minute rows, ~35 min publishing lag). The body is {"success":true,"data":[rows],"meta":{...}}; the rows with
+# nome_sensore "Altezza neve" carry valore (cm, a STRING, or null). Times are local with no offset, read as UTC+01:00
+# and accepted only in Europe/Rome standard time (§20.25). Read by depth-readers.ts arpavDepth, the same reader
+# settlement uses.
+# Unit conversion: centimetres to whole millimetres, cut toward zero, then the sign, on the decimal text (integer arithmetic).
+# A null valore is missing, never 0.
+version: 1
+name: arpav
+rev: 1
+title: ARPAV (Veneto, Centro Valanghe di Arabba), 30-minute snow depth
+networks:
+  - ARPAV
+  - ARPA Veneto
+  - Centro Valanghe di Arabba
+  - CVA Arabba
+measures: depth
+engine: depth-arpav@1
+extract:
+  field: Altezza neve
+station_id:
+  pattern: "^3[0-9]{8}$"
+  max_len: 9
+hosts:
+  - api.arpa.veneto.it
+data_url: "https://api.arpa.veneto.it/REST/v1/meteo_meteogrammi_tabella?codseqst={id}"
+page_url: null
+page_hosts:
+  - www.arpa.veneto.it
+metadata: null
+units: cm
+decimal_comma: false
+encoding: utf8
+markers:
+  zero: []
+  trace: []
+  missing: []
+  not_final: []
+max_mm: 8000
+time:
+  payload: network_fixed
+  # a zone that is UTC+01:00 all year, naming the fixed offset (stations.ts allows no Etc/ zone here); the reader
+  # itself reads the clock as UTC+01:00 and refuses summer time (§20.25), whatever this says
+  network_tz: Africa/Lagos
+anchor_tz:
+  - Europe/Rome
+schedule:
+  every_min: 60
+settle_ok: false

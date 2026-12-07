@@ -1,0 +1,10 @@
+{
+  "nwac:5": {
+    "proxy": "nrcs-snotel:909:WA:SNTL",
+    "why": "Baker Heather Meadows (nwac:5, 1283 m) -> Wells Creek SNOTEL 909 (1231 m), 8.2 km apart (haversine from sources.yaml and research/pricing/stations.py), station 52 m lower, same Mt. Baker area"
+  },
+  "nwac:14": {
+    "proxy": "nrcs-snotel:791:WA:SNTL",
+    "why": "Stevens Grace Lakes (nwac:14, 1460 m) -> Stevens Pass SNOTEL 791 (1201 m), 1.9 km apart (haversine from sources.yaml and research/pricing/stations.py), station 259 m lower, same Stevens Pass area"
+  }
+}

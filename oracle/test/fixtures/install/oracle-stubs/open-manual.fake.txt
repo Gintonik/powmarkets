@@ -1,0 +1,34 @@
+// FAKE chain read for the oracle installer tests (copied to oracle/src/admin/open-manual.ts in the fake repo; the
+// stub `npm run build` copies it to oracle/dist/oracle/src/admin/open-manual.js, which the installer runs).
+// Interface (oracle/src/admin/open-manual.ts header; docs/oracle.md §19.5 does not name the tool): run as the user,
+//   node oracle/dist/oracle/src/admin/open-manual.js --config ... --sources ... --lock ... --idl ...  (arguments not checked here)
+// prints one line per market on a `settlement: manual` source whose status is Created, Trading, Proposed or
+// Disputed, and exits 0 when there is none, 1 when there is any, 2 on any error (the chain cannot be read).
+// The markets come from $STUB_LOG.chain.json:
+//   {"error": null | "<message>", "markets": [{"market_id": "3", "status": "Trading", "source_id": 12,
+//    "settlement": "manual" | "auto" | "unknown"}]}
+// Every run is recorded to $STUB_LOG.chain-calls as "<uid> <cwd> <argv...>".
+import { appendFileSync, existsSync, readFileSync } from "node:fs";
+
+const log = process.env.STUB_LOG ?? "";
+appendFileSync(
+  `${log}.chain-calls`,
+  `${String(process.getuid?.() ?? -1)} ${process.cwd()} ${process.argv.slice(2).join(" ")}\n`,
+);
+const p = `${log}.chain.json`;
+// Plain JavaScript on purpose (no type syntax): the stub build copies this file to dist/oracle/src/admin/open-manual.js.
+// chain: { error: string | null, markets: { market_id, status, source_id, settlement }[] }
+const chain = existsSync(p) ? JSON.parse(readFileSync(p, "utf8")) : { error: null, markets: [] };
+if (chain.error !== null) {
+  process.stderr.write(`open-manual: chain read failed: ${chain.error}\n`);
+  process.exit(2);
+}
+const open = chain.markets.filter(
+  (m) =>
+    (m.settlement === "manual" || m.settlement === "unknown") && ["Created", "Trading", "Proposed", "Disputed"].includes(m.status),
+);
+for (const m of open)
+  process.stdout.write(
+    `market ${m.market_id} is ${m.status} on ${m.settlement === "unknown" ? "an unknown" : "a manual"} source (id ${String(m.source_id)})\n`,
+  );
+process.exit(open.length > 0 ? 1 : 0);

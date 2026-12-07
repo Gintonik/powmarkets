@@ -1,0 +1,1039 @@
+{
+  "kind": "pow.opening-odds/1",
+  "run_at": "2026-12-04T22:30:00Z",
+  "source_id": 412,
+  "floor_mm": 10,
+  "station": {
+    "key": "nwac:5",
+    "name": "Mt. Baker - Heather Meadows",
+    "network": "nwac",
+    "lat": 48.86302,
+    "lon": -121.67785,
+    "elevation_m": 1283
+  },
+  "tz": "America/Los_Angeles",
+  "window": {
+    "start_local": "2026-12-06 08:00",
+    "end_local": "2026-12-08 08:00",
+    "start": "1796572800",
+    "end": "1796745600",
+    "n_days": 2
+  },
+  "lead_h": 41.5,
+  "table": {
+    "version": 1,
+    "sha256": "726cac8b6008a11963f2947db815b40db4f7f8ddf33b27a1bc6c69d385fc71ed",
+    "n_days_table": "2",
+    "history_sha256": "abedb993b2fd5f610e1aed7fb209b04a08f0f7dddd46c0feb39231448eb4febe"
+  },
+  "forecast": {
+    "deterministic": [
+      {
+        "model": "ecmwf_ifs025",
+        "snow_mm": 120,
+        "precip_mm": 48,
+        "t_wet_c": -1
+      },
+      {
+        "model": "gfs_seamless",
+        "snow_mm": 240,
+        "precip_mm": 48,
+        "t_wet_c": 0
+      },
+      {
+        "model": "icon_seamless",
+        "snow_mm": 180,
+        "precip_mm": 48,
+        "t_wet_c": -0.5
+      },
+      {
+        "model": "gem_seamless",
+        "snow_mm": 60,
+        "precip_mm": 48,
+        "t_wet_c": -0.5
+      }
+    ],
+    "F_mm": 150,
+    "T_c": -0.5,
+    "band": "mild",
+    "ensemble": [
+      {
+        "model": "ecmwf_ifs025",
+        "members_mm": [
+          60,
+          61.9,
+          63.8,
+          65.6,
+          67.5,
+          69.4,
+          71.3,
+          73.1,
+          75,
+          76.9,
+          78.8,
+          80.6,
+          82.5,
+          84.4,
+          86.3,
+          88.1,
+          90,
+          91.9,
+          93.8,
+          95.6,
+          97.5,
+          99.4,
+          101.3,
+          103.1,
+          105,
+          106.9,
+          108.8,
+          110.6,
+          112.5,
+          114.4,
+          116.3,
+          118.1,
+          120,
+          121.9,
+          123.8,
+          125.6,
+          127.5,
+          129.4,
+          131.3,
+          133.1,
+          135,
+          136.9,
+          138.8,
+          140.6,
+          142.5,
+          144.4,
+          146.3,
+          148.1,
+          150,
+          151.9,
+          153.8
+        ],
+        "dropped": 0
+      },
+      {
+        "model": "gfs025",
+        "members_mm": [
+          120,
+          121.9,
+          123.8,
+          125.6,
+          127.5,
+          129.4,
+          131.3,
+          133.1,
+          135,
+          136.9,
+          138.8,
+          140.6,
+          142.5,
+          144.4,
+          146.3,
+          148.1,
+          150,
+          151.9,
+          153.8,
+          155.6,
+          157.5,
+          159.4,
+          161.3,
+          163.1,
+          165,
+          166.9,
+          168.8,
+          170.6,
+          172.5,
+          174.4,
+          176.3
+        ],
+        "dropped": 0
+      },
+      {
+        "model": "icon_seamless",
+        "members_mm": [
+          90,
+          91.9,
+          93.8,
+          95.6,
+          97.5,
+          99.4,
+          101.3,
+          103.1,
+          105,
+          106.9,
+          108.8,
+          110.6,
+          112.5,
+          114.4,
+          116.3,
+          118.1,
+          120,
+          121.9,
+          123.8,
+          125.6,
+          127.5,
+          129.4,
+          131.3,
+          133.1,
+          135,
+          136.9,
+          138.8,
+          140.6,
+          142.5,
+          144.4,
+          146.3,
+          148.1,
+          150,
+          151.9,
+          153.8,
+          155.6,
+          157.5,
+          159.4,
+          161.3,
+          163.1
+        ],
+        "dropped": 0
+      },
+      {
+        "model": "gem_global",
+        "members_mm": [
+          30,
+          31.9,
+          33.8,
+          35.6,
+          37.5,
+          39.4,
+          41.3,
+          43.1,
+          45,
+          46.9,
+          48.8,
+          50.6,
+          52.5,
+          54.4,
+          56.3,
+          58.1,
+          60,
+          61.9,
+          63.8,
+          65.6,
+          67.5
+        ],
+        "dropped": 0
+      }
+    ]
+  },
+  "factor": {
+    "region": "PNW",
+    "region_from": "flag",
+    "how": "station+region",
+    "station_n": 5,
+    "station_band_log": 0.089612,
+    "region_band_log": 0.094804,
+    "same_day": false,
+    "log_f": 0.093506,
+    "f": 1.098,
+    "station_proxy": "nrcs-snotel:909:WA:SNTL",
+    "proxies_sha256": "9dd255845fec79a5c954d30d70f05ea41fbb54a542b6376ec1e474062f9403b3"
+  },
+  "residuals": {
+    "from": "PNW",
+    "values": [
+      -0.804632,
+      -0.765918,
+      -0.520245,
+      -0.481405,
+      -0.299084,
+      -0.260168,
+      -0.179539,
+      -0.138153,
+      -0.066462,
+      -0.02942,
+      0.02942,
+      0.07412,
+      0.12213,
+      0.162952,
+      0.239913,
+      0.285169,
+      0.417594,
+      0.459346,
+      0.645378,
+      0.68768
+    ]
+  },
+  "lines": [
+    {
+      "line_mm": 110,
+      "why": [
+        "nearest_50"
+      ],
+      "ens": [
+        {
+          "model": "ecmwf_ifs025",
+          "hits": 541,
+          "pairs": 1020,
+          "bps": 5304
+        },
+        {
+          "model": "gfs025",
+          "hits": 486,
+          "pairs": 620,
+          "bps": 7839
+        },
+        {
+          "model": "icon_seamless",
+          "hits": 539,
+          "pairs": 800,
+          "bps": 6738
+        },
+        {
+          "model": "gem_global",
+          "hits": 32,
+          "pairs": 420,
+          "bps": 762
+        }
+      ],
+      "det": [
+        {
+          "model": "ecmwf_ifs025",
+          "hits": 13,
+          "pairs": 20,
+          "bps": 6500
+        },
+        {
+          "model": "gfs_seamless",
+          "hits": 20,
+          "pairs": 20,
+          "bps": 10000
+        },
+        {
+          "model": "icon_seamless",
+          "hits": 18,
+          "pairs": 20,
+          "bps": 9000
+        },
+        {
+          "model": "gem_seamless",
+          "hits": 3,
+          "pairs": 20,
+          "bps": 1500
+        }
+      ],
+      "mean": {
+        "model": "mean",
+        "hits": 16,
+        "pairs": 20,
+        "bps": 8000
+      },
+      "p_ens_bps": 5161,
+      "p_det_bps": 6750,
+      "p_mean_bps": 8000,
+      "opening_raw_bps": 8000,
+      "opening_bps": 7000,
+      "clamped": true
+    },
+    {
+      "line_mm": 165,
+      "why": [
+        "fair"
+      ],
+      "ens": [
+        {
+          "model": "ecmwf_ifs025",
+          "hits": 242,
+          "pairs": 1020,
+          "bps": 2373
+        },
+        {
+          "model": "gfs025",
+          "hits": 300,
+          "pairs": 620,
+          "bps": 4839
+        },
+        {
+          "model": "icon_seamless",
+          "hits": 281,
+          "pairs": 800,
+          "bps": 3513
+        },
+        {
+          "model": "gem_global",
+          "hits": 0,
+          "pairs": 420,
+          "bps": 0
+        }
+      ],
+      "det": [
+        {
+          "model": "ecmwf_ifs025",
+          "hits": 6,
+          "pairs": 20,
+          "bps": 3000
+        },
+        {
+          "model": "gfs_seamless",
+          "hits": 16,
+          "pairs": 20,
+          "bps": 8000
+        },
+        {
+          "model": "icon_seamless",
+          "hits": 13,
+          "pairs": 20,
+          "bps": 6500
+        },
+        {
+          "model": "gem_seamless",
+          "hits": 0,
+          "pairs": 20,
+          "bps": 0
+        }
+      ],
+      "mean": {
+        "model": "mean",
+        "hits": 10,
+        "pairs": 20,
+        "bps": 5000
+      },
+      "p_ens_bps": 2681,
+      "p_det_bps": 4375,
+      "p_mean_bps": 5000,
+      "opening_raw_bps": 5000,
+      "opening_bps": 5000,
+      "clamped": false
+    },
+    {
+      "line_mm": 170,
+      "why": [
+        "point"
+      ],
+      "ens": [
+        {
+          "model": "ecmwf_ifs025",
+          "hits": 224,
+          "pairs": 1020,
+          "bps": 2196
+        },
+        {
+          "model": "gfs025",
+          "hits": 284,
+          "pairs": 620,
+          "bps": 4581
+        },
+        {
+          "model": "icon_seamless",
+          "hits": 261,
+          "pairs": 800,
+          "bps": 3263
+        },
+        {
+          "model": "gem_global",
+          "hits": 0,
+          "pairs": 420,
+          "bps": 0
+        }
+      ],
+      "det": [
+        {
+          "model": "ecmwf_ifs025",
+          "hits": 6,
+          "pairs": 20,
+          "bps": 3000
+        },
+        {
+          "model": "gfs_seamless",
+          "hits": 16,
+          "pairs": 20,
+          "bps": 8000
+        },
+        {
+          "model": "icon_seamless",
+          "hits": 13,
+          "pairs": 20,
+          "bps": 6500
+        },
+        {
+          "model": "gem_seamless",
+          "hits": 0,
+          "pairs": 20,
+          "bps": 0
+        }
+      ],
+      "mean": {
+        "model": "mean",
+        "hits": 10,
+        "pairs": 20,
+        "bps": 5000
+      },
+      "p_ens_bps": 2510,
+      "p_det_bps": 4375,
+      "p_mean_bps": 5000,
+      "opening_raw_bps": 5000,
+      "opening_bps": 5000,
+      "clamped": false
+    },
+    {
+      "line_mm": 190,
+      "why": [
+        "fair_up"
+      ],
+      "ens": [
+        {
+          "model": "ecmwf_ifs025",
+          "hits": 159,
+          "pairs": 1020,
+          "bps": 1559
+        },
+        {
+          "model": "gfs025",
+          "hits": 221,
+          "pairs": 620,
+          "bps": 3565
+        },
+        {
+          "model": "icon_seamless",
+          "hits": 196,
+          "pairs": 800,
+          "bps": 2450
+        },
+        {
+          "model": "gem_global",
+          "hits": 0,
+          "pairs": 420,
+          "bps": 0
+        }
+      ],
+      "det": [
+        {
+          "model": "ecmwf_ifs025",
+          "hits": 4,
+          "pairs": 20,
+          "bps": 2000
+        },
+        {
+          "model": "gfs_seamless",
+          "hits": 16,
+          "pairs": 20,
+          "bps": 8000
+        },
+        {
+          "model": "icon_seamless",
+          "hits": 11,
+          "pairs": 20,
+          "bps": 5500
+        },
+        {
+          "model": "gem_seamless",
+          "hits": 0,
+          "pairs": 20,
+          "bps": 0
+        }
+      ],
+      "mean": {
+        "model": "mean",
+        "hits": 7,
+        "pairs": 20,
+        "bps": 3500
+      },
+      "p_ens_bps": 1893,
+      "p_det_bps": 3875,
+      "p_mean_bps": 3500,
+      "opening_raw_bps": 3500,
+      "opening_bps": 3500,
+      "clamped": false
+    },
+    {
+      "line_mm": 215,
+      "why": [
+        "fair_up"
+      ],
+      "ens": [
+        {
+          "model": "ecmwf_ifs025",
+          "hits": 107,
+          "pairs": 1020,
+          "bps": 1049
+        },
+        {
+          "model": "gfs025",
+          "hits": 163,
+          "pairs": 620,
+          "bps": 2629
+        },
+        {
+          "model": "icon_seamless",
+          "hits": 137,
+          "pairs": 800,
+          "bps": 1713
+        },
+        {
+          "model": "gem_global",
+          "hits": 0,
+          "pairs": 420,
+          "bps": 0
+        }
+      ],
+      "det": [
+        {
+          "model": "ecmwf_ifs025",
+          "hits": 3,
+          "pairs": 20,
+          "bps": 1500
+        },
+        {
+          "model": "gfs_seamless",
+          "hits": 14,
+          "pairs": 20,
+          "bps": 7000
+        },
+        {
+          "model": "icon_seamless",
+          "hits": 8,
+          "pairs": 20,
+          "bps": 4000
+        },
+        {
+          "model": "gem_seamless",
+          "hits": 0,
+          "pairs": 20,
+          "bps": 0
+        }
+      ],
+      "mean": {
+        "model": "mean",
+        "hits": 5,
+        "pairs": 20,
+        "bps": 2500
+      },
+      "p_ens_bps": 1348,
+      "p_det_bps": 3125,
+      "p_mean_bps": 2500,
+      "opening_raw_bps": 2500,
+      "opening_bps": 3000,
+      "clamped": true
+    },
+    {
+      "line_mm": 241,
+      "why": [
+        "fair_up"
+      ],
+      "ens": [
+        {
+          "model": "ecmwf_ifs025",
+          "hits": 70,
+          "pairs": 1020,
+          "bps": 686
+        },
+        {
+          "model": "gfs025",
+          "hits": 117,
+          "pairs": 620,
+          "bps": 1887
+        },
+        {
+          "model": "icon_seamless",
+          "hits": 91,
+          "pairs": 800,
+          "bps": 1138
+        },
+        {
+          "model": "gem_global",
+          "hits": 0,
+          "pairs": 420,
+          "bps": 0
+        }
+      ],
+      "det": [
+        {
+          "model": "ecmwf_ifs025",
+          "hits": 2,
+          "pairs": 20,
+          "bps": 1000
+        },
+        {
+          "model": "gfs_seamless",
+          "hits": 12,
+          "pairs": 20,
+          "bps": 6000
+        },
+        {
+          "model": "icon_seamless",
+          "hits": 6,
+          "pairs": 20,
+          "bps": 3000
+        },
+        {
+          "model": "gem_seamless",
+          "hits": 0,
+          "pairs": 20,
+          "bps": 0
+        }
+      ],
+      "mean": {
+        "model": "mean",
+        "hits": 4,
+        "pairs": 20,
+        "bps": 2000
+      },
+      "p_ens_bps": 928,
+      "p_det_bps": 2500,
+      "p_mean_bps": 2000,
+      "opening_raw_bps": 2000,
+      "opening_bps": 3000,
+      "clamped": true
+    },
+    {
+      "line_mm": 266,
+      "why": [
+        "fair_up"
+      ],
+      "ens": [
+        {
+          "model": "ecmwf_ifs025",
+          "hits": 41,
+          "pairs": 1020,
+          "bps": 402
+        },
+        {
+          "model": "gfs025",
+          "hits": 88,
+          "pairs": 620,
+          "bps": 1419
+        },
+        {
+          "model": "icon_seamless",
+          "hits": 61,
+          "pairs": 800,
+          "bps": 763
+        },
+        {
+          "model": "gem_global",
+          "hits": 0,
+          "pairs": 420,
+          "bps": 0
+        }
+      ],
+      "det": [
+        {
+          "model": "ecmwf_ifs025",
+          "hits": 1,
+          "pairs": 20,
+          "bps": 500
+        },
+        {
+          "model": "gfs_seamless",
+          "hits": 10,
+          "pairs": 20,
+          "bps": 5000
+        },
+        {
+          "model": "icon_seamless",
+          "hits": 5,
+          "pairs": 20,
+          "bps": 2500
+        },
+        {
+          "model": "gem_seamless",
+          "hits": 0,
+          "pairs": 20,
+          "bps": 0
+        }
+      ],
+      "mean": {
+        "model": "mean",
+        "hits": 3,
+        "pairs": 20,
+        "bps": 1500
+      },
+      "p_ens_bps": 646,
+      "p_det_bps": 2000,
+      "p_mean_bps": 1500,
+      "opening_raw_bps": 1500,
+      "opening_bps": 3000,
+      "clamped": true
+    }
+  ],
+  "fair": {
+    "line_mm": 165,
+    "label": "7 in (16.5 cm)",
+    "grid": "inch",
+    "p_raw_bps": 5000
+  },
+  "model_spread": {
+    "min": {
+      "model": "gem_seamless",
+      "cm": 6
+    },
+    "max": {
+      "model": "gfs_seamless",
+      "cm": 24
+    },
+    "ratio": 4
+  },
+  "line_scan": [
+    {
+      "set": "ens",
+      "model": "pooled",
+      "nearest_50_mm": 110,
+      "band_25_35_mm": [
+        150,
+        160,
+        170
+      ]
+    },
+    {
+      "set": "det",
+      "model": "pooled",
+      "nearest_50_mm": 150,
+      "band_25_35_mm": [
+        210,
+        220,
+        230,
+        240
+      ]
+    },
+    {
+      "set": "mean",
+      "model": "mean",
+      "nearest_50_mm": 170,
+      "band_25_35_mm": [
+        190,
+        200,
+        210,
+        220
+      ]
+    },
+    {
+      "set": "ens",
+      "model": "ecmwf_ifs025",
+      "nearest_50_mm": 110,
+      "band_25_35_mm": [
+        150,
+        160
+      ]
+    },
+    {
+      "set": "ens",
+      "model": "gfs025",
+      "nearest_50_mm": 160,
+      "band_25_35_mm": [
+        200,
+        210
+      ]
+    },
+    {
+      "set": "ens",
+      "model": "icon_seamless",
+      "nearest_50_mm": 140,
+      "band_25_35_mm": [
+        170,
+        180
+      ]
+    },
+    {
+      "set": "ens",
+      "model": "gem_global",
+      "nearest_50_mm": 50,
+      "band_25_35_mm": [
+        70
+      ]
+    },
+    {
+      "set": "det",
+      "model": "ecmwf_ifs025",
+      "nearest_50_mm": 130,
+      "band_25_35_mm": [
+        160,
+        170
+      ]
+    },
+    {
+      "set": "det",
+      "model": "gfs_seamless",
+      "nearest_50_mm": 260,
+      "band_25_35_mm": [
+        310,
+        320,
+        330,
+        340,
+        350
+      ]
+    },
+    {
+      "set": "det",
+      "model": "icon_seamless",
+      "nearest_50_mm": 200,
+      "band_25_35_mm": [
+        230,
+        240,
+        250,
+        260
+      ]
+    },
+    {
+      "set": "det",
+      "model": "gem_seamless",
+      "nearest_50_mm": 70,
+      "band_25_35_mm": [
+        80,
+        90
+      ]
+    }
+  ],
+  "requested_mm": [],
+  "station_check": {
+    "anchors": [
+      {
+        "local": "2026-12-04 08:00",
+        "at": "1796400000",
+        "mm": 508,
+        "n_valid": 5,
+        "why": null
+      },
+      {
+        "local": "2026-12-03 08:00",
+        "at": "1796313600",
+        "mm": 508,
+        "n_valid": 5,
+        "why": null
+      },
+      {
+        "local": "2026-12-02 08:00",
+        "at": "1796227200",
+        "mm": 508,
+        "n_valid": 5,
+        "why": null
+      },
+      {
+        "local": "2026-12-01 08:00",
+        "at": "1796140800",
+        "mm": 508,
+        "n_valid": 5,
+        "why": null
+      },
+      {
+        "local": "2026-11-30 08:00",
+        "at": "1796054400",
+        "mm": 508,
+        "n_valid": 5,
+        "why": null
+      },
+      {
+        "local": "2026-11-29 08:00",
+        "at": "1795968000",
+        "mm": 508,
+        "n_valid": 5,
+        "why": null
+      },
+      {
+        "local": "2026-11-28 08:00",
+        "at": "1795881600",
+        "mm": 508,
+        "n_valid": 5,
+        "why": null
+      },
+      {
+        "local": "2026-11-27 08:00",
+        "at": "1795795200",
+        "mm": 508,
+        "n_valid": 5,
+        "why": null
+      },
+      {
+        "local": "2026-11-26 08:00",
+        "at": "1795708800",
+        "mm": 508,
+        "n_valid": 5,
+        "why": null
+      },
+      {
+        "local": "2026-11-25 08:00",
+        "at": "1795622400",
+        "mm": 508,
+        "n_valid": 5,
+        "why": null
+      },
+      {
+        "local": "2026-11-24 08:00",
+        "at": "1795536000",
+        "mm": 508,
+        "n_valid": 5,
+        "why": null
+      },
+      {
+        "local": "2026-11-23 08:00",
+        "at": "1795449600",
+        "mm": 508,
+        "n_valid": 5,
+        "why": null
+      },
+      {
+        "local": "2026-11-22 08:00",
+        "at": "1795363200",
+        "mm": 508,
+        "n_valid": 5,
+        "why": null
+      },
+      {
+        "local": "2026-11-21 08:00",
+        "at": "1795276800",
+        "mm": 508,
+        "n_valid": 5,
+        "why": null
+      }
+    ],
+    "held_back_to": null,
+    "latest_mm": 508,
+    "max_hs_mm": 6000
+  },
+  "blocks": [],
+  "warnings": [],
+  "decision": "open",
+  "responses": [
+    {
+      "name": "deterministic",
+      "url": "https://api.open-meteo.com/v1/forecast?latitude=48.86302&longitude=-121.67785&elevation=1283&hourly=snowfall,precipitation,temperature_2m&models=ecmwf_ifs025,gfs_seamless,icon_seamless,gem_seamless&timezone=GMT&start_date=2026-12-06&end_date=2026-12-08",
+      "status": 200,
+      "bytes": 5299,
+      "sha256": "154ea13dcea550532d48e7b9b66e20586e95c9d1e149a68d8e1a550fceb6c7fa"
+    },
+    {
+      "name": "ensemble:ecmwf_ifs025",
+      "url": "https://ensemble-api.open-meteo.com/v1/ensemble?latitude=48.86302&longitude=-121.67785&elevation=1283&hourly=snowfall&models=ecmwf_ifs025&timezone=GMT&start_date=2026-12-06&end_date=2026-12-08",
+      "status": 200,
+      "bytes": 32000,
+      "sha256": "ba7e7e1c2ef2b78c92e07aa90879757ef3913ca9f99047fab102fcef2b8c3890"
+    },
+    {
+      "name": "ensemble:gfs025",
+      "url": "https://ensemble-api.open-meteo.com/v1/ensemble?latitude=48.86302&longitude=-121.67785&elevation=1283&hourly=snowfall&models=gfs025&timezone=GMT&start_date=2026-12-06&end_date=2026-12-08",
+      "status": 200,
+      "bytes": 20068,
+      "sha256": "df8673b8405a58d9086c24fe2a359c2275c866857ff09d71259a90f4c7f555ab"
+    },
+    {
+      "name": "ensemble:icon_seamless",
+      "url": "https://ensemble-api.open-meteo.com/v1/ensemble?latitude=48.86302&longitude=-121.67785&elevation=1283&hourly=snowfall&models=icon_seamless&timezone=GMT&start_date=2026-12-06&end_date=2026-12-08",
+      "status": 200,
+      "bytes": 25507,
+      "sha256": "992fe858560c2ec320c145160077e658b39a0265135d49c5a57ab83d12d5a837"
+    },
+    {
+      "name": "ensemble:gem_global",
+      "url": "https://ensemble-api.open-meteo.com/v1/ensemble?latitude=48.86302&longitude=-121.67785&elevation=1283&hourly=snowfall&models=gem_global&timezone=GMT&start_date=2026-12-06&end_date=2026-12-08",
+      "status": 200,
+      "bytes": 14030,
+      "sha256": "b78c932a15f3903f4dba9ab03f693fe007565674edd6192ca6deec1130c625eb"
+    },
+    {
+      "name": "station",
+      "url": "https://nwac.us/weather/graph-data?stations=nwac%3A5&vars=snow_depth&from=2026-11-21T14%3A00%3A00.000Z&to=2026-12-04T22%3A00%3A00.000Z&units=default",
+      "status": 200,
+      "bytes": 6362,
+      "sha256": "666bcf921557ee60da1ada492d17d3a4d61fc2ccefc7b25d21162f3348e05bab"
+    }
+  ]
+}

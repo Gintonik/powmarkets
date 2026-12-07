@@ -1,0 +1,17 @@
+# pow.markets oracle checker socket, instance i = a|b|c (docs/oracle.md §19.2): the keeper's way in. The directory
+# /run/pow-oracle comes from tmpfiles.d (`d /run/pow-oracle 0750 root pow-oracle-ipc -`), so two kernel gates
+# stand before any byte reaches a checker: traverse of the directory and write on the socket both need the group
+# pow-oracle-ipc. Only the keeper unit is in that group. No 0666 fallback: if the install probe shows the group does
+# not work for the keeper, the install refuses.
+[Unit]
+Description=pow.markets oracle checker %i socket
+
+[Socket]
+ListenStream=/run/pow-oracle/signer-%i.sock
+SocketUser=root
+SocketGroup=pow-oracle-ipc
+SocketMode=0660
+Accept=no
+
+[Install]
+WantedBy=sockets.target

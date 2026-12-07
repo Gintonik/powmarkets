@@ -1,0 +1,36 @@
+POWSCOUT REPORT v3
+type: PICK
+run_time_utc: 2026-12-02T08:00Z
+storm_id: ALPS-20261204-zermatt
+rank: 1
+region: Alps
+resort: Zermatt
+country: CH
+resort_lat_lon: 45.9763, 7.6586
+resort_timezone: Europe/Zurich
+resort_top_m: 3883
+storm_window_local: 2026-12-04T00:00+01:00/2026-12-07T00:00+01:00
+storm_window_utc: 2026-12-03T23:00Z/2026-12-06T23:00Z
+open_status: open, 30/52 lifts
+models_cm: ICON-EU=45, IFS=38, GFS=30, GEM=unknown
+rain_risk: low
+freezing_level_m: 1400-1800
+wind: strong SW on ridges, Sat
+chance_20cm: 85
+chance_30cm: 65
+chance_50cm: 30
+chance_80cm: 5
+fair_line_cm: 35
+confidence: medium - models agree on timing, ICON wetter
+resort_report_url: https://www.example-resort.com/snow-report
+station_1_name: Gornergrat
+station_1_network: SLF IMIS
+station_1_id: ZER2
+station_1_url: https://example.org/station/ZER2
+station_1_elevation_m: 2700
+station_1_lat_lon: 45.9840, 7.7850
+station_1_distance_km: 1.5
+station_1_updates: every 30 min
+station_1_measures: depth
+notes: anything else useful
+END

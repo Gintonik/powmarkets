@@ -1,0 +1,21 @@
+{
+  "name": "Stevens Pass LP · 21.5cm Dec 10",
+  "symbol": "POW-LP",
+  "description": "LP share of the pool in pow.markets market #3: Will Stevens Pass get at least 21.5 cm of new snow between 2026-12-08 08:00 and 2026-12-10 08:00 (America/Los_Angeles)? Redeemable for a share of the pool after the market settles. Devnet test token, no real value.",
+  "image": "https://pow.markets/brand/tokens/lp.png",
+  "external_url": "https://pow.markets/m/?id=3",
+  "attributes": [
+    {
+      "trait_type": "Market id",
+      "value": "3"
+    },
+    {
+      "trait_type": "Resort",
+      "value": "Stevens Pass"
+    },
+    {
+      "trait_type": "Side",
+      "value": "LP"
+    }
+  ]
+}

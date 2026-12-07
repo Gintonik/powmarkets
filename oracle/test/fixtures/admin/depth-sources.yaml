@@ -1,0 +1,79 @@
+# DEPTH_GAIN fixture entries (docs/oracle.md §20.10 phase 1, hand-settled v4 markets). Example data only.
+# Appended to ./sources.yaml by test/helpers/depth.ts (kept apart so the HN_SUM admin tests never see it).
+# 40: an Alaska SNOTEL-like station read by hand: kind station, settlement manual, network nrcs-snotel
+# (host wcc.sc.egov.usda.gov), America/Anchorage days ending 08:00 local, labelled by their end, inches.
+# Region Testland (no season) so the create-market tests do not depend on the date.
+sources:
+  - id: 40
+    key: snotel-example-mid
+    status: enabled
+    settlement: manual
+    kind: station
+    resort: Alyeska
+    region: Testland
+    name: NRCS SNOTEL Example Mid (AK), hourly snow depth SNWD
+    publisher: USDA NRCS
+    url: https://wcc.sc.egov.usda.gov/nwcc/site/9999
+    named_by_resort: false
+    resort_lat: 60.9706
+    resort_lon: -149.0981
+    resort_base_m: 76
+    resort_top_m: 841
+    station:
+      name: NRCS SNOTEL Example Mid
+      network: nrcs-snotel
+      station_id: "1103:AK:SNTL"
+      lat: 60.9650
+      lon: -149.0900
+      elevation_m: 457
+      distance_km: 0.8
+      data_tz: "Etc/GMT+9" # NRCS dataTimeZone -9.0 (docs/oracle.md §21.12a item 13)
+    history: true
+    metric: DEPTH_GAIN
+    tz: America/Anchorage
+    day: { tz: America/Anchorage, ends_at: "08:00", label: end }
+    units: in
+    decimal_comma: false
+    encoding: utf8
+    markers: { zero: [], trace: [], missing: [""], not_final: [] }
+    max_daily_mm: 1000
+    max_hs_mm: 6000
+    allowed_hosts: ["wcc.sc.egov.usda.gov"]
+    endpoint: https://wcc.sc.egov.usda.gov/awdbRestApi/services/v1/data
+  # 42: a JMA AMeDAS-like station (jma-amedas, www.jma.go.jp), Asia/Tokyo days ending 08:00, cm
+  # (phase-2 settle-manual and depth-anchors tests; JSON point files keyed in JST).
+  - id: 42
+    key: jma-example-sounkyo
+    status: enabled
+    settlement: manual
+    kind: station
+    resort: Kurodake
+    region: Testland
+    name: JMA AMeDAS Example (99999), hourly snow depth
+    publisher: Japan Meteorological Agency
+    url: https://www.jma.go.jp/bosai/amedas/#amdno=99999
+    named_by_resort: false
+    resort_lat: 43.6880
+    resort_lon: 142.9330
+    resort_base_m: 600
+    resort_top_m: 1984
+    station:
+      name: JMA AMeDAS Example 99999
+      network: jma-amedas
+      station_id: "12471"
+      lat: 43.7220
+      lon: 142.9440
+      elevation_m: 640
+      distance_km: 3.88
+    history: true
+    metric: DEPTH_GAIN
+    tz: Asia/Tokyo
+    day: { tz: Asia/Tokyo, ends_at: "08:00", label: end }
+    units: cm
+    decimal_comma: false
+    encoding: utf8
+    markers: { zero: [], trace: [], missing: [""], not_final: [] }
+    max_daily_mm: 1000
+    max_hs_mm: 4000
+    allowed_hosts: ["www.jma.go.jp"]
+    endpoint: https://www.jma.go.jp/bosai/amedas/data/point/99999/YYYYMMDD_HH.json

@@ -1,0 +1,48 @@
+node_modules
+dist
+package-lock.json
+# recorded provider pages and replies: kept byte-identical (sha256-pinned)
+test/fixtures/sources/jma/
+test/fixtures/sources/acis/
+test/fixtures/sources/resorts/
+# NWAC graph-data bodies, derived from the real responses (test/fixtures/depth/nwac/README.md), kept as served
+test/fixtures/depth/nwac/*.json
+# the fitted table is written by the tool as plain JSON.stringify output (checked byte for byte by the PO8 test)
+tools/opening-odds/data/factors.json
+# raw station bodies, byte for byte as fetched (fast station setup fixtures)
+test/fixtures/formats/*/body-*
+test/fixtures/formats/*/awdb-*
+# SLF IMIS bodies, derived from the real responses (test/fixtures/depth/slf-imis/README.md), kept as served (one is invalid JSON on purpose)
+test/fixtures/depth/slf-imis/*.json
+test/fixtures/depth/slf-imis/README.md
+# South Tyrol bodies, real responses and derived refusal cases (test/fixtures/depth/suedtirol-meteo/README.md), kept as served
+test/fixtures/depth/suedtirol-meteo/*.json
+# GeoSphere TAWES CSV bodies, kept as served (test/fixtures/depth/geosphere-tawes/README.md)
+test/fixtures/depth/geosphere-tawes/*.json
+test/fixtures/depth/geosphere-tawes/*.csv
+# Lawinenwarndienst Bayern bodies, real responses (test/fixtures/depth/lwd-bayern/README.md), kept as served
+test/fixtures/depth/lwd-bayern/*.json
+test/fixtures/depth/lwd-bayern/README.md
+# ARPAV bodies, real responses (test/fixtures/depth/arpav/README.md) and derived format cuts, kept as served
+test/fixtures/depth/arpav/*.json
+test/fixtures/depth/arpav/README.md
+test/fixtures/formats/arpav/*.json
+# BC ASWS and BC-TRAN fixtures: real bodies and extracts kept as served (test/fixtures/depth/bc-asws/README.md)
+test/fixtures/depth/bc-asws/*.json
+test/fixtures/depth/bc-asws/README.md
+test/fixtures/depth/swob-bc-tran/README.md
+# JMA AMeDAS point files for Koganeyu 14191, real responses (test/fixtures/depth/jma-14191/README.md), kept as served
+test/fixtures/depth/jma-14191/*.json
+# JMA AMeDAS point files for Kutchan 16217 (Niseko, source 485) and Kimobetsu 16286 (Rusutsu, source 486), real responses (README.md in each dir), kept as served
+test/fixtures/depth/jma-16217/*.json
+test/fixtures/depth/jma-16286/*.json
+# Avalanche Canada bodies, real responses (test/fixtures/depth/avalanche-canada/README.md), kept as served
+test/fixtures/depth/avalanche-canada/*.json
+test/fixtures/depth/avalanche-canada/README.md
+# storm-watch station tests: a frozen copy of the fitted table, byte for byte as the tool writes it (pinned to history.json)
+test/fixtures/storm-watch/table/factors.json
+# JMA AMeDAS Ikutora 12691 (Tomamu, source 483), Sukayu 31482 (Hakkoda, source 467) and NRCS SNOTEL Phillips Bench 689
+# (Jackson Hole, source 441), real responses (README.md in each dir), kept as served
+test/fixtures/depth/jma-12691/*.json
+test/fixtures/depth/jma-31482/*.json
+test/fixtures/depth/snotel-689/*.csv

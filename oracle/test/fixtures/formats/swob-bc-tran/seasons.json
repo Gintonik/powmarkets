@@ -1,0 +1,97 @@
+[
+  {
+    "body": "body-2026-12-03-1600.xml",
+    "url": "https://dd.weather.gc.ca/today/observations/swob-ml/partners/bc-tran/20261203/31321/2026-12-03-1600-bc-tran-31321-AUTO-swob.xml",
+    "content_type": "application/xml",
+    "fetched_at": "2026-12-04T19:50:00Z",
+    "label": "Southridge 31321 hour 2026-12-03T16:00:00Z",
+    "result": {
+      "ok": true,
+      "days": [
+        {
+          "day": "2026-12-03",
+          "mm": 710,
+          "final": true,
+          "stamp": "2026-12-03T16:00:00Z"
+        }
+      ],
+      "stamp": "2026-12-03T16:00:00Z"
+    }
+  },
+  {
+    "body": "body-2026-12-03-1800.xml",
+    "url": "https://dd.weather.gc.ca/today/observations/swob-ml/partners/bc-tran/20261203/31321/2026-12-03-1800-bc-tran-31321-AUTO-swob.xml",
+    "content_type": "application/xml",
+    "fetched_at": "2026-12-04T19:50:00Z",
+    "label": "Southridge 31321 hour 2026-12-03T18:00:00Z",
+    "result": {
+      "ok": true,
+      "days": [
+        {
+          "day": "2026-12-03",
+          "mm": 700,
+          "final": true,
+          "stamp": "2026-12-03T18:00:00Z"
+        }
+      ],
+      "stamp": "2026-12-03T18:00:00Z"
+    }
+  },
+  {
+    "body": "body-2026-12-04-1400.xml",
+    "url": "https://dd.weather.gc.ca/today/observations/swob-ml/partners/bc-tran/20261204/31321/2026-12-04-1400-bc-tran-31321-AUTO-swob.xml",
+    "content_type": "application/xml",
+    "fetched_at": "2026-12-04T19:50:00Z",
+    "label": "Southridge 31321 hour 2026-12-04T14:00:00Z",
+    "result": {
+      "ok": true,
+      "days": [
+        {
+          "day": "2026-12-04",
+          "mm": 720,
+          "final": true,
+          "stamp": "2026-12-04T14:00:00Z"
+        }
+      ],
+      "stamp": "2026-12-04T14:00:00Z"
+    }
+  },
+  {
+    "body": "body-2026-12-04-1600.xml",
+    "url": "https://dd.weather.gc.ca/today/observations/swob-ml/partners/bc-tran/20261204/31321/2026-12-04-1600-bc-tran-31321-AUTO-swob.xml",
+    "content_type": "application/xml",
+    "fetched_at": "2026-12-04T19:50:00Z",
+    "label": "Southridge 31321 hour 2026-12-04T16:00:00Z",
+    "result": {
+      "ok": true,
+      "days": [
+        {
+          "day": "2026-12-04",
+          "mm": 710,
+          "final": true,
+          "stamp": "2026-12-04T16:00:00Z"
+        }
+      ],
+      "stamp": "2026-12-04T16:00:00Z"
+    }
+  },
+  {
+    "body": "body-2026-12-04-1800.xml",
+    "url": "https://dd.weather.gc.ca/today/observations/swob-ml/partners/bc-tran/20261204/31321/2026-12-04-1800-bc-tran-31321-AUTO-swob.xml",
+    "content_type": "application/xml",
+    "fetched_at": "2026-12-04T19:50:00Z",
+    "label": "Southridge 31321 hour 2026-12-04T18:00:00Z",
+    "result": {
+      "ok": true,
+      "days": [
+        {
+          "day": "2026-12-04",
+          "mm": 700,
+          "final": true,
+          "stamp": "2026-12-04T18:00:00Z"
+        }
+      ],
+      "stamp": "2026-12-04T18:00:00Z"
+    }
+  }
+]
