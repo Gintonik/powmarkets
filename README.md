@@ -150,16 +150,16 @@ To work on the repo, enable the pre-commit gate once: `git config core.hooksPath
 
 ## Tests and security
 
-Measured on a clean clone, following the quickstart above:
+Measured on a fresh clone of this repository, following the quickstart above:
 
 | Suite | Tests | What it covers |
 | --- | ---: | --- |
 | Program, unit and property (Rust) | 107 | AMM math with proptest properties, account and state checks |
 | Program, integration (LiteSVM) | 500 | every instruction and refusal, plus random mixed sequences checking the invariants |
-| Oracle (TypeScript) | 12,447 | station parsers and golden vectors, settlement rules, checkers and signing, admin tools |
-| Services (TypeScript) | 2,924 | keeper, fee relay, faucet and web API; 3 skipped because they need root |
-| Web app (TypeScript) | 941 | quotes, market states, wallet and sign-in flows, display rules |
-| **Total** | **16,919** | |
+| Oracle (TypeScript) | 12,549 | station parsers and golden vectors, settlement rules, checkers and signing, admin tools |
+| Services (TypeScript) | 2,932 | keeper, fee relay, faucet and web API; 3 skipped because they need root |
+| Web app (TypeScript) | 1,000 | quotes, market states, wallet and sign-in flows, display rules |
+| **Total** | **17,088** | |
 
 - **Spec first, tests first.** [`SPEC.md`](SPEC.md) and the component specs define every instruction, account
   check, error and invariant. Tests are written from the spec, independently of the code, before the code exists.
