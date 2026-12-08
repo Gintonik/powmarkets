@@ -18,7 +18,7 @@
   <a href="docs/README.md">All docs</a>
 </p>
 
-> 🏔️ Built for the **Solana Perps & Prediction Markets Hackathon** (Dec 2026)
+> 🏔️ Built for the **Solana Perps & Prediction Markets Hackathon** (Dec 2026)\
 > ▶️ **[2-minute demo](https://youtu.be/sb-wDUlWkzI)** · 🌐 **[Try it live on devnet](https://pow.markets)** · 🗺️ **[POW Map](https://map.pow.markets)**
 
 ## 60-second tour for judges
