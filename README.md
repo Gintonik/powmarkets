@@ -18,10 +18,14 @@
   <a href="docs/README.md">All docs</a>
 </p>
 
-<p align="center">
-  <a href="https://youtu.be/sb-wDUlWkzI"><img src="https://img.youtube.com/vi/sb-wDUlWkzI/maxresdefault.jpg" alt="Watch the 3-min pitch on YouTube" width="640" /></a><br/>
-  <a href="https://youtu.be/sb-wDUlWkzI"><b>▶ Watch the 3-min pitch</b></a>
-</p>
+> 🏔️ Built for the **Solana Perps & Prediction Markets Hackathon** (Dec 2026)
+> ▶️ **[2-minute demo](https://youtu.be/sb-wDUlWkzI)** · 🌐 **[Try it live on devnet](https://pow.markets)** · 🗺️ **[POW Map](https://map.pow.markets)**
+
+## 60-second tour for judges
+1. Open pow.markets and sign in with Google or email. An embedded wallet is created and you get 100 test powUSD; fees are relayed, so no SOL is needed.
+2. Open a live market and buy YES or NO.
+3. Open **Rules** and click **Show fingerprint**. The rules hash is stored on-chain when the market opens.
+4. Results come from snow stations: 2 of 3 independent checkers must sign the same station reading, it is verified on-chain, then a 2-hour challenge window. See a settled market such as Kurodake (settled YES at 20 cm); Stevens Pass and Crystal on Dec 10 are the first fully automatic ones.
 
 <p align="center">
   <a href="https://pow.markets/m/?id=3"><img src="docs/images/market.png" alt="A live market on pow.markets: Will Stevens Pass get 8.5 in by Thu, Dec 10?" width="900" /></a>
