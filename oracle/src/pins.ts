@@ -23,6 +23,7 @@ import type { UpdateWindow } from "./schedule.ts";
 import { civilFromDays, daysFromCivil, wallSeconds } from "./days.ts";
 import { ANCHOR_WINDOW_MS, dayRise } from "./depth.ts";
 import { resolveAnchor } from "./depth-snapshots.ts";
+import { meteofranceObsRoundFor, meteofranceObsRoundInput } from "./meteofrance-round.ts";
 import type { Snapshot } from "./depth-snapshots.ts";
 import { isSwobNetwork, type SourceEntry } from "./sources.ts";
 
@@ -121,6 +122,11 @@ export interface IngestCtx {
   learned?: UpdateWindow | null;
   with?: number[];
   /**
+   * Depth only: the slot of the round when it is not the slot of the row that carries the parse (a final Meteo-France
+   * round made of readings fetched in an earlier slot, §20.22 ruling 10). It is the slot_ms / confirmed_slot_ms of a pin.
+   */
+  slotMs?: number;
+  /**
    * Depth alerts only (§20.14.7): true while some non-final market's window `[window_start - 120 min,
    * window_end + 72 h]` covers the instant. Absent = covered. Never read by a pin.
    */
@@ -136,7 +142,7 @@ export interface PinStore {
   reingestDepth(
     src: SourceEntry,
     archive: Archive,
-    ctx?: { cover?: (atMs: number) => boolean },
+    ctx?: { cover?: (atMs: number) => boolean; skipSlots?: ReadonlySet<number> },
   ): { ingested: number[]; skipped: { slot_ms: number; why: string }[]; alerts: PinAlert[] };
   getAnchor(sourceId: number, anchorMs: number): AnchorPin | undefined;
   listAnchors(sourceId: number): AnchorPin[];
@@ -599,7 +605,7 @@ export function openPinStore(
     const maxHs = src.max_hs_mm ?? 0;
     const network = src.station?.network;
     const cover = ctx.cover ?? ((): boolean => true);
-    const slot = row.slot_ms ?? row.fetched_at_ms;
+    const slot = ctx.slotMs ?? row.slot_ms ?? row.fetched_at_ms;
     const afterGap = archive.afterGap(src.id, row.fetched_at_ms);
     const snap: Snapshot = {
       stamp: depth.stamp,
@@ -847,6 +853,7 @@ export function openPinStore(
         throw new Error(`ingest: the body of fetch ${fetchId} is not in the archive (O11)`);
       // A multi-response parse is stored on fetchId; every other row that contributed must exist and be archived.
       const ids = new Set<number>([fetchId]);
+      let memberBadClock = false;
       for (const w of ctx.with ?? []) {
         const wr = archive.getFetch(w);
         if (wr === undefined) throw new Error(`ingest: unknown fetch ${w} in ctx.with`);
@@ -854,6 +861,7 @@ export function openPinStore(
           throw new Error(`ingest: fetch ${w} belongs to another source`);
         if (archive.readBody(wr.body_sha256) === null)
           throw new Error(`ingest: the body of fetch ${w} is not in the archive (O11)`);
+        if (wr.clock_ok === false) memberBadClock = true;
         ids.add(w);
       }
       const bodies: string[] = [];
@@ -864,7 +872,8 @@ export function openPinStore(
       if (src.settlement === "manual") return empty("manual");
       if (db.prepare("SELECT 1 AS x FROM ingested WHERE fetch_id = ?").get(fetchId) !== undefined)
         return empty("duplicate");
-      if (row.clock_ok === false || ctx.clockOk === false) {
+      // a round that holds ANY row whose clock check failed never pins (audit: not only the row that carries the parse)
+      if (row.clock_ok === false || memberBadClock || ctx.clockOk === false) {
         // A fetch whose clock check failed never pins, not even when it is ingested again later.
         db.prepare("INSERT INTO ingested (fetch_id) VALUES (?)").run(fetchId);
         return empty("clock_skew");
@@ -910,6 +919,68 @@ export function openPinStore(
         const day = new Date(slot).toISOString().slice(0, 10);
         return (wanted?.requests(src, day, day, slot) ?? []).map((q) => q.url);
       };
+      if (src.station?.network === "meteofrance-obs") {
+        // §20.22 ruling 12: a round is the accepted answers of the day's hours, some from an earlier slot; it is
+        // rebuilt from the archived rows exactly as the checker built it (src/meteofrance-round.ts)
+        // slots with an attempt but no row count too: a final round whose every call failed still pins from the
+        // readings of the earlier slot (ruling 10)
+        const slots = [
+          ...new Set([
+            ...archive.listFetches(src.id).flatMap((r) => (r.slot_ms === null ? [] : [r.slot_ms])),
+            ...archive.attemptSlots(src.id),
+          ]),
+        ].sort((a, b) => a - b);
+        for (const slot of slots) {
+          // a slot the live checker is still completing (a stop part-way through its round, a restart inside the
+          // slot) is left to it: pinning it now from the readings held would pin a round the restart can finish
+          if (rctx?.skipSlots?.has(slot) === true) {
+            skipped.push({ slot_ms: slot, why: "slot still open" });
+            continue;
+          }
+          try {
+            const round = meteofranceObsRoundFor(
+              archive,
+              src.id,
+              src.station.station_id,
+              src.day.tz,
+              slot,
+              wantOf(slot),
+            );
+            const first = round.first;
+            if (first === undefined) continue;
+            if (
+              db.prepare("SELECT 1 AS x FROM ingested WHERE fetch_id = ?").get(first.id) !==
+              undefined
+            )
+              continue;
+            if (first.row.parse !== null && !first.row.parse.ok) continue;
+            if (first.row.parse === null) {
+              const parser = parserFor(src);
+              if (parser === null) continue;
+              const result = parser.parse(
+                src,
+                meteofranceObsRoundInput(
+                  round.members.map((m) => m.response),
+                  round.capture_ms,
+                ),
+              );
+              archive.setParse(first.id, result, null);
+              if (!result.ok) continue;
+            }
+            const res = store.ingest(src, archive, first.id, {
+              ...(first.row.clock_ok === false ? { clockOk: false } : {}),
+              with: round.members.filter((m) => m.id !== first.id).map((m) => m.id),
+              slotMs: slot,
+              ...(rctx?.cover === undefined ? {} : { cover: rctx.cover }),
+            });
+            alerts.push(...res.alerts);
+            if (res.skipped === null || res.skipped === "clock_skew") done.push(first.id);
+          } catch (e) {
+            skipped.push({ slot_ms: slot, why: e instanceof Error ? e.message : "unknown" });
+          }
+        }
+        return { ingested: done, skipped, alerts };
+      }
       const rounds: { slot: number; rows: FRow[]; last: number }[] = [];
       for (const r of archive.listFetches(src.id)) {
         if (r.slot_ms === null) continue;

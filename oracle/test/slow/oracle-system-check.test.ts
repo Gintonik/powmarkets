@@ -230,6 +230,17 @@ describe("check: a fresh server", () => {
     assert.match(r.output, /skip/i, "the note does not say the probe is skipped");
   });
 
+  it("every sandbox probe carries --collect (a failed probe leaves no failed transient unit behind)", () => {
+    const waited = probes(r).filter((c) => c.args.includes("--wait"));
+    assert.ok(
+      waited.length > 0,
+      `no waited probe
+${show(r)}`,
+    );
+    for (const c of waited)
+      assert.ok(c.args.includes("--collect"), `probe without --collect: ${c.args.join(" ")}`);
+  });
+
   it("checker probes: loopback 2019 and 8787-8790, [::1], every private range unreachable; resolver stub answers", () => {
     const all = checkerProbes(repo, r).map(text).join("\n");
     for (const p of ["2019", "8787", "8788", "8789", "8790"])

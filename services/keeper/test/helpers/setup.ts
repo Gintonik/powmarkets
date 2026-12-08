@@ -15,7 +15,6 @@ import type { ObservationSource } from "../../src/observation.ts";
 import { NoneObservationSource } from "../../src/observation.ts";
 import type { ReportSigner } from "../../src/signers.ts";
 import {
-  ATA_PROGRAM_ID,
   COMPUTE_BUDGET_PROGRAM_ID,
   ED25519_PROGRAM_ID,
   IDL_PATH,
@@ -121,8 +120,9 @@ export function assertKeeperTransaction(tx: VersionedTransaction, keeper: Public
     "S1: the keeper key is the only signer and the fee payer",
   );
   assert.equal(tx.message.addressTableLookups.length, 0, "no address lookup tables");
-  const allowed = [PROGRAM_ID, ED25519_PROGRAM_ID, COMPUTE_BUDGET_PROGRAM_ID, ATA_PROGRAM_ID].map(
-    (p) => p.toBase58(),
+  // v0.13: no ATA program any more (void_stale_dispute pays the bond to the fee vault).
+  const allowed = [PROGRAM_ID, ED25519_PROGRAM_ID, COMPUTE_BUDGET_PROGRAM_ID].map((p) =>
+    p.toBase58(),
   );
   const names: string[] = [];
   for (const ix of decodeTxInstructions(tx)) {
@@ -130,8 +130,6 @@ export function assertKeeperTransaction(tx: VersionedTransaction, keeper: Public
       allowed.includes(ix.programId.toBase58()),
       `S1: program ${ix.programId.toBase58()} not allowed`,
     );
-    if (ix.programId.equals(ATA_PROGRAM_ID))
-      assert.deepEqual([...ix.data], [1], "ATA CreateIdempotent only");
     if (ix.programId.equals(PROGRAM_ID)) {
       const found = idlJson.instructions.find((i) =>
         Buffer.from(i.discriminator).equals(ix.data.subarray(0, 8)),

@@ -6,8 +6,8 @@
 
 The keeper is a small robot that looks at every market every 2 minutes. When the rules allow it, it pushes a
 market to its next step: it confirms a result nobody challenged, calls off (VOID) a market that got no data within
-72 hours, or calls off (VOID) a disputed market the admin did not rule on within 7 days, in which case the
-challenger gets the bond back. A VOID market resolves 50/50: each YES and NO share pays 50¢. It also writes a warning for every
+72 hours, or settles a disputed market nobody ruled on within 7 days: the proposed result stands and the
+challenger's bond goes to the treasury. A VOID market resolves 50/50: each YES and NO share pays 50¢. It also writes a warning for every
 challenge. It also collects two matching signed results from the
 oracle checkers and submits them.
 
@@ -29,7 +29,7 @@ Folder: [`services/keeper`](../../services/keeper) (TypeScript, Node 24). Shared
 - **Reads:** the Clock sysvar (chain time, never the server clock, for chain decisions), the `Config` account and
   every `Market` account, over `KEEPER_RPC_URL` (or `RPC_URL`).
 - **Sends:** at most one transaction per market per cycle: `finalize`, `void_market`, `void_stale_dispute`
-  (with an ATA `CreateIdempotent` for the disputer's bond refund), or `[ed25519] [propose_resolution]`.
+  (the bond goes to the treasury; no disputer account), or `[ed25519] [propose_resolution]`.
 - **Writes:** the alert outbox `KEEPER_DB` (`/var/lib/pow-keeper/keeper.sqlite`) and JSON log lines to journald.
   Alerts (`dispute_new`, `dispute_day5`, `low_sol`, `keeper_error`, signer alerts) go to the log only for now.
 

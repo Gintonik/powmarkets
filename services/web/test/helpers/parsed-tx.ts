@@ -424,12 +424,12 @@ export const ix = {
     disputerUsdc,
     TOKEN_PROGRAM_ID,
   ],
-  voidStaleDispute: (caller: PublicKey, m: MarketKeys, disputerUsdc: PublicKey) => [
+  voidStaleDispute: (caller: PublicKey, m: MarketKeys) => [
     caller,
     CONFIG,
     m.market,
     m.bond,
-    disputerUsdc,
+    FEE_VAULT,
     TOKEN_PROGRAM_ID,
   ],
   withdrawTreasury: (admin: PublicKey, dest: PublicKey) => [

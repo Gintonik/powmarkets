@@ -710,6 +710,14 @@ export function d21Resort(resort: string, stationName: string): string; // `${re
   when the source above has not published that day within 12 hours after its usual publication time; values
   are never averaged or mixed within a day`. The committed golden files hold the full texts and their SHA-256
   computed by an independent tool (`sha256sum`), not by `rulesHash`.
+- **4.6.1 The `disputes` line (SPEC v0.13).** Markets created from v0.13 on carry
+  `disputes: anyone may dispute a proposed result within {dispute_window} seconds by posting {dispute_bond} USDC
+  base units; the dispute is then reviewed and decided; if no decision is made within 604800 seconds after the
+  dispute, the proposed result stands and the deposit goes to the treasury` (`RulesInput.disputeRule = "stands"`,
+  which `rulesInputFor` sets by default). Markets created before carry the older line (`disputeRule` absent, the
+  text above byte for byte). The version label (v2, v3, v4) does not change. `matchRules`, `settle-manual` and
+  `create-market`'s resume check try both lines (new first), so the checkers, the web and the admin tools accept
+  both; `create-market` writes the new line for a new market and keeps the market's own line on a resume.
 
 ### 4.7 Named backup source (v0.9, D22)
 
@@ -895,6 +903,9 @@ Each signer has its own outbox DB.
 | `parser_drift` | signer | any `ok:false` other than `http` (anchors, units, date, range, format, bot page) | `parser_drift:<i>:<source_id>:<UTC date>` |
 | `source_revision` | signer | a pinned day's value changed (silent edit or correction) | `source_revision:<i>:<source_id>:<day>:<mm>` |
 | `archive_gap` | signer | coverage below the §3.5 minimum | `archive_gap:<i>:<source_id>:<UTC date>` |
+| `station_silent` (§20.22) | signer | a Météo-France station's final (13:00) round answered only `early` on 2 days in a row | `station_silent:<i>:<source_id>:<UTC date>` |
+| `archive_unwritable` (§20.22) | signer | the Météo-France attempt log could not be written (nothing sent; not a provider failure) | `archive_unwritable:<i>:<source_id>:<UTC date>` |
+| `clock_mark_failed` (§20.22) | signer | a Météo-France slot whose clock check failed late could not be marked bad in the archive (a `clock_bad` gap is tried; both failing needs an operator) | `clock_mark_failed:<i>:<source_id>:<UTC date>` |
 | `stale_value` (v0.9) | signer | date-only stale guard (§3.4 item 3a) | `stale_value:<i>:<source_id>:<day>` |
 | `update_window_moved` (v0.9) | signer | learned update window moved > 30 min (§3.5) | `update_window_moved:<i>:<source_id>:<UTC date>` |
 | `disk_70` (v0.9) | signer | state filesystem ≥ 70% full (§3.5) | `disk_70:<i>:<UTC date>` |
@@ -2091,7 +2102,8 @@ Checks, in order (any failure → exit 2, nothing signed or sent):
     record `state: landed`; print the transaction signature and `dispute_deadline`.
 
 Afterwards the keeper's normal flow applies: `finalize` at `dispute_deadline`, or the admin's ruling after a
-dispute, or `void_stale_dispute` 7 days after an unruled dispute.
+dispute, or `void_stale_dispute` 7 days after an unruled dispute (since SPEC v0.13 the proposed result then stands
+and the bond goes to the treasury).
 
 ### 18.6 Records (JSON, UTF-8, 2-space indent, decimal strings for u64/i64, hex lowercase)
 
@@ -2177,7 +2189,7 @@ Settlement:
 10. **Settle:** the same command without `--dry-run`; type `yes`. Never paste report bytes or signatures anywhere.
 11. **Tell the friends** at once: the summary, the evidence hashes and that they have 2 hours to dispute (12 hours for markets created before 2026-12-03).
 12. **Afterwards:** the keeper finalises when the window ends. If someone disputes, collect the evidence for the project lead, who
-    rules within 7 days (otherwise the market becomes VOID, i.e. it resolves 50/50: each YES and NO share pays 50¢, and the challenger's bond goes back to them). Copy `admin-records/devnet/`
+    rules within 7 days (otherwise, since SPEC v0.13, the proposed result stands and the challenger's bond goes to the treasury). Copy `admin-records/devnet/`
     to the backup.
 
 ### 18.8a `set-opening-price` (devnet; product policy 2026-12-01)
@@ -2216,7 +2228,7 @@ yes|no|void`, `--reason "<text>"` (1–300 characters, no control or format char
 1. Config, cluster guard (devnet or localnet), IDL, program executable; Clock; `Config`; the `Market`.
 2. Status must be `Disputed` (else `refused: market is <status>, not disputed`); `now ≤ disputed_at +
    RULING_TIMEOUT` (604 800 s), else `refused: the ruling deadline has passed; only void_stale_dispute works (the
-   keeper does it)`.
+   keeper does it; the proposed result stands)`.
 3. Print: the market, the proposed outcome, value_mm, observed_until (UTC and local), raw_data_hash, the
    disputer and bond, the chosen outcome with its consequence in plain words (YES/NO: winners get $1 per share;
    VOID: each YES and NO share pays 50¢) and what happens to the bond under the program's rules, the reason, and
@@ -2276,6 +2288,26 @@ runs take no lock.
 43200`, or add `"disputeWindow": "43200"` to `config/devnet.json` by hand. The tool writes the key with sorted
 keys, 2-space indent and a trailing newline, like `cfg_set` in `scripts/devnet/lib.sh`.
 
+### 18.8d `set-dispute-bond` (devnet, 2026-12-07)
+
+`scripts/devnet-set-dispute-bond.sh --amount N` → `oracle/src/admin/set-dispute-bond.ts`. Changes
+`Config.dispute_bond` with the program instruction `set_dispute_bond(amount)` (built by hand: 8-byte discriminator
+‖ u64 LE; accounts `[admin (signer, read-only), config (writable)]`). `amount` is in USDC base units (6 decimals;
+powUSD on devnet), so 50 powUSD is `50000000`. Only markets created after the change copy the new bond; existing
+markets keep theirs. The tool is built like `set-dispute-window` (§18.8c) and shares its lock with `create-market`.
+
+```
+scripts/devnet-set-dispute-bond.sh --amount 50000000 --dry-run   # nothing sent, no key opened, no lock
+scripts/devnet-set-dispute-bond.sh --amount 50000000             # type yes at the prompt
+```
+
+Flags: `--amount <1..2^64-1>` (required), `--admin-key` (the wrapper defaults it to the admin wallet), `--cu-price`,
+`--dry-run`; `--yes` is refused on devnet. The screen shows the current and new bond in base units and powUSD. After
+the send, `Config.dispute_bond` must read the new value (else exit 1) and the `DisputeBondSet` event is printed.
+The record is `admin-records/<cluster>/dispute-bond/<signature>.json` (`kind: "pow.set-dispute-bond/1"`, with
+`old_amount` and `new_amount`). Unlike the window, the config file has no approved-bond field, so nothing is
+written back to it.
+
 ### 18.10 Localnet settlement rehearsal (2026-12-01; the project lead's end-to-end check of hand settlement)
 
 `scripts/localnet-rehearse-settle.sh` (refuses unless the RPC is a fresh local validator it started itself;
@@ -2297,7 +2329,7 @@ manipulation and no change to the program.
 | v2 | A5 redeem: NO holder gets 1.000000 powUSD per share, YES holder 0 (exact base units) | balances exact |
 | v2 | A6 second market: settle YES, a third wallet disputes with the bond, `admin-resolve --outcome no` | `Finalized NO`; bond per program rules; ruling record |
 | v2 | A7 VOID: preloaded market whose window ended 73 h ago; the keeper voids it; redeem pays 0.5 per YES and per NO share | exact 500000 base units per share |
-| v2 | A8 stale dispute: preloaded `Disputed` market 7 days + 1 s old; `void_stale_dispute`; bond returned | VOID; bond back |
+| v2 | A8 stale dispute: preloaded `Disputed` market 7 days + 1 s old; `void_stale_dispute` (SPEC v0.13) | proposal stands; bond to treasury |
 | v2 | A9 leak scan of logs and temp files: no report bytes, signatures or secret keys | clean |
 | v4 | B1–B5 the same for a DEPTH_GAIN test source: `depth-anchors` on saved SNOTEL-style files, `settle-manual --anchor`, POWOBS/3 hash on chain, redeem | as A |
 
@@ -2736,8 +2768,9 @@ remote-signer.ts` (`RemoteSigner implements ReportSigner`) and `quorum.ts`
 **Challenge window, disputes, VOID** (decision table services.md §2.3 unchanged):
 - `Proposed`: nothing to sign; `finalize` at `dispute_deadline` (devnet 2 h; markets created before the v0.12 upgrade on 2026-12-03 keep 12 h).
 - `Disputed`: the keeper never disputes and never rules; it alerts `dispute_new` and `dispute_day5`; the signers
-  write their evidence bundles (§8). After `disputed_at + 7 days` without a ruling, `void_stale_dispute`: the
-  market resolves 50/50 (each YES and NO share pays 50¢) and the challenger's $5 bond goes back to them.
+  write their evidence bundles (§8). After `disputed_at + 7 days` without a ruling, `void_stale_dispute`: since SPEC v0.13 the
+  proposed result stands and the challenger's bond (50 powUSD on markets created after the bond change, 5 before)
+  goes to the treasury.
 - `Trading` at `window_end + 72 h` with no proposal: `void_market` (50/50, each share pays 50¢). The signers
   already refuse from that moment (`too_late`).
 - Final hour before the 72 h limit: propose attempts are never backed off (existing E6); the signers' 60 s
@@ -3256,6 +3289,8 @@ finality: otherwise it resolves only after every day of the window has a value; 
 void: if some day of the window has no value 72 hours after the window end and the threshold was not reached, the market resolves 50/50 (VOID): each YES and each NO share pays 0.5 USDC
 disputes: anyone may dispute a proposed result within {dispute_window, decimal} seconds by posting {dispute_bond, decimal} USDC base units; the admin then decides; if the admin has not decided within 604800 seconds after the dispute, anyone can make the market VOID and the deposit is returned
 ```
+
+(Since SPEC v0.13 a new v4 market carries the newer `disputes` line of §4.6.1 instead of the last line above.)
 
 - `{resort}` is built only by `depthResort(resort, stationName, elevationM)` =
   `` `${resort} (${stationName}, ${elevationM} m, snow-depth station)` ``, ≤ 120 characters, else throws
@@ -4392,6 +4427,323 @@ controlled.
   `parser_drift` alert on a failed parse. Rows later than `fetched_at` are dropped by the snapshot
   builder (not a failed response), as for the other networks.
 - No `suedtirol-meteo` entry is added to `sources.yaml` in this change.
+
+### 20.22 Météo-France observation API reader, keyed
+
+French Alpine (and Pyrenean) markets need Météo-France's automatic snow-depth stations (Nivôse and ski-area
+posts, e.g. AIGUILLES ROUGES-NIVOSE 74056405 above Chamonix, LE CHEVRIL-NIVOSE 73296406 above Tignes, VAL
+THORENS_SAPC 73257005). The free once-a-day bulk files are **not** used: only the
+near-real-time public API, which needs a free key from the owner's account. The reader is built now from the
+official documentation and synthetic fixtures (`oracle/test/fixtures/depth/meteofrance-obs/`, labelled SYNTHETIC)
+and is switched on when the key is installed. Since 2026-12-04 the keyed API has answered: the fixtures also hold
+the RECORDED real responses of AIGUILLES ROUGES-NIVOSE 74056405 (`RECORDED-*`, no key in them; see
+`oracle/test/fixtures/formats/README.md`), and every parser change must keep them passing; the SYNTHETIC files stay
+for the cases the real API has not shown yet.
+
+**Terms (checked 2026-12-04; sources in the notes `meteofrance-dpobs-api.md`):** Licence Ouverte / Etalab 2.0 for
+the data; the portal's terms allow automated use within the subscription quota and ask clients to cache; the key is
+personal and must not be disclosed. Credit: `Source : Météo-France` with the observation time. Data are not
+altered (we store the response bytes as received). Not resort controlled (a national service; some posts sit in ski
+areas, run by Météo-France).
+
+**Network `meteofrance-obs`** (a §20.4 row; replaces the planned `meteofrance-hor`): `DEPTH_GAIN` entries (auto or
+manual, `hand_fallback` on devnet, §20.15), the display recorder and fast station setup (§21:
+`oracle/station-formats/meteofrance-obs.yaml`, parser `depth-meteofrance-obs@1`).
+- **Endpoint** (exactly; nothing else on the host): `https://public-api.meteofrance.fr/public/DPObs/v2/station/horaire?id_station=<ID>&format=json&date=<DATE>`,
+  parameters in that order; `<DATE>` = `YYYY-MM-DDTHH:00:00Z` (UTC, whole hour). `allowed_hosts` = exactly
+  `public-api.meteofrance.fr`. The entry's `endpoint` is the template with the `DATE_ISO` placeholder
+  (`meteofranceObsEndpointFor(id)`). Hourly data only (the 6-minute product is not used).
+- **One reading per call:** the API returns the single record nearest the requested `date`, kept 24 h. A round
+  therefore makes **one call per hour of the anchor window**: for the anchor `a` of the round's local day, the five
+  whole hours `a − 120 min … a + 120 min` (06:00-10:00 local for an 08:00 anchor), converted to UTC. The URLs are
+  deterministic from the anchor, so all checkers ask for the same five URLs (as SWOB's one-file-per-hour rounds,
+  §20.11).
+- **Slots (checkers):** two per day, 11:00 and 13:00 in the entry's `tz` (as `nwac`, §20.18); 13:00 retries only
+  the hours with no accepted reading yet. No other checker requests. `day.ends_at` must be ≤ 08:00 (so a + 120 min
+  is published, not only before, by the 11:00 slot: the hour 11:00 local is not in the API at 11:00); the loader
+  refuses later. Since the API keeps 24 h, a missed day cannot be fetched
+  later: a day with both slots failed has no anchor (`missing`, never 0, §20.3).
+- **Display recorder:** hourly at :07 UTC, one call **without** `date` (the newest reading), kept in its own
+  archive for the "snow so far" line; it never settles anything.
+- **Request budget:** per station per day, at most 3 checkers × 10 + 24 = 54 calls, far under the v2 quota of 100
+  per minute. A 429 is a failed call (no retry inside the slot).
+- **Station id:** `station.station_id` = the 8-digit Météo-France id as text (`^[0-9]{8}$`, leading zeros kept).
+- **Body** (JSON): an array; `[]` = no record (a missing hour, not a station error); otherwise **exactly one**
+  object. Required keys: `geo_id_insee` (string, must equal `station_id`, else refused), `validity_time`
+  (`YYYY-MM-DDTHH:MM:SSZ`), `sss` (number or `null`). All other keys are ignored (the documented key sets differ
+  between the parameter list and the examples). `validity_time` must equal the requested `date` exactly; a record
+  for another time ("nearest available") counts as **no reading** for that hour (not a failure of the round).
+  More than one object, a missing required key, a wrong type, or a non-UTC time → the call is refused (`schema`).
+- **Depth value, integer only:** `sss` is in **metres**. The raw token, grammar `-?\d{1,2}(\.\d{1,4})?` or `null`;
+  exponent, `NaN`, strings → refused. **mm = the magnitude of m × 1000 cut to an integer (toward zero), then the
+  sign** (`0.87` → 870, `1.2345` → 1234, `-0.004` → -4). `null` → no reading. §20.3 item 1 then applies (-50 ≤ mm
+  ≤ 0 reads as 0) and `max_hs_mm` is checked by the engine, as for every network.
+- **Anchor:** the §20.3 rule unchanged: ≥ 3 valid readings of the 5 hourly calls, lower median, half within 100 mm.
+- **Time zone:** UTC from the body; `data_tz` not allowed. The entry's `tz` is `Europe/Paris`.
+- **Engine ids:** settlement engine `meteofrance-obs@1` (field `sss`); station-format parser
+  `depth-meteofrance-obs@1`; §20.4 pin: host `public-api.meteofrance.fr`, field `sss`.
+- **Attribution:** `name` must start with `Météo-France `, `publisher` exactly `Météo-France`, `url` must start with
+  `https://meteo.data.gouv.fr/` (the station's open-data page). `station_note` ends with
+  `Source : Météo-France.` (kept ≤ 150 characters by hand; the web enforces 200).
+
+**The API key (secret; same rules as the IPC tokens, §19.2/§19.5):**
+- **Never** in a URL (the API also accepts `?apikey=`; we never use it), a log line, an error message, an alert,
+  evidence, a snapshot, a health file or the archive. It is sent only as the request header `apikey: <key>`, only to
+  `public-api.meteofrance.fr`, only on a request whose URL passed the entry's host and endpoint checks. Redirects
+  are not followed for this network (a 3xx is a failed call), so the header never reaches another host. Stored
+  request records keep the URL and the response, never request headers.
+- **Where it lives:** `/etc/credstore/meteofrance-apikey`, root `0400`, installed by the operator (the operator)
+  from the owner's key; never in the repo, `keys/`, `.env`, `config/*.json` or `sources.yaml`.
+- **How processes get it:** systemd `LoadCredential=meteofrance-apikey` on the three checker units
+  (`pow-oracle-signer@.service`) and the display recorder unit (`pow-display-recorder.service`), **never** on a key
+  holder, the keeper or any other unit. The process reads `$CREDENTIALS_DIRECTORY/meteofrance-apikey` once at
+  start: a STRICT ALLOWLIST, `^eyJ[A-Za-z0-9_-]+={0,2}\.[A-Za-z0-9_-]+={0,2}\.[A-Za-z0-9_-]+={0,2}$`, 100-4096
+  characters, after one trailing newline is stripped (the portal's key is a JWT: measured 1530 characters, two dots,
+  starting `eyJ`, the only other characters 4 `=` of base64 padding); everything else is refused (a Solana keypair, a
+  secret as hex or base64 or base58, `NAME=value`, a URL, a PEM, a multi-line file ...); anything else → the network
+  is disabled in that process (`meteofrance_key_invalid` alert once, no request sent). No credential → no
+  `meteofrance-obs` request (`meteofrance_key_missing` logged once per start; entries on the network are then
+  `source_down` as usual).
+- **Installers:**
+  - `scripts/devnet-oracle-system.sh install` writes `LoadCredential=meteofrance-apikey` into the checker template
+    unit **only if** `/etc/credstore/meteofrance-apikey` exists at install time (systemd refuses to start a unit
+    whose credential file is missing); otherwise it omits the line and prints that the Météo-France key is not
+    installed. A key installed later takes effect at the next `install`.
+  - `verify` accepts exactly this extra credential on the checkers (each checker: its own IPC token, plus
+    `meteofrance-apikey` when the line is present); the key holders and the keeper must still load no such
+    credential; the journal scan also looks for the key's value (read by root, compared, never printed). The
+    journal scan covers the checker, key holder and socket units and, since this section, the display recorder unit.
+  - `scripts/devnet-display-system.sh install` does the same for the recorder unit, and its verify step the same check.
+  - A helper `creds --meteofrance-key <file>` (oracle installer, owner's go) copies the key file the operator
+    points at into the credstore with the F10/G7 user-fd copy rules (regular file owned by the user, mode 600/400,
+    ≤ 8192 bytes; root never opens the path; the value is never printed; refuses if the credential exists). It also
+    refuses (nothing is created): a file whose real path is under the repo `keys/`, any `*/pow-markets*/keys/`,
+    `~/pow-markets/keys/`, `~/.config/solana/` or `/etc/credstore/`; a Solana keypair (JSON array of 32 or more byte
+    values; the loader refuses the same shape); a pasted `NAME=value` line, a value with `://`, a bare base58 string
+    of 64-88 characters (clearer messages for the commonest mistakes), and then, as the one test that decides,
+    everything the strict allowlist above does not match (the same pattern and length as the loader's);
+    a value equal to a file already in the credstore (compared by the script, never printed); and any byte other
+    than printable ASCII and one final newline (counted without bash, which drops NUL bytes). A relative path is
+    resolved against the operator's directory when the arguments are read.
+- **Tests and audit:** no test uses a real key; tests use a throwaway value and assert it appears in no URL, log,
+  error, snapshot, evidence or archive row; that the header goes only to the pinned host; that a 3xx is not
+  followed; that units are rendered with/without the line depending on the credstore file; and that `verify`
+  refuses the credential on a key holder or the keeper.
+- **Rulings (test phase, 2026-12-04):**
+  1. Each of the five hours is fetched until it has an accepted reading; the anchor uses all accepted readings of
+     its window, whichever slot (11:00 or 13:00) fetched them. A failed call (http, 429, network) or a refused body
+     for one hour never voids the other hours' readings; only that hour is retried at 13:00.
+  2. Restart catch-up as `nwac`: a checker starting after a slot of the current local day with no recorded attempt
+     for it makes that slot's calls once; never a call outside the two slots otherwise. A slot that a stop
+     interrupted (it has attempts, and hours never attempted) is completed by a restart that is still inside the
+     slot's 15 minutes: only the hours never attempted are asked (the attempt log names its URL), and the round pins
+     once. After those 15 minutes nothing is asked and the round pins from the readings held (final round: 3 or
+     more), with a `stopped` gap. **Runbook: avoid restarting a checker between 13:00 and 13:02 Paris** (and
+     11:00-11:02): a stop in the middle of a round delays its pin until the restart finishes it.
+  3. `day.ends_at` must be a whole hour (and ≤ 08:00) for this network; the loader refuses e.g. 07:30 or 09:00.
+  4. The entry's `units` is `m` (allowed only for `meteofrance-obs`); `tz` must be `Europe/Paris` (loader rule).
+  5. The key file must be a regular file (not a directory or symlink); the 100-4096 characters are
+     counted after stripping one trailing newline.
+  6. The display recorder's hourly :07 UTC fetch is in code (as `nwac`), not in the station-format schedule.
+  7. Station setup (§21) has no key and fails closed for this format (as `nwac` without consent).
+  8. The display installer has no separate verify for the key; only its install render is checked.
+  9. A record with a duplicate key (e.g. two `sss`) refuses that call's body.
+- **Rulings (review and audit, 2026-12-04):**
+  10. **Anchor completeness.** At the 11:00 slot an anchor pins only if all five hours have an accepted answer (a
+      reading, `sss: null`, `[]` or a record for another time; never a failed call or a refused body). Otherwise
+      nothing pins at 11:00 and the 13:00 slot combines the accepted answers of both slots; 13:00 is final (the API
+      keeps 24 h): its combined window counts as reaching a + 120 min and pins from ≥ 3 valid readings (§20.3 rule
+      otherwise unchanged). So every checker pins either from the same complete 11:00 set or from its final 13:00
+      set, never from a partial 11:00 round. Amendments (review and audit, 2026-12-06): (a) *Finality follows the
+      slot.* A round of the 13:00 slot is final even when every call of that slot failed with no response: the round's
+      capture is at least the slot time when an attempt of the slot is archived (the attempt is written before the
+      call), and the crash re-ingest and the evidence bundle go through slots that have an attempt but no row.
+      (b) *A record for an earlier hour is not an answer at 11:00.* The API answers the hour asked for with the nearest
+      record; a record whose `validity_time` is before the hour asked for means that hour is not published yet. It
+      does not count as answered (kind `early`), is asked again at 13:00 and is never part of a round (at 13:00 it is
+      still no answer; the final round then pins from the hours that did answer). (c) `complete` means exactly the five
+      anchor hours (a - 120 min ... a + 120 min), not any five distinct hours; the verifier takes the capture of a
+      round as the latest over its files.
+  11. **Pacing.** The quota (100 calls a minute) is per KEY and the key is shared by the 3 checkers and the display
+      recorder, so each process waits ≥ 2800 ms (4 × 700 ms) between two calls to the host: at most 22 calls a minute
+      per process, 88 for the four, whatever the start times (the host is in the fetcher's table of paced hosts,
+      shared by every fetcher of the process, as GeoSphere; robots.txt and redirect hops count). A round is at most 5
+      calls, so a station costs ≤ 14 s of a lane per slot: the lane has to finish its 11:00 round long before 13:00,
+      so keep **at most 50 stations** (about 12 minutes per slot, and 50 recorder calls an hour = 2.5 minutes of the
+      recorder's pause); more stations need a larger quota or a longer pause. A response body is capped at 64 KiB for
+      the host. Each checker starts its slot calls after
+      a random 0-60 s delay; each call times out after 10 s. A slow API can never delay another network's slot: the
+      Météo-France sources are one host lane of the checker (§19, host lanes), their rounds run inside that lane
+      and are never awaited by the tick, the market scan or another lane.
+  12. **Evidence and restart.** A round's evidence and its crash re-ingest are built from exactly the fetch ids the
+      round used (its accepted answers, `sss: null` bodies included; failed or refused calls excluded).
+  13. **Display "snow so far".** The recorder resolves a day's anchor from that day's hourly captures together.
+      A fresh recorder with nothing archived fetches at once.
+  14. **Key hygiene.** The display installer hides `/run/credentials` from the station validator and probe units;
+      the recorder unit has `LimitCORE=0`; `verify` refuses any `ImportCredential=` line on any unit of the system and
+      any `LoadCredential=` line of the form `name:path`, and any `LoadCredentialEncrypted=`, `SetCredential=` or
+      `SetCredentialEncrypted=` line (indented or not); the echo scrub also covers JSON-escaped and percent-encoded forms and response headers; the
+      `meteofrance_key_invalid` alert subject carries the date.
+  15. A record for another time is "no reading" before its `sss` token is parsed. `day.ends_at` must be 05:00-08:00
+      (no non-existent DST times). `robots.txt` on the host is fetched without the key (no other path).
+  16. **One entry per station.** The loader refuses a second non-retired `meteofrance-obs` entry on the same station
+      and settlement kind (a manual entry and its auto twin may share a station), as for `nwac`: every entry costs its
+      own calls.
+  17. **Round 2 (audit and review, 2026-12-06).** (a) A row whose clock check failed (`clock_ok` false) is never a
+      member of a round: the live round, the crash re-ingest and the evidence bundle all build it with one function
+      (`meteofranceObsRoundFor`), the hour is asked again, and `pins.ingest` refuses a round with any such row. (b) At
+      the 11:00 slot a record for a LATER hour than asked is not an answer, like an earlier one (kind `early`); at 13:00
+      it is an accepted empty answer. (c) *Superseded by 18(d).* A stop (SIGTERM) sends no further request of the round. After a restart a slot with
+      an archived attempt is not caught up, so no URL is asked twice in a slot. (d) `depth_stale` is measured from
+      a + 120 min. A round where every asked hour answered `early` is not a failed round and leaves no gap. A pending 11:00 round replaced by the 13:00 slot (its lane was
+      busy) is a gap of its own. A final pin made of earlier readings carries the 13:00 `slot_ms` and
+      `confirmed_slot_ms` and never overwrites the parse of the 11:00 row.
+  18. **Round 3 (audit and review, 2026-12-06).** (a) The key shape is the strict allowlist of "How processes get it"
+      (the same pattern in the loader and in `creds --meteofrance-key`). (b) A slot is *tainted* when any of its rows
+      or attempts was recorded with a bad clock (the attempt log keeps the clock check): the round function gives
+      it no `first`, so no live ingest, re-ingest or evidence snapshot comes from it; evidence and pins agree. (c) A
+      restart folds the attempt slots into `lastSlot`, so a slot with only attempts is not run again. (d) A stop
+      part-way through a round is neither a failed round nor a gap, and pins nothing live: the restart finishes the
+      slot (item 2 above), else the re-ingest pins what is held and a `stopped` gap records the missing hours. (e) A
+      pending slot replaced because its lane was busy is a `lane_busy` gap (`archive_gap` alert subject ends
+      `:lane_busy`; the other gap reasons are `fetch_failed`, `process_down`, `skipped`, `stopped`, and from round 5
+      `unwritable`). (f) `station_silent`
+      alert (`station_silent:<i>:<source_id>:<UTC day>`): a day counts only when NO hour of the whole day has a
+      reading, i.e. the final (13:00) round answered only `early` and no earlier slot of that day brought a reading
+      (so a station that runs a steady few hours late is not silent); two such days in a row alert. A reading, an
+      empty answer or a failed call resets it; kept in memory, so a restart starts the count again. (g) The fetcher re-checks the caller's `cancelled()` after the pacing wait and
+      before the send (outcome `cancelled`, the attempt dropped), so a queued call is never sent after a stop. (h) The
+      display recorder writes an attempt (cap 2 in a rolling hour) before each Meteo-France call and seeds its next
+      fetch from the last attempt, so a failed call is not asked again by a restart inside the hour. (i) `verify`
+      normalises `systemctl cat` text first (backslash continuations joined, whitespace around `=` and indentation
+      dropped, comments ignored) before it looks for `ImportCredential=`, `LoadCredentialEncrypted=`, `SetCredential=`,
+      `SetCredentialEncrypted=` or a `LoadCredential=` with a `:path`.
+  19. **Round 4 (audit and review, 2026-12-07).** (a) The key allowlist runs FIRST in `creds --meteofrance-key`; the
+      clearer messages (`NAME=value`, URL, base58, keypair) are chosen only for a value that failed it (a real key
+      with a padded first part and no `-` or `_` also looks like `NAME=value`). (b) In unit text a comment line
+      (`#`, `;`) is dropped before the continuation test, as systemd does: a comment ending in a backslash swallows
+      nothing, and a comment inside a continuation is skipped. (c) A stop while `robots.txt` waits on the pacer is
+      `cancelled` and is not cached as a robots failure. (d) The slot a restart can still complete (`open`) and the
+      older interrupted slots (`late`) are decided ONCE per source at startup, from one reading of the clock: the
+      re-ingest leaves the open slot alone and the resume asks its missing hours, so a slot a restart can still complete
+      is normally pinned by the resumed round. (e) The clock check is read again before each attempt, each row and the
+      ingest; the round keeps the AND of the readings (a bad reading marks the following rows `clock_ok` 0 and taints
+      the slot). Rows recorded before the clock went bad each passed their own check and still serve as members of
+      later rounds. (f) Every interrupted slot found at startup (an attempt and an hour never attempted), of the last
+      48 hours and whatever day the restart is, gets a `stopped` gap; `stopped` also covers a round broken by the
+      attempt cap or by an unwritable attempt log. (g) An attempt log that cannot be written raises
+      `archive_unwritable` and counts as no provider failure (no failure count, no `fetch_failed` gap). (h) The
+      display recorder logs `rate_cap` when its Meteo-France attempt cap refuses a call. (i) The echo scrub also covers
+      each `.`-separated part of the key of 20 or more characters.
+  20. **Round 5 (audit and review, 2026-12-07).** (a) `verify` counts unit text by systemd's rules: a line continues
+      only when its trailing backslash run is odd (one backslash is removed), so `Environment=A=foo\\` followed by
+      `ImportCredential=*` still reports the forbidden line; it fails on any CR, NUL or UTF-8 BOM byte in the raw
+      `systemctl cat` bytes (counted through a pipe, never held in a variable). *The `systemctl show` check this
+      item first named was wrong and is replaced by 21(a): on systemd 259 `show` prints `Name=[unprintable]` for
+      these properties even when they are unset.* (b) A clock check that fails at a read after the last call (before the ingest or the
+      depth_stale check) is written to the slot's attempts (`clock_ok` 0) BEFORE the round is built, so the live
+      round, the re-ingest and the evidence bundle all see a tainted slot. *If that write fails, the slot is marked by a
+      `clock_bad` gap instead, see 21(c).* (c) An unwritable attempt log does not
+      skip the ingest: the round is built from what the archive holds (a 13:00 final slot with three readings from
+      11:00 still pins), with no failure count and no `fetch_failed` gap, and a best-effort `unwritable` gap follows
+      the ingest. *The rule is narrowed by 21(b): the ingest happens only when the slot has an attempt on file, the
+      `attempted` parameter this item added to the round function is removed, and the gap is written before the
+      ingest (22(e)).* (d) The display recorder does not write its own
+      cap as the source's last failure, and an unwritable attempt log is logged as `archive_unwritable`, not
+      `rate_cap`. (e) A `dropAttempt` that fails on the cancel path is logged (`attempt_drop_failed`), not thrown.
+      (f) The echo scrub also covers each key part with its `=` padding removed. Not done on purpose: the JWT issuer
+      check, leaving members of tainted slots out of later rounds, and any change to the lookback.
+  21. **Round 6 (audit and review, 2026-12-07).** (a) `verify` asks systemd for the effective credential settings over
+      D-Bus, because `systemctl show` prints `Name=[unprintable]` on systemd 259 whether the property is set or not:
+      `busctl call org.freedesktop.systemd1 /org/freedesktop/systemd1 org.freedesktop.systemd1.Manager GetUnit s
+      <unit>` gives the object path, and `busctl get-property org.freedesktop.systemd1 <path>
+      org.freedesktop.systemd1.Service <Property>` must print exactly `a(say) 0` for `SetCredential` and
+      `SetCredentialEncrypted`, `a(ss) 0` for `LoadCredentialEncrypted` and `ImportCredentialEx`, and `as 0` for
+      `ImportCredential`. A non-zero rc or empty output is a failure (fail closed). `LoadCredential` (`a(ss) N "name"
+      "path" ...`) must be exactly the plain names of the unit text, each with its own name as path, in any order,
+      so the effective setting is checked as well as the `systemctl cat` text. A `systemctl cat` that fails, or
+      cannot be read for its CR/NUL/BOM count, is a failure for every unit of the system; the keeper and the optional
+      display recorder are skipped only under 22(b). The LoadCredential checks of `render_all_units` go through the
+      same normaliser: a `LoadCredential` line beyond the one allowed line is refused at render time in any spelling
+      (indented, spaces around `=`), while a spaced or indented copy of the allowed line `oracle-ipc-token-%i` itself
+      is accepted and gets the network credentials after it. (b) An unwritable attempt log ingests the round only when the slot already has an
+      attempt on file (the throw came on a later call): then the live round, the re-ingest and the evidence bundle
+      read the same archive and agree. When the FIRST attempt of the slot cannot be written, nothing is ingested (a
+      pin the evidence bundle could not back); the `archive_unwritable` alert and the best-effort `unwritable` gap
+      stay, with no failure count and no `fetch_failed` gap. Partial round: if attempts 1 to 3 of a final slot are
+      written and attempt 4 throws, the checker pins from the hours it holds, which can differ from a healthy twin
+      exactly as any partial round does; a restart inside the slot gives no second pin for it (22(e)). (c) If the slot cannot be marked bad (item 18(b), 20(b)),
+      the signer raises `clock_mark_failed` (once per slot) and writes one `clock_bad` gap for the slot, and
+      `meteofranceObsRoundFor` treats a `clock_bad` gap that covers the slot as a tainted slot, like a bad-clock row or
+      attempt: the live round, the re-ingest and the evidence bundle all give it no `first`. If the mark AND the gap
+      both fail the alert is the only trace and an operator must look (the live ingest itself still refuses the round,
+      its clock being bad). (d) The test helpers remove their temporary directories.
+  22. **Round 7 (audit and review, 2026-12-07).** (a) `verify` reads the object path with `Manager.LoadUnit`, not
+      `GetUnit`: GetUnit fails for an installed unit that is inactive (not in memory), which failed verify falsely.
+      LoadUnit changes no state on disk or of a unit. (b) The keeper and the display recorder are skipped only when
+      systemd does not know them (`LoadState` not-found) AND they are not running (`inactive` or `failed`). An empty
+      or failed `systemctl show`, any other LoadState (bad-setting, masked, error) and not-found while active are
+      failures. A `systemctl cat` that fails for a loaded one is a failure too. (c) *Widened by 23(b): any state but inactive or failed.* For every active unit it checks,
+      `verify` lists the file NAMES (never contents) in `/run/credentials/<unit>/` as root and requires exactly the
+      names the unit text gives: a process keeps the credentials of a drop-in removed since it started, even after
+      `daemon-reload`, until the unit restarts. (d) *Replaced by 23(a).* No other loaded service may hold one of this system's credential ids; this was
+      first written as a scan of loaded services that leaves out `[systemd-run]` units, which was wrong: a transient unit
+      needs no unit file, so a unit with that description could still hold the key. (e) The `unwritable` gap is written
+      BEFORE the ingest, like `fetch_failed`, so `after_gap` is the same for the live ingest and for a later
+      re-ingest. Partial rounds: if attempts 1 to 3 of a final slot are written and attempt 4 throws, the checker
+      pins from the hours it holds, which can differ from a healthy twin exactly as any partial round does; a restart
+      inside the slot gives no second pin for it (one anchor pin, no revision). (f) The `clock_bad` gap is
+      written at most once per slot and the alert once, though the clock is read three times in a round.
+  23. **Round 8 (audit and review, 2026-12-07; amended by 24).** (a) The scan of the other units on the host is a
+      **configuration check against setup mistakes** (a second unit that someone gave one of our credentials by hand).
+      It is **not a defence against root**, who can read the credential store directly, and it does not try to be
+      one. A transient unit (`systemd-run`) needs no unit file, so the earlier exclusion of `[systemd-run]`
+      descriptions (22(d)) was wrong and is removed. The unit types read are those with an exec context (service,
+      socket, mount, swap); the others (target, timer, path, slice, scope, device) cannot carry credentials. Every
+      sandbox probe of the installers passes `--collect`, so a failed probe no longer stays behind as a failed
+      transient unit (the live host had 2810 of them). (b) The runtime credential listing uses
+      `find -mindepth 1 -maxdepth 1 -printf '%f\0'` as root, so dot-names show; a name outside `[A-Za-z0-9_.-]` is
+      refused; the unit text already read is reused (no second `systemctl cat`); the message says `holds credentials
+      its unit does not name` (a removed drop-in: restart the unit) or `lacks credentials its unit names` (look at
+      the file in `/etc/credstore`); and every state but inactive or failed is checked (activating, reloading,
+      deactivating). (c) A slot whose round was already ingested live (a row carries the parse of a round captured
+      in the slot) is not `open` at a restart: no further hour is asked for it. The live pin, the re-ingest and the
+      evidence bundle therefore all come from the same hours. If the row that carries the parse could not be written,
+      the slot stays as the archive has it, for the live checker and the re-ingest alike (see 24(d) for the gap).
+      (d) A `systemctl cat` that fails for a checker or a key holder is a `verify` failure with its reason (it used
+      to end the script silently).
+  24. **Round 9 (audit and review, 2026-12-07).** (a) The scan reads EVERY unit that `ListUnits` returns, in any
+      ActiveState: an inactive unit that a timer or a socket starts later gets its credentials then, so the round 8
+      rule that skipped inactive and failed units was wrong and is undone. (`--collect` already removes dead
+      transient units.) (b) The ids are the lists the installer already has (`NET_CRED_NAMES`, `CRED_NAMES`, and
+      the keeper's `keeper-key`), not a copy and not a name pattern. A unit is reported when it names one of them
+      as a `LoadCredential` or `LoadCredentialEncrypted` id, or when the path of such a pair is a credential name
+      of ours (a path that is not absolute is a credential name that systemd looks up in the credential stores), or
+      an absolute path that, after `//`, `.` and `..` are resolved as a STRING (like `realpath -m`; nothing is read),
+      is one of the credential stores or anything below it (`/etc/credstore`, `/etc/credstore.encrypted`,
+      `/run/credstore`, `/run/credstore.encrypted`, `/usr/lib/credstore`, `/usr/lib/credstore.encrypted`,
+      `/run/credentials`), or is a parent of one (`/`, `/etc`, `/run`, `/usr`, `/usr/lib`), or when an
+      `ImportCredential` or `ImportCredentialEx` glob matches one of the ids. **Symlinks and hard links are out of
+      scope**: the scan does not follow them (it is a configuration check, not a defence against root, 23(a)).
+      (c) Runtime sweep of the other units: as root, `find /run/credentials -mindepth 2 -maxdepth 2 -printf '%h/%f\0'` (names only; no file is ever opened or read); one of our ids in the runtime directory of a unit
+      outside the allowed set is a `verify` failure, and so is a listing that cannot be made. (d) A slot that was
+      ingested live (a parse of the round is on file for it, found through a row of the slot or through a member of
+      an earlier slot whose parse carries the slot's capture) is neither resumed nor given a `stopped` gap or an
+      `archive_gap` alert by a restart, so the `after_gap` of the next pin does not depend on when the process
+      restarted. A parse with `ok:false` counts as ingested too: the round was built and refused, and no pin comes
+      from it either way. (e) The runtime listing is safe under `set -e` on its own (the status of `find` is
+      captured inside the substitution). A runtime directory that exists but cannot be listed is a failure even
+      when the unit names no credential; one that does not exist is a failure only when the unit names credentials,
+      and a unit that is still starting (activating, auto-restart, maintenance) is said to be so, with its
+      ActiveState and SubState, instead of being pointed at `/etc/credstore`. (f) The station validator's
+      `systemd-run` probe in `devnet-display-system.sh` carries `--collect` too. The same probes of
+      `devnet-services-system.sh` and `devnet-web-system.sh` are not changed here (listed for a later round).
+- **Error kinds (as every depth network):** the reader throws on any refusal named above (`format`,
+  `parser_drift`, wrong shape or token); the engine reports it as `schema`, and the signer raises its usual
+  `parser_drift` alert on a failed parse. Rows later than `fetched_at` are dropped by the snapshot
+  builder (not a failed response), as for the other networks.
+- No `meteofrance-obs` entry is added to `sources.yaml` in this change; entries follow after the first keyed
+  responses have replaced the synthetic fixtures.
 
 ### 20.23 Austrian avalanche services' SMET reader (LWD Tirol, Vorarlberg, Salzburg, Oberösterreich), consent-gated
 

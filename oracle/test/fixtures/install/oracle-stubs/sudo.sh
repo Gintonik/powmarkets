@@ -50,6 +50,28 @@ if [ "$b0" = readlink ]; then
 fi
 last="${args[${#args[@]}-1]}"
 last="${last%/}"
+# The runtime credential directory of a unit of another system that is "running" in the fake (the keeper) and has no
+# directory on disk: the fake process holds exactly what its installed unit names (as a real unit does), so `test -e`
+# says it exists and `find` lists those names. A unit that is still starting (activating) has no directory yet.
+synth=""
+for a in "${args[@]:1}"; do
+  if [[ $a == */run/credentials/* ]]; then
+    cd_="${a%/}"
+    cu="${cd_##*/}"
+    if [ ! -d "$cd_" ] && ! is_oracle "$cu" && [ -f "$(unit_file "$cu")" ]; then
+      case "$(u_state "$cu")" in inactive | failed | activating | maintenance) ;; *) synth="$cu" ;; esac
+    fi
+  fi
+done
+if [ "$b0" = test ] && [ -n "$synth" ]; then exit 0; fi
+if [ "$b0" = find ] && [ "${args[1]:-}" != "" ] && [[ ${args[1]} == */run/credentials/* ]]; then
+  # STUB_CRED_LS_FAIL=1: listing a runtime credential directory fails
+  [ "$(knob STUB_CRED_LS_FAIL 0)" = 0 ] || { echo "find: cannot read ${args[1]}" >&2; exit 1; }
+  if [ -n "$synth" ]; then
+    unit_props_all "$synth" LoadCredential | sed 's/:.*//' | sort | while IFS= read -r nm; do printf '%s\0' "$nm"; done
+    exit 0
+  fi
+fi
 if [ "$b0" = mv ] && [ -n "${STUB_MV_FAIL_DEST:-}" ] && [ "$last" = "${STUB_MV_FAIL_DEST%/}" ]; then
   echo x >> "$STUB_LOG.mvfail"
   if [ "$(wc -l < "$STUB_LOG.mvfail")" -gt "${STUB_MV_FAIL_SKIP:-0}" ]; then

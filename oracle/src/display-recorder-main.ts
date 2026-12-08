@@ -14,6 +14,7 @@ import {
   systemLookup,
 } from "./fetch.ts";
 import type { FetchFn, LookupFn } from "./fetch.ts";
+import { loadMeteofranceKey } from "./meteofrance-key.ts";
 import { loadSources } from "./sources.ts";
 import { loadFormats } from "./stations.ts";
 import { validateStations } from "./stations-validate.ts";
@@ -209,17 +210,38 @@ function startSync(
   const rawFetch = deps.fetchFn ?? createPinnedFetch(systemLookup);
   // every non-robots request of the recorder is logged per host: the station cap (120 per host per hour) counts them all
   const hostLog = new Map<string, number[]>();
+  // ... and the answers that were a redirect (3xx), per host: the station fetches stop on such a host for an hour
+  const redirectLog = new Map<string, number[]>();
   const baseFetch: FetchFn = (url, init) => {
     const u = new URL(url);
-    if (u.pathname !== "/robots.txt")
-      hostLog.set(u.hostname, [
-        ...(hostLog.get(u.hostname) ?? []).filter((t) => t > now() - HOUR_MS),
-        now(),
-      ]);
-    return rawFetch(url, init);
+    if (u.pathname === "/robots.txt") return rawFetch(url, init);
+    hostLog.set(u.hostname, [
+      ...(hostLog.get(u.hostname) ?? []).filter((t) => t > now() - HOUR_MS),
+      now(),
+    ]);
+    return rawFetch(url, init).then((res) => {
+      if (res.status >= 300 && res.status < 400)
+        redirectLog.set(u.hostname, [
+          ...(redirectLog.get(u.hostname) ?? []).filter((t) => t > now() - HOUR_MS),
+          now(),
+        ]);
+      return res;
+    });
   };
   const robots = memoryRobotsCache();
-  const fetcher = createFetcher({ fetch: baseFetch, lookup, robots, now });
+  // §20.22: the Meteo-France API key, read once at start by src/meteofrance-key.ts (never logged). Without
+  // a valid one no request to its host is ever sent; only the display recorder's own fetcher holds it (the station
+  // bookmarks' fetcher below has none, so a bookmark of the Meteo-France format fails closed).
+  const mfKey = loadMeteofranceKey(env);
+  if (!mfKey.ok && [...sources.values()].some((e) => e.station?.network === "meteofrance-obs"))
+    log(`display-recorder: ${mfKey.error}: no request to the Meteo-France API is sent`);
+  const fetcher = createFetcher({
+    fetch: baseFetch,
+    lookup,
+    robots,
+    now,
+    meteofranceKey: mfKey.ok ? mfKey.key : null,
+  });
 
   // Fast station setup (§21.5, D55): formats load once and a bad one refuses start; bookmarks hot-reload.
   let stations:
@@ -236,6 +258,7 @@ function startSync(
         lookup,
         robots,
         hostLog,
+        redirectLog,
       };
     } catch (e) {
       return refuse("formats", msgOf(e));

@@ -1,5 +1,5 @@
 // Depth bodies of an evidence bundle that carry no station field in the body, or that need the entry (docs/oracle.md
-// §20.20, §20.21, §20.23, §20.24, §20.25, §20.26, §20.27, §20.30): the one dispatch of scripts/verify-evidence.ts. Where the
+// §20.20, §20.21, §20.22, §20.23, §20.24, §20.25, §20.26, §20.27, §20.30): the one dispatch of scripts/verify-evidence.ts. Where the
 // body has no station field the station is bound by the file name inside the bundle (`suedtirol-<SCODE>.json`,
 // `arpav-<codseqst>.json`, `avalanche-canada-<ID>.json`, `lwd-bayern-<ID>.json`, `lwd-smet-<ID>.smet.gz`), which must be this entry's own station id,
 // exactly as the admin depth-anchors tool does. Every body is decoded the one way (`decodeBody`, §20.26); an lwd-smet
@@ -12,6 +12,7 @@ import {
   lwdBayernDepth,
   lwdSmetDepthGz,
   lwdSmetServiceOfUrl,
+  meteofranceObsDepth,
   nwacDepth,
   slfImisDepth,
   suedtirolDepth,
@@ -19,7 +20,7 @@ import {
   tawesDepth,
 } from "./depth-readers.ts";
 import type { DepthParse } from "./depth-readers.ts";
-import { lwdSmetFile, swobFileHour } from "./depth-snapshots.ts";
+import { lwdSmetFile, meteofranceObsFileDate, swobFileHour } from "./depth-snapshots.ts";
 import type { SourceEntry } from "./sources.ts";
 
 /** The networks `parseEvidenceBody` reads (the others of an evidence bundle are read inline by verify-evidence). */
@@ -34,6 +35,7 @@ export const EVIDENCE_BODY_NETWORKS: readonly string[] = Object.freeze([
   "geosphere-tawes",
   "slf-imis",
   "nwac",
+  "meteofrance-obs",
 ]);
 
 /**
@@ -100,5 +102,14 @@ export function parseEvidenceBody(
   if (network === "geosphere-tawes") return tawesDepth(text, { stationId });
   if (network === "slf-imis") return slfImisDepth(text, { code: stationId });
   if (network === "nwac") return nwacDepth(text, { nwacId: stationId });
+  if (network === "meteofrance-obs") {
+    // §20.22: the request date is bound by the file name `mfobs_<YYYYMMDD>T<HH>.json` (the URL is not kept in a bundle)
+    const date = meteofranceObsFileDate(name);
+    if (date === null)
+      throw new Error(
+        "the file name must end with its UTC hour: <capture>_mfobs_<YYYYMMDD>T<HH>.json",
+      );
+    return meteofranceObsDepth(text, { stationId, date });
+  }
   throw new Error(`network ${String(network)} is not read by parseEvidenceBody`);
 }

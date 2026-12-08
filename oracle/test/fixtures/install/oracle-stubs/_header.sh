@@ -89,7 +89,18 @@ loaded() { # a daemon-reload saw the unit's file
 }
 u_state() {
   local k; k="$(ukey "$1")"
-  if [ "$k" = keeper ] || [ "$k" = other ]; then printf active; return; fi
+  if [ "$k" = keeper ]; then
+    # active, unless a test wrote a state for it (deactivating, reloading, ...)
+    local kf="$STUB_LOG.state.other.pow-keeper.service"
+    if [ -f "$kf" ]; then cat "$kf"; else printf active; fi
+    return
+  fi
+  if [ "$k" = other ]; then
+    # a unit of another system: an explicit state file, else active when its unit file is installed, else inactive
+    local f; f="$STUB_LOG.state.other.$(norm_unit "$1")"
+    if [ -f "$f" ]; then cat "$f"; elif [ -f "$(unit_file "$1")" ]; then printf active; else printf inactive; fi
+    return
+  fi
   [ -f "$STUB_LOG.state.$k" ] && cat "$STUB_LOG.state.$k" || printf inactive
 }
 set_state() { printf '%s' "$2" > "$STUB_LOG.state.$(ukey "$1")"; }

@@ -19,7 +19,7 @@ struct S {
 fn disputed_yes() -> S {
     let (mut env, mk, _) = Env::resolution_market();
     env.propose_yes_now(&mk);
-    let d = env.new_wallet(&mk, 20 * USDC);
+    let d = env.new_wallet(&mk, 70 * USDC);
     env.dispute_ok(&d, &mk);
     S { env, mk, d }
 }
@@ -28,7 +28,7 @@ fn disputed_yes() -> S {
 fn disputed_no() -> S {
     let (mut env, mk, _) = Env::resolution_market();
     env.propose_no_at_end(&mk);
-    let d = env.new_wallet(&mk, 20 * USDC);
+    let d = env.new_wallet(&mk, 70 * USDC);
     env.dispute_ok(&d, &mk);
     S { env, mk, d }
 }
@@ -220,7 +220,7 @@ fn admin_resolve_after_the_ruling_deadline_fails_ruling_timeout_passed() {
                     );
                 }
             }
-            // The market is not stuck: anyone voids it now (§8.14).
+            // The market is not stuck: anyone settles it at the proposal now (§8.14, v0.13).
             let (mk, du) = (s.mk, s.d.usdc);
             s.env.void_stale_ok(&mk, du);
         }
@@ -330,7 +330,7 @@ fn admin_cannot_resolve_trading_created_or_finalized() {
     let r = s.env.try_admin_resolve(&mk, Outcome::Yes, d);
     assert_err(&r, "InvalidState", &ctx("second ruling"));
     assert_eq!(s.env.pool_snap(&mk), before);
-    assert_eq!(s.env.balance(&d), 20 * USDC, "bond paid out exactly once");
+    assert_eq!(s.env.balance(&d), 70 * USDC, "bond paid out exactly once");
 }
 
 // ---- check 3: NO only once now >= window_end ----
@@ -414,7 +414,7 @@ fn admin_resolve_other_account_checks() {
         let mk2 = s.env.create_market_default();
         s.env.seed_market(&mk2, 10 * USDC);
         s.env.propose_yes_now(&mk2);
-        let d2 = s.env.new_wallet(&mk2, 20 * USDC);
+        let d2 = s.env.new_wallet(&mk2, 70 * USDC);
         s.env.dispute_ok(&d2, &mk2);
         mk2
     };

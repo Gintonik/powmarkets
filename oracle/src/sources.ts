@@ -40,7 +40,8 @@ export type Engine =
   | "lwd-smet-hs@1"
   | "bc-asws-sd@1"
   | "swob-bc-tran-depth@1"
-  | "avalanche-canada-hs@1";
+  | "avalanche-canada-hs@1"
+  | "meteofrance-obs@1";
 
 export type Network =
   | "meteoswiss"
@@ -61,7 +62,8 @@ export type Network =
   | "lwd-smet"
   | "bc-asws"
   | "swob-bc-tran"
-  | "avalanche-canada";
+  | "avalanche-canada"
+  | "meteofrance-obs";
 
 /** Networks that only a DEPTH_GAIN entry may name. */
 export const DEPTH_ONLY_NETWORKS: readonly Network[] = Object.freeze([
@@ -78,6 +80,7 @@ export const DEPTH_ONLY_NETWORKS: readonly Network[] = Object.freeze([
   "bc-asws",
   "swob-bc-tran",
   "avalanche-canada",
+  "meteofrance-obs",
 ]);
 
 /**
@@ -114,6 +117,19 @@ export const nwacEndpointFor = (nwacId: number): string =>
 /** The SLF IMIS measurements endpoint of a station (§20.19): the last 3 days, 30-minute rows; nothing else on the host. */
 export const slfImisEndpointFor = (code: string): string =>
   `https://measurement-api.slf.ch/public/api/imis/station/${code}/measurements?period_in_days=3`;
+
+/**
+ * The Meteo-France DPObs v2 hourly endpoint of a station (§20.22), as the entry's template: `DATE_ISO` is filled per
+ * request (`YYYY-MM-DDTHH:00:00Z`, UTC). Parameters in this order; nothing else on the host; never an `apikey`.
+ */
+export const meteofranceObsEndpointFor = (id: string): string =>
+  `https://public-api.meteofrance.fr/public/DPObs/v2/station/horaire?id_station=${id}&format=json&date=DATE_ISO`;
+
+/** §20.22: the 8-digit Meteo-France station id as text (leading zeros kept). */
+export const METEOFRANCE_OBS_ID = /^[0-9]{8}$/;
+/** §20.22 attribution: the exact publisher text and the name prefix of a meteofrance-obs entry (NFC). */
+export const METEOFRANCE_OBS_PUBLISHER = "M\u00e9t\u00e9o-France";
+export const METEOFRANCE_OBS_NAME_PREFIX = "M\u00e9t\u00e9o-France ";
 
 /** §20.19: the IMIS station code, e.g. WFJ2, GOR2. */
 export const SLF_IMIS_CODE = /^[A-Z]{3,4}[0-9]$/;
@@ -354,6 +370,7 @@ const ENGINES: readonly Engine[] = [
   "bc-asws-sd@1",
   "swob-bc-tran-depth@1",
   "avalanche-canada-hs@1",
+  "meteofrance-obs@1",
 ];
 
 /** D21 networks, each pinned to one host and one field (§3.1 rule 1). */
@@ -417,6 +434,11 @@ export const NETWORKS: Record<
     host: "weather.prod.avalanche.ca",
     engine: "avalanche-canada-hs@1",
     field: "snowHeight",
+  },
+  "meteofrance-obs": {
+    host: "public-api.meteofrance.fr",
+    engine: "meteofrance-obs@1",
+    field: "sss",
   },
 };
 
@@ -741,6 +763,11 @@ function parseStation(where: string, v: unknown): NonNullable<SourceEntry["stati
         `${where}.data_tz`,
         "not allowed for network avalanche-canada (the times are UTC, §20.30)",
       );
+    if (network === "meteofrance-obs")
+      fail(
+        `${where}.data_tz`,
+        "not allowed for network meteofrance-obs (the times are UTC, §20.22)",
+      );
     if (network !== "nrcs-snotel" && network !== "eccc-swob")
       fail(`${where}.data_tz`, "only allowed for networks nrcs-snotel and eccc-swob");
     const z = str(`${where}.data_tz`, s["data_tz"], 20);
@@ -756,6 +783,14 @@ function parseStation(where: string, v: unknown): NonNullable<SourceEntry["stati
     fail(
       `${where}.station_id`,
       "must be exactly 4 upper-case letters for network eccc-swob (e.g. CWIS)",
+    );
+  if (
+    network === "meteofrance-obs" &&
+    !METEOFRANCE_OBS_ID.test(typeof s["station_id"] === "string" ? s["station_id"] : "")
+  )
+    fail(
+      `${where}.station_id`,
+      'must be the 8-digit Meteo-France station id as text (e.g. "74056405") for network meteofrance-obs',
     );
   if (s["msc_id"] !== undefined) {
     if (network !== "eccc-swob") fail(`${where}.msc_id`, "only allowed for network eccc-swob");
@@ -973,7 +1008,7 @@ function parseEntry(raw: unknown, index: number): SourceEntry {
     units: oneOf(
       `${w}.units`,
       e["units"],
-      depthGain ? (["in", "cm"] as const) : (["mm", "cm", "m", "in"] as const),
+      depthGain ? (["in", "cm", "m"] as const) : (["mm", "cm", "m", "in"] as const),
     ),
     decimal_comma: bool(`${w}.decimal_comma`, e["decimal_comma"], false),
     encoding: e["encoding"] === undefined ? "utf8" : str(`${w}.encoding`, e["encoding"], 50),
@@ -1431,6 +1466,47 @@ function parseEntry(raw: unknown, index: number): SourceEntry {
       if (out.units !== "cm")
         fail(`${w}.units`, "must be cm for network slf-imis (HS is in centimetres)");
     }
+    if (out.units === "m" && depthGain && st.network !== "meteofrance-obs")
+      fail(`${w}.units`, "m is allowed only for network meteofrance-obs (§20.22)");
+    if (st.network === "meteofrance-obs") {
+      // §20.22: endpoint, host, tz, day and attribution (Meteo-France terms: credit "Source : Météo-France")
+      const want = meteofranceObsEndpointFor(st.station_id);
+      if (endpoint.url !== want)
+        fail(`${w}.endpoint`, `a meteofrance-obs endpoint must be exactly ${want}`);
+      if (allowedHosts.length !== 1 || allowedHosts[0] !== "public-api.meteofrance.fr")
+        fail(
+          `${w}.allowed_hosts`,
+          "must be exactly [public-api.meteofrance.fr] for network meteofrance-obs",
+        );
+      if (tz !== "Europe/Paris")
+        fail(`${w}.tz`, "must be Europe/Paris for network meteofrance-obs (§20.22)");
+      if (
+        !/^(0\d|1\d|2[0-3]):00$/.test(out.day.ends_at) ||
+        out.day.ends_at > "08:00" ||
+        out.day.ends_at < "05:00"
+      )
+        fail(
+          `${w}.day.ends_at`,
+          "must be a whole hour from 05:00 to 08:00 for network meteofrance-obs (the 11:00 slot must reach anchor + 120 min: the hour 11:00 local is not published yet at 11:00, and the window must start after local midnight, §20.22)",
+        );
+      if (!out.name.startsWith(METEOFRANCE_OBS_NAME_PREFIX))
+        fail(
+          `${w}.name`,
+          'must start with "Météo-France " for network meteofrance-obs (attribution, §20.22)',
+        );
+      if (out.publisher !== METEOFRANCE_OBS_PUBLISHER)
+        fail(
+          `${w}.publisher`,
+          `must be exactly "${METEOFRANCE_OBS_PUBLISHER}" for network meteofrance-obs (attribution, §20.22)`,
+        );
+      if (!out.url.startsWith("https://meteo.data.gouv.fr/"))
+        fail(
+          `${w}.url`,
+          "must start with https://meteo.data.gouv.fr/ for network meteofrance-obs (attribution, §20.22)",
+        );
+      if (out.units !== "m")
+        fail(`${w}.units`, "must be m for network meteofrance-obs (sss is in metres)");
+    }
     if (st.network === "nwac") {
       const want = nwacEndpointFor(st.nwac_id ?? 0);
       if (endpoint.url !== want) fail(`${w}.endpoint`, `an nwac endpoint must be exactly ${want}`);
@@ -1796,18 +1872,26 @@ export function parseSourcesText(yamlText: string): {
   const live = new Map<string, number>();
   for (const e of entries.values()) {
     const s = e.station;
-    if (s === undefined || e.status === "retired" || !needsConsent(s.network)) continue;
+    if (
+      s === undefined ||
+      e.status === "retired" ||
+      (!needsConsent(s.network) && s.network !== "meteofrance-obs")
+    )
+      continue;
     const service =
       s.network === "lwd-smet" ? (lwdSmetServiceOfEndpoint(e.endpoint)?.service ?? "?") : null;
-    const k = [s.network, service, s.station_id, s.network === "nwac" ? e.settlement : null]
+    // meteofrance-obs (§20.22): like nwac, a manual entry and its auto twin may share a station, nothing else (every
+    // entry of a station costs its own calls: the per-source request cap counts per entry)
+    const perKind = s.network === "nwac" || s.network === "meteofrance-obs";
+    const k = [s.network, service, s.station_id, perKind ? e.settlement : null]
       .filter((x) => x !== null)
       .join(":");
     const other = live.get(k);
     if (other !== undefined)
       fail(
         `source ${e.id}`,
-        s.network === "nwac"
-          ? `station ${s.network}:${s.station_id} is already used by source ${other} (settlement ${e.settlement}): one non-retired source per station and settlement kind for nwac (§20.18)`
+        perKind
+          ? `station ${s.network}:${s.station_id} is already used by source ${other} (settlement ${e.settlement}): one non-retired source per station and settlement kind for ${s.network} (§20.18, §20.22)`
           : `station ${s.network}:${s.station_id}${service === null ? "" : ` (${service})`} is already used by source ${other}: one non-retired source per station, whatever the settlement kind, for a consent network (§20.23, §20.24, §20.25, §20.30)`,
       );
     live.set(k, e.id);

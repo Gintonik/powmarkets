@@ -44,7 +44,14 @@ export interface Gap {
   source_id: number;
   from_ms: number;
   to_ms: number;
-  reason: "fetch_failed" | "skipped" | "process_down";
+  reason:
+    | "fetch_failed"
+    | "skipped"
+    | "process_down"
+    | "stopped"
+    | "lane_busy"
+    | "unwritable"
+    | "clock_bad";
 }
 
 export interface Archive {
@@ -66,7 +73,9 @@ export interface Archive {
    * §20.18 hard request cap (nwac only): in ONE write transaction, refuse (false) when this archive already holds
    * `max` or more attempts for the source with `at_ms` in (atMs - windowMs, atMs]; otherwise record
    * (source_id, slot_ms, at_ms) and return true. Call it BEFORE sending. Throws when the attempt cannot be written
-   * (the caller must then not send).
+   * (the caller must then not send). `meta` (§20.22): the URL the attempt is for and the clock check at that
+   * time; a restart asks only the URLs never attempted in a slot, and a slot with a bad-clock attempt is never
+   * pinned by a re-ingest.
    */
   tryAttempt(
     sourceId: number,
@@ -74,9 +83,23 @@ export interface Archive {
     atMs: number,
     windowMs: number,
     max: number,
+    meta?: { url?: string; clockOk?: boolean },
   ): boolean;
+  /**
+   * The URLs attempted in the slot; `all` is true when an attempt without a URL is recorded for it (an older
+   * archive, or a caller that does not name URLs): it counts for every URL of the slot.
+   */
+  attemptedUrls(sourceId: number, slotMs: number): { all: boolean; urls: string[] };
+  /** True when an attempt of the slot was recorded with a bad clock check. */
+  attemptClockBad(sourceId: number, slotMs: number): boolean;
+  /** Removes the attempt of one URL of the slot (a call that was queued and never sent). */
+  dropAttempt(sourceId: number, slotMs: number, url: string): void;
+  /** A clock check that failed AFTER the last row was written: every attempt of the slot now says clock_ok = 0. */
+  markSlotClockBad(sourceId: number, slotMs: number): void;
   /** True when any attempt is recorded for the source and slot. */
   hasAttempt(sourceId: number, slotMs: number): boolean;
+  /** The distinct slots with a recorded attempt for the source, ascending (§20.22: a slot whose every call failed has no row). */
+  attemptSlots(sourceId: number): number[];
   /** The latest recorded attempt time (ms) of the source, or null. */
   lastAttemptMs(sourceId: number): number | null;
   gaps(sourceId: number): Gap[]; // ascending from_ms
@@ -188,7 +211,9 @@ export function openArchive(
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       source_id INTEGER NOT NULL,
       slot_ms INTEGER NOT NULL,
-      at_ms INTEGER NOT NULL
+      at_ms INTEGER NOT NULL,
+      url TEXT,
+      clock_ok INTEGER
     );
     CREATE INDEX IF NOT EXISTS attempts_source ON attempts (source_id, at_ms);
   `);
@@ -202,6 +227,15 @@ export function openArchive(
   if (!have.has("clock_ok")) db.exec("ALTER TABLE fetches ADD COLUMN clock_ok INTEGER");
   if (!have.has("body_deleted_at_ms"))
     db.exec("ALTER TABLE fetches ADD COLUMN body_deleted_at_ms INTEGER");
+  // an attempt log created before §20.22 round 3 lacks the url and clock columns (such an attempt counts for every URL)
+  const haveAttempts = new Set(
+    db
+      .prepare("PRAGMA table_info(attempts)")
+      .all()
+      .map((c) => c["name"] as string),
+  );
+  if (!haveAttempts.has("url")) db.exec("ALTER TABLE attempts ADD COLUMN url TEXT");
+  if (!haveAttempts.has("clock_ok")) db.exec("ALTER TABLE attempts ADD COLUMN clock_ok INTEGER");
   for (const ext of ["-wal", "-shm"]) if (existsSync(dbPath + ext)) chmodSync(dbPath + ext, 0o600);
   const stateRoot = stateDir;
 
@@ -348,7 +382,7 @@ export function openArchive(
         g.reason,
       );
     },
-    tryAttempt(sourceId, slotMs, atMs, windowMs, max) {
+    tryAttempt(sourceId, slotMs, atMs, windowMs, max, meta) {
       db.exec("BEGIN IMMEDIATE");
       try {
         const n = db
@@ -361,10 +395,14 @@ export function openArchive(
           db.exec("COMMIT");
           return false;
         }
-        db.prepare("INSERT INTO attempts (source_id, slot_ms, at_ms) VALUES (?, ?, ?)").run(
+        db.prepare(
+          "INSERT INTO attempts (source_id, slot_ms, at_ms, url, clock_ok) VALUES (?, ?, ?, ?, ?)",
+        ).run(
           sourceId,
           slotMs,
           atMs,
+          meta?.url ?? null,
+          meta?.clockOk === undefined ? null : meta.clockOk ? 1 : 0,
         );
         db.exec("COMMIT");
         return true;
@@ -383,6 +421,47 @@ export function openArchive(
           .prepare("SELECT 1 AS x FROM attempts WHERE source_id = ? AND slot_ms = ? LIMIT 1")
           .get(sourceId, slotMs) !== undefined
       );
+    },
+    attemptedUrls(sourceId, slotMs) {
+      const rows = db
+        .prepare("SELECT url FROM attempts WHERE source_id = ? AND slot_ms = ? ORDER BY id")
+        .all(sourceId, slotMs);
+      const urls: string[] = [];
+      let all = false;
+      for (const r of rows) {
+        const u = r["url"];
+        if (typeof u === "string") urls.push(u);
+        else all = true;
+      }
+      return { all, urls };
+    },
+    attemptClockBad(sourceId, slotMs) {
+      return (
+        db
+          .prepare(
+            "SELECT 1 AS x FROM attempts WHERE source_id = ? AND slot_ms = ? AND clock_ok = 0 LIMIT 1",
+          )
+          .get(sourceId, slotMs) !== undefined
+      );
+    },
+    dropAttempt(sourceId, slotMs, url) {
+      db.prepare(
+        "DELETE FROM attempts WHERE id = (SELECT MAX(id) FROM attempts WHERE source_id = ? AND slot_ms = ? AND url = ?)",
+      ).run(sourceId, slotMs, url);
+    },
+    markSlotClockBad(sourceId, slotMs) {
+      db.prepare("UPDATE attempts SET clock_ok = 0 WHERE source_id = ? AND slot_ms = ?").run(
+        sourceId,
+        slotMs,
+      );
+    },
+    attemptSlots(sourceId) {
+      return db
+        .prepare(
+          "SELECT DISTINCT slot_ms AS s FROM attempts WHERE source_id = ? ORDER BY slot_ms ASC",
+        )
+        .all(sourceId)
+        .map((r) => r["s"] as number);
     },
     lastAttemptMs(sourceId) {
       const r = db

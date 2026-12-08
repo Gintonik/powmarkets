@@ -367,7 +367,8 @@ export function ixVoidMarket(caller: PublicKey, market: PublicKey) {
   });
 }
 
-export function ixVoidStaleDispute(caller: PublicKey, market: PublicKey, disputerUsdc: PublicKey) {
+/** v0.13: the proposed result stands and the bond goes to the fee vault (no disputer account). */
+export function ixVoidStaleDispute(caller: PublicKey, market: PublicKey) {
   return new TransactionInstruction({
     programId: PROGRAM_ID,
     keys: [
@@ -375,7 +376,7 @@ export function ixVoidStaleDispute(caller: PublicKey, market: PublicKey, dispute
       meta(pdas.config()[0], false, false),
       meta(market, false, true),
       meta(pdas.bond(market)[0], false, true),
-      meta(disputerUsdc, false, true),
+      meta(pdas.feeVault()[0], false, true),
       meta(TOKEN_PROGRAM_ID, false, false),
     ],
     data: testCoder.instruction.encode("void_stale_dispute", {}),

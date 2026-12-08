@@ -9,6 +9,8 @@ import { join } from "node:path";
 import * as rulesModule from "../../src/rules.ts";
 import { buildRulesText, rulesHash, type RulesInput } from "../../src/rules.ts";
 import { GOLDEN, ORACLE_SRC } from "../helpers/paths.ts";
+import { matchRules, rulesInputFor } from "../../src/rules-input.ts";
+import type { SourceEntry } from "../../src/sources.ts";
 
 // d21Resort is looked up at call time, so a missing export fails only the tests that use it.
 const d21Resort = (resort: string, stationName: string): string =>
@@ -664,5 +666,67 @@ describe("review: time-zone name and year range (§4.6 Time zone)", () => {
 describe("review: backup: null", () => {
   it("throws with a message starting `backup`", () => {
     refused({ ...g1(), backup: null } as unknown as RulesInput, /^backup/);
+  });
+});
+
+describe('disputeRule: the "stands" and "void" dispute lines (SPEC §6.2 v0.13)', () => {
+  const lastLine = (t: string): string => t.trimEnd().split("\n").at(-1)!;
+  const butLast = (t: string): string => t.trimEnd().split("\n").slice(0, -1).join("\n");
+  const entry = {
+    id: 7,
+    name: g1().sourceName,
+    url: g1().sourceUrl,
+    tz: "Europe/Zurich",
+    resort: g1().resort,
+    metric: "HN_SUM",
+  } as unknown as SourceEntry;
+  const base = {
+    marketId: 123n,
+    entry,
+    backup: null,
+    thresholdMm: 250,
+    windowStart: 1796277600n,
+    windowEnd: 1796536800n,
+    disputeWindow: 43200n,
+    disputeBond: 5000000n,
+  };
+  const stands = (): string => buildRulesText({ ...g1(), disputeRule: "stands" });
+
+  it("stands differs from the old text only in the last line", () => {
+    const old = buildRulesText(g1());
+    assert.equal(old, golden("g1-v2").text);
+    assert.equal(butLast(stands()), butLast(old));
+    assert.notEqual(lastLine(stands()), lastLine(old));
+    assert.equal(
+      lastLine(stands()),
+      "disputes: anyone may dispute a proposed result within 43200 seconds by posting 5000000 USDC base units; the dispute is then reviewed and decided; if no decision is made within 604800 seconds after the dispute, the proposed result stands and the deposit goes to the treasury",
+    );
+  });
+  it('rulesInputFor defaults to stands; "void" gives the old text', () => {
+    assert.equal(buildRulesText(rulesInputFor(base)), stands());
+    assert.equal(
+      buildRulesText(rulesInputFor({ ...base, disputeRule: "void" })),
+      buildRulesText(g1()),
+    );
+  });
+  it("matchRules matches a market hashed with either line", () => {
+    const market = (text: string) => ({
+      market_id: 123n,
+      threshold_mm: 250,
+      window_start: 1796277600n,
+      window_end: 1796536800n,
+      dispute_window: 43200n,
+      dispute_bond: 5000000n,
+      rules_hash: rulesHash(text),
+    });
+    assert.equal(matchRules(market(stands()), entry, null)?.text, stands());
+    assert.equal(matchRules(market(buildRulesText(g1())), entry, null)?.text, buildRulesText(g1()));
+  });
+  it("an unknown disputeRule value throws", () => {
+    assert.throws(
+      () => buildRulesText({ ...g1(), disputeRule: "refund" } as unknown as RulesInput),
+      /^Error: disputeRule|^disputeRule|disputeRule/,
+    );
+    refused({ ...g1(), disputeRule: "void" } as unknown as RulesInput, /^disputeRule/);
   });
 });

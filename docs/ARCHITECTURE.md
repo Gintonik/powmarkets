@@ -60,7 +60,7 @@ One Anchor program holds every market. Accounts and instructions are specified i
 | Market creation | `create_market`, `seed_liquidity` | Fixes resort, line, window, `source_id`, `rules_hash` and opening price (30–70%) forever. |
 | Complete sets | `mint_set`, `merge_set`, `redeem` | 1 powUSD ⇄ 1 YES + 1 NO; redemption after finalisation (VOID pays 50¢ per share). |
 | AMM | `buy`, `sell`, `add_liquidity`, `remove_liquidity` | Fixed-product pool on stored reserves; integer math in `math.rs`, rounding toward the pool. |
-| Resolution | `propose_resolution`, `dispute`, `finalize`, `admin_resolve`, `void_market`, `void_stale_dispute` | m-of-n ed25519 report via the precompile; 2 h challenge on devnet (earlier markets 12 h); $5 bond; 72 h no-data VOID; 7-day ruling timeout. |
+| Resolution | `propose_resolution`, `dispute`, `finalize`, `admin_resolve`, `void_market`, `void_stale_dispute` | m-of-n ed25519 report via the precompile; 2 h challenge on devnet (earlier markets 12 h); $50 bond (earlier markets $5); 72 h no-data VOID; 7-day ruling timeout (the proposal then stands). |
 
 Invariants (collateral coverage, `k` monotonicity, immutability of market terms, one report per market, pause never
 traps funds, and others) are listed in [SPEC §8](../SPEC.md#8-invariants-property-tested-fuzzed) and tested by the
@@ -137,7 +137,7 @@ sequenceDiagram
     C-->>P: signature + evidence
     P->>X: ed25519 precompile (2 of 3) + propose_resolution
     Note over X: Proposed · 2 h challenge window (earlier markets 12 h)
-    A-->>X: dispute ($5 bond) → admin rules
+    A-->>X: dispute ($50 bond) → admin rules (or, after 7 days, the proposal stands)
     P->>X: finalize (no dispute)
     A->>X: redeem
 ```

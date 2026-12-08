@@ -10,7 +10,8 @@ import { WalletModalProvider, useWalletModal } from "@solana/wallet-adapter-reac
 import type { Adapter } from "@solana/wallet-adapter-base";
 import { config } from "../generated/config.ts";
 import { fromAdapter, pickActive, type ConnectedWallet } from "../lib/connected.ts";
-import { chainOf, fromStandard, isStdWallet } from "../lib/standard-sign.ts";
+import { chainOf, fromStandard, isStdWallet, standardSender } from "../lib/standard-sign.ts";
+import { base58 } from "./fmt.ts";
 import { NAMED_WALLETS } from "../lib/wallets.ts";
 import { WALLET_LOGOS } from "../lib/wallet-logos.ts";
 import { PrivySessionContext, SessionContext, type Session } from "./session.tsx";
@@ -90,6 +91,11 @@ export function SessionComposer({ privy, children }: { privy: "none" | "pending"
         : fromAdapter({ publicKey, signTransaction, signMessage }),
     [publicKey, signTransaction, signMessage, std],
   );
+  // /approve-update/ only: the wallet sends the loader's Upgrade itself (lib/standard-sign.ts standardSender)
+  const sender = useMemo(
+    () => (publicKey && isStdWallet(std) ? standardSender(std, publicKey.toBase58(), CHAIN) : null),
+    [publicKey, std],
+  );
   const privyWallet = useMemo<ConnectedWallet | null>(
     () =>
       priv && priv.mode === "signed_in" && priv.address
@@ -158,8 +164,9 @@ export function SessionComposer({ privy, children }: { privy: "none" | "pending"
       signTransaction: (tx) => (active ? active.signTransaction(tx) : Promise.reject(new Error("Sign in first"))),
       signMessage: (m) =>
         active && active.signMessage ? active.signMessage(m) : Promise.reject(new Error("This wallet can't sign messages.")),
+      signAndSend: active !== null && active === direct && sender ? async (tx) => base58(await sender(tx.serialize())) : null,
     };
-  }, [active, direct, walletName, ready, waiting, stuck, disconnecting, privy, priv, setVisible, forgetWallet, walletList, connectWallet]);
+  }, [active, direct, sender, walletName, ready, waiting, stuck, disconnecting, privy, priv, setVisible, forgetWallet, walletList, connectWallet]);
 
   return (
     <SessionContext.Provider value={session}>{children}</SessionContext.Provider>

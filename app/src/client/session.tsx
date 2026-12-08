@@ -61,6 +61,11 @@ export interface Session {
   /** Adds only the user's signature; the caller checks the message did not change (signAsUser). */
   signTransaction(tx: VersionedTransaction): Promise<VersionedTransaction>;
   signMessage(message: Uint8Array): Promise<Uint8Array>;
+  /**
+   * The wallet signs AND sends (Wallet Standard, chain named: lib/standard-sign.ts standardSender); resolves to the
+   * signature. Only /approve-update/ uses it. null unless a standard wallet that can is connected directly (never Privy).
+   */
+  signAndSend: ((tx: VersionedTransaction) => Promise<string>) | null;
 }
 
 const none = async (): Promise<never> => {
@@ -88,6 +93,7 @@ export function idleSession(mode: SessionMode): Session {
     switchWallet: async () => undefined,
     signTransaction: none,
     signMessage: none,
+    signAndSend: null,
   };
 }
 

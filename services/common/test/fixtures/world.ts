@@ -61,7 +61,10 @@ export interface MarketSpec {
     nonce?: bigint;
   };
   disputeDeadline?: bigint;
-  /** Disputed: who and when; whether the disputer's ATA for the USDC mint exists. */
+  /**
+   * Disputed: who and when; whether the disputer's ATA for the USDC mint exists. Only an overturning
+   * admin_resolve pays into it; void_stale_dispute (v0.13) never touches it (bond → fee vault).
+   */
   disputedAt?: bigint;
   disputer?: PublicKey;
   disputerAta?: "present" | "absent";

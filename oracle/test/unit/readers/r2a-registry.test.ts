@@ -40,6 +40,7 @@ describe("R2a: engine registry", () => {
       "json-path@1",
       "lwd-bayern-hs@1",
       "lwd-smet-hs@1",
+      "meteofrance-obs@1",
       "meteofrance-quot@1",
       "meteoswiss-nime@1",
       "nwac-snow-depth@1",

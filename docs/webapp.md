@@ -881,7 +881,7 @@ No events exist, so flows come from instructions and their inner SPL Token movem
 - **Who is listed** (design decision 4, decided): every wallet with a settled result in the season, shown by its
   nickname, or by its short address (`8GvF…x3Pq`: first 4 and last 4 base58 characters) when it has none or it was
   hidden. Never listed: `config.admin`, `faucetWallet`, `keeper`, `relay`, the mint authority, any oracle signer.
-  Disputes count: a lost $5 bond is a loss, a returned bond cancels it (design decision 5).
+  Disputes count: a lost $50 bond is a loss, a returned bond cancels it (design decision 5).
 - Ranking: Profit by `profit` descending, Powder by `powder_mm` descending; ties share a rank and are ordered by
   display name (case-insensitive), then by wallet address.
 
@@ -1072,8 +1072,8 @@ No events exist, so flows come from instructions and their inner SPL Token movem
 ### 5.7 Challenge (dispute)
 
 - Shown only in phase `result_in` while `chain_now < dispute_deadline`, with a live countdown.
-- Modal text (mockup), with the bond from `Market.dispute_bond` ("$5"): "If you think the checkers read the
-  resort's report wrong, you can challenge it. It costs a $5 deposit. The admin looks at the resort's saved pages
+- Modal text (mockup), with the bond from `Market.dispute_bond` ("$50"): "If you think the checkers read the
+  resort's report wrong, you can challenge it. It costs a $50 deposit. The admin looks at the resort's saved pages
   and decides. You get the $5 back if you're right." Plus: "If the admin hasn't decided within 7 days, the market
   is called off and you get your $5 back." (SPEC §5.3).
 - Requires USDC ≥ bond and **SOL for the deposit account's rent** (~0.0021 SOL), which the disputer always pays
@@ -1316,7 +1316,7 @@ fixture `out/` with one unlisted inline script fails, and the generated policy m
    challenging always allowed. (§3.3, W9)
 4. **Season board:** wallets without a nickname show a short address (e.g. `8GvF…x3Pq`); the admin and robot
    wallets are excluded. (§4.5, §4.7, W19)
-5. **Challenge deposits count in Profit:** a lost $5 deposit is a $5 loss; a returned one counts as nothing. (§4.5)
+5. **Challenge deposits count in Profit:** a lost $50 deposit is a $50 loss; a returned one counts as nothing. (§4.5)
 6. **Seasons follow ski seasons:** "Winter 2026/27" = 1 Nov–30 Apr, "Winter 2027 South" = 1 May–31 Oct; two
    boards a year, reset on those dates; boundaries in UTC; a market belongs to the season containing its
    `window_end`. (§4.5, W19)
@@ -1425,8 +1425,9 @@ left column.
 2. **Snow-so-far `latest` (§3.7)** adds `value_text`, `stamp_as_printed` (verbatim from the feed) and `not_locked`
    (true when the latest day's pin is `pending` or `disagree`, or absent from `pins_by_market`).
 3. **Called off (§3.7, §5.5).** In phase `called_off` the result value is never shown. With no proposal ever made
-   (void_market): "{source} never reported {day}" (or "every day"). After an unruled challenge
-   (void_stale_dispute): "The challenge wasn't decided in time, so the market was called off." Both then say "Called off:
+   (void_market): "{source} never reported {day}" (or "every day"). After a challenge ruled
+   called off (admin_resolve VOID; since SPEC v0.13 an unruled challenge keeps the proposed result): "After a
+   challenge, the market was called off." Both then say "Called off:
    resolves 50/50. Each YES and NO share pays 50¢."
 4. **Leaderboard indexer (§4).** (a) Every season that contains a Finalized market is recomputed when any of its
    markets changed this cycle, and a rebuild recomputes all seasons. (b) A new holdings snapshot replaces the old

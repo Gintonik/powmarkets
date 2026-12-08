@@ -61,7 +61,7 @@ testnet `4uhcVJyU9pJkvQyS88uRDiswHXSCkY3zQawwpjk2NsNY`, mainnet-beta `5eykt4UsFv
 
 ### 2.1 What it does and never does
 
-- **Calls only:** `finalize`, `void_market`, `void_stale_dispute`, `propose_resolution` (plus the ed25519 precompile, Compute Budget and Associated Token Account `CreateIdempotent`). The transaction builder module exposes only these; a unit test asserts the allowlist.
+- **Calls only:** `finalize`, `void_market`, `void_stale_dispute`, `propose_resolution` (plus the ed25519 precompile and Compute Budget; since SPEC v0.13 no Associated Token Account `CreateIdempotent`). The transaction builder module exposes only these; a unit test asserts the allowlist.
 - **Never:** `create_market`, `seed_liquidity`, `admin_resolve`, `set_paused`, `withdraw_treasury`, `dispute`, any trade. Never loads the admin key.
 - **Keys:** fee payer `KEEPER_KEYPAIR` (new, `keys/keeper.json`, created later by the operator). Oracle keys only through `ReportSigner` (§2.5), and only when an observation source other than `none` is configured; **never in `signers` mode, where signatures arrive only through `RemoteSigner` (§2.5)**.
 - **Pause:** none of its instructions is blocked by pause (SPEC §4), so it never reads `Config.paused` for decisions and keeps running while paused.
@@ -156,7 +156,7 @@ changes; a stale snapshot can only cause a benign failure (§2.6).
 | `void_stale_dispute` | `InvalidState`, `RulingTimeoutNotReached`                                                                                                                                                                                                                                                                                      | same                                                                                                                                        |
 | `propose_resolution` | `InvalidState`, `StaleReport`, `ReportTooLate`, `InvalidReport` (clock edge); after `StaleReport` or `InvalidReport`, that market's proposal attempts back off for 5 cycles, except in the final hour: at chain `now ≥ window_end + NO_DATA_TIMEOUT − 3600`, `try_propose` is attempted every cycle regardless of any back-off | same (e.g. `WrongSource`, `UnknownSigner`, `NotEnoughSigners`, `InvalidSignatureInstruction`, `UnexpectedInstruction`, `OutcomeNotAllowed`) |
 
-- **`void_stale_dispute` and `disputer_usdc`:** always use the ATA of (`Market.disputer`, `Config.usdc_mint`), `allowOwnerOffCurve = true`, and put `CreateIdempotent` (payer = keeper) before `void_stale_dispute` in the same transaction. If the ATA exists it is a no-op; if not, the keeper pays its rent (~0.002 SOL). No other token account of the disputer is used.
+- **`void_stale_dispute` (SPEC v0.13):** the proposed result stands and the bond goes to the treasury, so the accounts are `caller` (keeper), `config`, `market`, `bond_escrow`, `fee_vault` (`["fees"]`), `token_program`. No disputer account and no ATA creation; the keeper pays no rent. (Before v0.13 the market became VOID and the bond went back to the disputer's ATA, which the keeper created.)
 
 ## 3. Faucet (`services/faucet`)
 
@@ -363,8 +363,8 @@ Live flows (short dispute window): early YES via `fixture` + two `LocalKeypairSi
 **(c) Scenarios that must pass:** each keeper action happens once when its deadline is crossed and not before;
 keeper run twice in a row (no second effect, second run sends nothing or gets a benign error) and two
 processes at once (one success, one benign; shared `KEEPER_DB` → each alert once); kill/restart between
-claiming and sending an alert → resent; `void_stale_dispute` with the disputer's ATA present (no-op create,
-no rent paid) and absent (ATA created, keeper pays its rent), bond refunded once in both; all actions while `paused = true`; a `Created` market
+claiming and sending an alert → resent; `void_stale_dispute` (v0.13: the proposal stands, the bond goes to the fee vault once, the keeper pays
+no rent); all actions while `paused = true`; a `Created` market
 voided; `fixture` refused on devnet. Faucet: new and existing ATA; each limit at its edge (24 h − 1 s / 24 h via
 the injected clock; 3rd vs 4th IP claim; 50th vs 51st global; exactly 500 vs 500.000001 powUSD); XFF trusted
 only from loopback with the flag; invalid wallets (bad base58, 31 and 33 bytes, off-curve PDA); 10 parallel

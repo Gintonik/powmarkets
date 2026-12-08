@@ -112,7 +112,7 @@ export function run(
   repo: OracleRepo,
   args: string[],
   env: Record<string, string | undefined> = {},
-  opts: { trace?: boolean; timeoutMs?: number } = {},
+  opts: { trace?: boolean; timeoutMs?: number; cwd?: string } = {},
 ): RunResult {
   const r = repo.run(args, env, opts);
   assertNoKeyShapes(repo, r);

@@ -10,6 +10,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { RawResponse } from "../../../src/adapter.ts";
+import { openArchive } from "../../../src/archive.ts";
 import { createRecorder } from "../../../src/display-recorder.ts";
 import { loadSources, type SourceEntry } from "../../../src/sources.ts";
 import { fakeFetcher } from "../../helpers/display-recorder.ts";
@@ -58,7 +59,11 @@ const withoutConsent = (id: number): SourceEntry => {
   return e as unknown as SourceEntry;
 };
 
-function rig(start: number, sources: Map<number, SourceEntry>) {
+function rig(
+  start: number,
+  sources: Map<number, SourceEntry>,
+  stateDir = makeTmpDir("nwac-display-state"),
+) {
   const clock = { now: start };
   const feedDir = join(makeTmpDir("nwac-display-out"), "feed");
   const fetcher = fakeFetcher(
@@ -66,7 +71,7 @@ function rig(start: number, sources: Map<number, SourceEntry>) {
     (u): RawResponse => rawResponse(bodyForUrl(u), u, clock.now),
   );
   const rec = createRecorder({
-    stateDir: makeTmpDir("nwac-display-state"),
+    stateDir,
     feedDir,
     sources,
     parsers: new Map(),
@@ -160,5 +165,34 @@ describe("§20.18 display recorder with consent: hourly, one request per station
     assert.equal(f["metric"], "DEPTH_GAIN");
     assert.deepEqual(f["depth_now"], { mm: 533, at: "2026-12-03T19:00:00Z" });
     r.close();
+  });
+});
+
+describe("restart seeding: the newest of the attempt log and the newest fetch row", () => {
+  it("an attempt at 13:07 without a fetch row (newest fetch 12:07), restart at 13:30: no request to nwac.us in that slot", async () => {
+    const stateDir = makeTmpDir("nwac-seed-state");
+    const sources = new Map([[NWAC_ID, withConsent(NWAC_ID)]]);
+    const first = rig(utc(2026, 12, 3, 12, 0), sources, stateDir);
+    await first.runTo(utc(2026, 12, 3, 12, 30));
+    assert.ok(first.calls.length >= 1, "the 12:07 round ran");
+    first.close();
+    // 13:07: an attempt that timed out: the attempt row is there, no fetch row
+    const a = openArchive(stateDir);
+    try {
+      assert.equal(
+        a.tryAttempt(NWAC_ID, utc(2026, 12, 3, 13, 7), utc(2026, 12, 3, 13, 7), HOUR, 2),
+        true,
+      );
+    } finally {
+      a.close();
+    }
+    const second = rig(utc(2026, 12, 3, 13, 30), sources, stateDir);
+    await second.runTo(utc(2026, 12, 3, 13, 59));
+    assert.deepEqual(
+      second.calls.map((c) => c.url),
+      [],
+      "a restart repeated the round of the 13:07 slot",
+    );
+    second.close();
   });
 });

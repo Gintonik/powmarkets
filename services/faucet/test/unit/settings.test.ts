@@ -75,4 +75,10 @@ describe("parseFaucetEnv other values", () => {
       "https://app.example.test",
     );
   });
+  it("FAUCET_DAILY_CAP: unset leaves the default; an integer 1..10000 is taken; anything else is refused", () => {
+    assert.equal(parseFaucetEnv({}).dailyCap, undefined);
+    assert.equal(parseFaucetEnv({ FAUCET_DAILY_CAP: "200" }).dailyCap, 200);
+    for (const bad of ["0", "-1", "10001", "2.5", "abc"])
+      assert.throws(() => parseFaucetEnv({ FAUCET_DAILY_CAP: bad }), /FAUCET_DAILY_CAP/);
+  });
 });

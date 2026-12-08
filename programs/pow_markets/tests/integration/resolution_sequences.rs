@@ -3,6 +3,7 @@
 //! withdraw_treasury and pause, by several wallets including an attacker (who also tries admin-only
 //! and oracle-only actions). v0.6: void_stale_dispute (anyone) and the ruling timeout of
 //! admin_resolve (§7.5), with clock warps to `disputed_at + RULING_TIMEOUT` and one second after.
+//! v0.13: void_stale_dispute settles at the proposal and forfeits the bond to the treasury.
 //!
 //! Every step's outcome is predicted from SPEC v0.6 (§4 gate table, §5, §7.3, §7.4, §7.5): exact error
 //! when exactly one rule is broken, "fails" when several are (unspecified which, §7.1), success
@@ -14,7 +15,8 @@
 //! - §8.3: k non-decreasing across buy / sell / add; resolution instructions never change y, n,
 //!   total_shares;
 //! - §8.6: only §4 transitions, Finalized terminal, outcome never changes, nonce never decreases;
-//! - §8.12: fee vault == Σ protocol fees + Σ forfeited bonds − Σ withdrawals (independent ledger);
+//! - §8.12: fee vault == Σ protocol fees + Σ forfeited bonds (upheld by admin_resolve or settled by
+//!   void_stale_dispute, v0.13) − Σ withdrawals (independent ledger);
 //! - every wallet's USDC == an independent ledger of what the spec says it paid and received.
 //!
 //! At the end everything is resolved and redeemed: USDC is conserved, total payouts never exceed
@@ -702,19 +704,20 @@ impl Seq {
                 }
                 None
             }
-            // ---- void_stale_dispute (anyone, v0.6 §7.5) ----
+            // ---- void_stale_dispute (anyone, v0.13 §7.5) ----
             100..=104 => {
                 resolution = true;
                 let disputer = self
                     .actors
                     .iter()
                     .position(|a| a.w.key().to_bytes() == m.disputer);
-                // Mostly the disputer's account; sometimes the caller tries to take the bond.
-                let steal = rng.range(0, 3) == 0 && disputer != Some(i);
-                let disputer_usdc = match (disputer, steal) {
-                    (Some(d), false) => self.actors[d].w.usdc,
-                    _ => w.usdc,
-                };
+                // Mostly the real treasury; sometimes the caller tries to take the bond by passing
+                // its own USDC account as `fee_vault`.
+                let steal = rng.range(0, 3) == 0;
+                let mut a = VoidStaleAccounts::new(w.key(), &mk);
+                if steal {
+                    a.fee_vault = w.usdc;
+                }
                 let mut early = vec![];
                 if m.status != MarketStatus::Disputed {
                     early.push("InvalidState");
@@ -722,7 +725,7 @@ impl Seq {
                 if now <= m.disputed_at + RULING_TIMEOUT {
                     early.push("RulingTimeoutNotReached");
                 }
-                // A disputer_usdc not owned by Market.disputer (or no dispute, so no escrow): an
+                // A fee_vault that is not the ["fees"] PDA (or no dispute, so no escrow): an
                 // account-level failure (§7.1).
                 let account_issue = disputer.is_none() || steal;
                 let e = if account_issue {
@@ -732,30 +735,33 @@ impl Seq {
                 };
                 self.log.push(format!(
                     "#{i} void_stale_dispute{}",
-                    if steal { " (to own account)" } else { "" }
+                    if steal {
+                        " (fee_vault = own account)"
+                    } else {
+                        ""
+                    }
                 ));
                 let caller = w.kp.insecure_clone();
-                let r = self.env.try_void_stale(&mk, &caller, disputer_usdc);
+                let r = self.env.send(&[void_stale_dispute_ix(&a)], &[&caller]);
                 let ok = self.check(&r, &e, step);
                 if ok {
-                    let d = disputer.expect("disputed");
+                    assert!(disputer.is_some(), "disputed");
                     let bond = m.dispute_bond;
-                    // §7.5: the bond goes back to the disputer in full, never to the treasury.
-                    let act = &mut self.actors[d];
-                    act.usdc += bond;
-                    act.taken_out += u128::from(bond);
+                    // v0.13 §7.5: the bond is forfeited to the treasury; the disputer gets nothing.
+                    self.treasury += bond;
                     assert_eq!(self.env.balance(&mk.bond_escrow), 0, "bond left the escrow");
                     self.finalised_by = Some("void_stale_dispute");
                     let mut expected = m.clone();
                     expected.status = MarketStatus::Finalized;
-                    expected.outcome = Some(Outcome::Void);
+                    expected.outcome = m.report_outcome;
                     let mut b = pool.clone();
                     b.market = expected;
+                    b.fee_vault = pool.fee_vault + bond;
                     assert_eq!(
                         self.env.pool_snap(&mk),
                         b,
-                        "void_stale_dispute: only outcome / status change; vault, pools, supplies, \
-                         fee vault unchanged: {}",
+                        "void_stale_dispute: only outcome (= proposal) / status change; vault, \
+                         pools, supplies unchanged; fee vault + bond: {}",
                         self.ctx(step)
                     );
                 }
@@ -831,16 +837,16 @@ impl Seq {
             m.last_report_nonce >= p.last_report_nonce,
             "§8.6 nonce decreased: {c}"
         );
-        // §8.6 / §8.14 (v0.6): a disputed market is finalised by admin_resolve only at
-        // now <= disputed_at + RULING_TIMEOUT; after that only by void_stale_dispute (VOID).
+        // §8.6 / §8.14 (v0.13): a disputed market is finalised by admin_resolve only at
+        // now <= disputed_at + RULING_TIMEOUT; after that only by void_stale_dispute, at the
+        // proposed result.
         if p.status == Disputed
             && m.status == Finalized
             && self.env.now() > p.disputed_at + RULING_TIMEOUT
         {
             assert_eq!(
-                m.outcome,
-                Some(Outcome::Void),
-                "§8.14 finalised after the ruling deadline but not VOID: {c}"
+                m.outcome, p.report_outcome,
+                "§8.14 finalised after the ruling deadline but not at the proposal: {c}"
             );
         }
         // §8.14, both directions, per instruction: admin_resolve succeeded only at
@@ -865,9 +871,8 @@ impl Seq {
                     "§8.14 void_stale_dispute succeeded at {now} <= ruling deadline {ruling}: {c}"
                 );
                 assert_eq!(
-                    m.outcome,
-                    Some(Outcome::Void),
-                    "§8.14 void_stale_dispute: {c}"
+                    m.outcome, p.report_outcome,
+                    "§8.14 void_stale_dispute: the proposal stands: {c}"
                 );
             }
         }
@@ -925,21 +930,22 @@ impl Seq {
                     .unwrap();
                 let du = self.actors[d].w.usdc;
                 let ruling = m.disputed_at + RULING_TIMEOUT;
+                let bond = m.dispute_bond;
                 if self.env.now() > ruling {
-                    // v0.6 §7.5: past the ruling deadline only void_stale_dispute settles it.
+                    // v0.13 §7.5: past the ruling deadline only void_stale_dispute settles it, at
+                    // the proposal; the bond is forfeited to the treasury.
                     self.env.void_stale_ok(&mk, du);
                     self.finalised_by = Some("void_stale_dispute");
+                    self.treasury += bond;
                 } else {
                     let t = m.window_end.max(self.env.now()).min(ruling);
                     self.env.warp_to(t);
                     self.env.admin_resolve_ok(&mk, Outcome::Void, du);
                     self.finalised_by = Some("admin_resolve");
+                    // VOID always differs from a YES / NO proposal: the bond goes back.
+                    self.actors[d].usdc += bond;
+                    self.actors[d].taken_out += u128::from(bond);
                 }
-                // VOID always differs from a YES / NO proposal, and void_stale_dispute always
-                // returns it: the bond goes back.
-                let bond = m.dispute_bond;
-                self.actors[d].usdc += bond;
-                self.actors[d].taken_out += u128::from(bond);
             }
             MarketStatus::Finalized => {}
         }
@@ -1069,7 +1075,7 @@ fn whole_lifecycle_works_while_paused() {
     env.do_buy(&w, &mk, Side::Yes, 10 * USDC, 0);
     env.set_paused(true);
     env.propose_yes_now(&mk);
-    let d = env.new_wallet(&mk, 10 * USDC);
+    let d = env.new_wallet(&mk, 60 * USDC);
     env.dispute_ok(&d, &mk);
     env.admin_resolve_ok(&mk, Outcome::Yes, d.usdc);
     env.redeem_all(&w, &mk);

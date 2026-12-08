@@ -2181,6 +2181,57 @@
       ]
     },
     {
+      "name": "set_dispute_bond",
+      "docs": [
+        "SPEC §7.8 (v0.13): the admin sets `Config.dispute_bond` (USDC base units, > 0) for markets",
+        "created afterwards; emits `DisputeBondSet`. Not blocked by pause."
+      ],
+      "discriminator": [
+        167,
+        93,
+        198,
+        90,
+        238,
+        229,
+        255,
+        144
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "amount",
+          "type": "u64"
+        }
+      ]
+    },
+    {
       "name": "set_dispute_window",
       "docs": [
         "SPEC §7.7 (v0.12): the admin sets `Config.dispute_window` (1 s to 7 days) for markets",
@@ -2549,8 +2600,9 @@
     {
       "name": "void_stale_dispute",
       "docs": [
-        "SPEC §5.3, §7.5 (v0.6): anyone voids a disputed market the admin did not rule on within",
-        "`RULING_TIMEOUT`; the bond goes back to the disputer. Not blocked by pause."
+        "SPEC §5.3, §7.5 (v0.13): anyone settles a disputed market the admin did not rule on within",
+        "`RULING_TIMEOUT`: the proposed result stands and the bond goes to the treasury. The name is",
+        "historical (v0.6 voided the market). Not blocked by pause."
       ],
       "discriminator": [
         169,
@@ -2634,8 +2686,24 @@
           }
         },
         {
-          "name": "disputer_usdc",
-          "writable": true
+          "name": "fee_vault",
+          "docs": [
+            "The protocol treasury (SPEC §7.1); the forfeited bond goes here (v0.13)."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  102,
+                  101,
+                  101,
+                  115
+                ]
+              }
+            ]
+          }
         },
         {
           "name": "token_program",
@@ -2748,6 +2816,19 @@
     }
   ],
   "events": [
+    {
+      "name": "DisputeBondSet",
+      "discriminator": [
+        200,
+        174,
+        85,
+        127,
+        87,
+        116,
+        220,
+        82
+      ]
+    },
     {
       "name": "DisputeWindowSet",
       "discriminator": [
@@ -3076,6 +3157,29 @@
           {
             "name": "low_confidence",
             "type": "bool"
+          }
+        ]
+      }
+    },
+    {
+      "name": "DisputeBondSet",
+      "docs": [
+        "SPEC §7.8 (v0.13): emitted once per successful `set_dispute_bond`."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "old_amount",
+            "type": "u64"
+          },
+          {
+            "name": "new_amount",
+            "type": "u64"
+          },
+          {
+            "name": "admin",
+            "type": "pubkey"
           }
         ]
       }

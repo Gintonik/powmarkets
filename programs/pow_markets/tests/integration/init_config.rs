@@ -48,7 +48,7 @@ fn init_config_happy_path_sets_every_field() {
     assert_eq!(c.oracle_signers[4], [0u8; 32]);
     assert_eq!(c.threshold, 2);
     assert_eq!(c.dispute_window, 43_200);
-    assert_eq!(c.dispute_bond, 5_000_000);
+    assert_eq!(c.dispute_bond, 50_000_000);
     assert!(!c.paused, "paused = false at init");
     assert_eq!(c.next_market_id, 0);
     assert_eq!(c.bump, config_bump);

@@ -93,6 +93,9 @@ export const D40 = {
   resort: "Alyeska (NRCS SNOTEL Example Mid, 457 m, snow-depth station)",
   text: () => readFileSync(join(GOLDEN, "admin", "create-depth-v4.txt"), "utf8"),
   hash: () => readFileSync(join(GOLDEN, "admin", "create-depth-v4.sha256"), "utf8").slice(0, 64),
+  textStands: () => readFileSync(join(GOLDEN, "admin", "create-depth-v4-stands.txt"), "utf8"),
+  hashStands: () =>
+    readFileSync(join(GOLDEN, "admin", "create-depth-v4-stands.sha256"), "utf8").slice(0, 64),
 };
 
 /** The Utah-like entry of fixtures/admin/depth-sources-utah.yaml (§21.12a item 13). */

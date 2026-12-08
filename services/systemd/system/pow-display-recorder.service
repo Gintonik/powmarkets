@@ -36,6 +36,7 @@ StateDirectoryMode=0700
 # The feed directory is owned by pow-display (0755) so pow-web can read it; the checkers' feed is another directory.
 ReadWritePaths=/var/lib/pow-oracle-feed-display
 MemoryMax=512M
+LimitCORE=0
 TasksMax=64
 
 # --- hardening (the keeper's block, except the address and IP lines, plus the /opt lines at the end;

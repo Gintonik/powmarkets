@@ -30,8 +30,8 @@ describe("rules that don't check: off the site", () => {
     assert.match(read("src/client/data.ts"), /markets: r\.markets\.filter\(playable\)/);
     const mk = (id: string, rules_status: MarketSummary["rules_status"]) =>
       ({ market_id: id, phase: "open", volume_usdc: "0", window_end: 1, rules_status }) as MarketSummary;
-    assert.equal(pickFeatured([mk("7", "mismatch")]), null);
-    assert.equal(pickFeatured([mk("7", "mismatch"), mk("8", "ok")])?.market_id, "8");
+    assert.equal(pickFeatured([mk("7", "mismatch")], 0), null);
+    assert.equal(pickFeatured([mk("7", "mismatch"), mk("8", "ok")], 0)?.market_id, "8");
   });
   it("the market page: not found unless you hold it; holders keep it with no Yes/No buttons", () => {
     const p = read("src/pages/m/index.tsx");

@@ -81,7 +81,7 @@ fn busy_env() -> Env {
     env.warp_to(NOW);
     env.propose_yes_now(&proposed);
     env.propose_yes_now(&disputed);
-    let d = env.new_wallet(&disputed, 20 * USDC);
+    let d = env.new_wallet(&disputed, 70 * USDC);
     env.dispute_ok(&d, &disputed);
     assert_eq!(env.market(&created).status, MarketStatus::Created);
     assert_eq!(env.market(&trading).status, MarketStatus::Trading);
@@ -557,7 +557,7 @@ fn trading_then_changed(w2: i64) -> (Env, MarketKeys, Wallet) {
         NOW + 120 + W1,
         "dispute_deadline = proposed_at + OLD window"
     );
-    let d = env.new_wallet(&mk, 20 * USDC);
+    let d = env.new_wallet(&mk, 70 * USDC);
     (env, mk, d)
 }
 
@@ -666,7 +666,7 @@ fn market_already_proposed_keeps_its_deadline() {
         );
     }
     // Dispute at deadline fails, at deadline - 1 works.
-    let d = env.new_wallet(&mk, 20 * USDC);
+    let d = env.new_wallet(&mk, 70 * USDC);
     env.warp_to(deadline);
     assert_err(
         &env.try_dispute(&d, &mk),
@@ -695,7 +695,7 @@ fn market_already_proposed_keeps_its_deadline() {
 fn disputed_market_is_unaffected() {
     let (mut env, mk, _) = Env::resolution_market();
     env.propose_yes_now(&mk);
-    let d = env.new_wallet(&mk, 20 * USDC);
+    let d = env.new_wallet(&mk, 70 * USDC);
     env.warp_to(NOW + 10);
     env.dispute_ok(&d, &mk);
     let raw = env.raw_data(&mk.market);
@@ -733,7 +733,7 @@ fn market_created_after_the_change_gets_the_new_window() {
     assert_eq!(ma.dispute_deadline, NOW + 500 + W1, "A: proposed_at + W1");
 
     // B: dispute at its deadline fails, finalize before it fails, at it works.
-    let d = env.new_wallet(&b, 20 * USDC);
+    let d = env.new_wallet(&b, 70 * USDC);
     env.warp_to(mb.dispute_deadline - 1);
     assert_err(
         &env.try_finalize(&b),
@@ -781,7 +781,7 @@ fn market_created_after_setting_one_second_finalizes_one_second_after_the_propos
     let mk = env.create_market_default();
     env.seed_market(&mk, 100 * USDC);
     env.propose_yes_now(&mk);
-    let d = env.new_wallet(&mk, 20 * USDC);
+    let d = env.new_wallet(&mk, 70 * USDC);
     env.dispute_ok(&d, &mk);
 }
 
@@ -797,7 +797,7 @@ fn one_second_window_dispute_at_proposed_at_plus_one_is_closed() {
     env.propose_yes_now(&mk);
     let p = env.market(&mk).proposed_at;
     assert_eq!(env.market(&mk).dispute_deadline, p + 1);
-    let d = env.new_wallet(&mk, 20 * USDC);
+    let d = env.new_wallet(&mk, 70 * USDC);
     env.warp_to(p + 1);
     let before = env.pool_snap(&mk);
     assert_err(

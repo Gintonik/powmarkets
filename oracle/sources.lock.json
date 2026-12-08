@@ -432,6 +432,46 @@
     "507": {
       "sha256": "6ab6c2623e3f6c4e360945d5ba4e710039a1da8ffc3a32356a3dfbe138c02818",
       "parser_hash": "fcacaca1eb8d292873432d3459a44862a2485fb71a9297a888decb44cb564f85"
+    },
+    "520": {
+      "sha256": "c8c3faf89c5dcdcd39590d3cf68322a4b47af37cd015fd16e50f5dc0665c54d0",
+      "parser_hash": "08e849f54f0f2d10748d876aea16a025240c30a1fdba8f85134ca74aa542ac42"
+    },
+    "521": {
+      "sha256": "431701f5fcfc070964333910c13caca69a5c48acf4f962ddf370d403f6705bbd",
+      "parser_hash": "08e849f54f0f2d10748d876aea16a025240c30a1fdba8f85134ca74aa542ac42"
+    },
+    "522": {
+      "sha256": "9850115d995cdb47b38553aee589a5529d1f27544039d738fc7c187f2173be58",
+      "parser_hash": "08e849f54f0f2d10748d876aea16a025240c30a1fdba8f85134ca74aa542ac42"
+    },
+    "523": {
+      "sha256": "cdad6d33e02e46716456c09bd79c42e21d3b38f44cb949b0ae1c570657c90fa2",
+      "parser_hash": "08e849f54f0f2d10748d876aea16a025240c30a1fdba8f85134ca74aa542ac42"
+    },
+    "524": {
+      "sha256": "c7db8c85ccf4f634627359bc43f164a69c2ca585f183499f43a52f007ca02ca4",
+      "parser_hash": "08e849f54f0f2d10748d876aea16a025240c30a1fdba8f85134ca74aa542ac42"
+    },
+    "525": {
+      "sha256": "4e37e7f9660626e9eb32ba740a5702ed02e36a44e45abaedd0a8f4212fface1f",
+      "parser_hash": "08e849f54f0f2d10748d876aea16a025240c30a1fdba8f85134ca74aa542ac42"
+    },
+    "526": {
+      "sha256": "d140e33700ee4ea17ef145ccc23bd1f3228e506eb6b4f28ae314072eef0a3df6",
+      "parser_hash": "08e849f54f0f2d10748d876aea16a025240c30a1fdba8f85134ca74aa542ac42"
+    },
+    "527": {
+      "sha256": "63f500b3cb768104532802070e5da7553a255146b60e1737f791324138706a62",
+      "parser_hash": "08e849f54f0f2d10748d876aea16a025240c30a1fdba8f85134ca74aa542ac42"
+    },
+    "529": {
+      "sha256": "d60ce2f72929f989b421b375f5b3d5ce61722b99607d4a899cd1c727f25f8e5f",
+      "parser_hash": "08e849f54f0f2d10748d876aea16a025240c30a1fdba8f85134ca74aa542ac42"
+    },
+    "530": {
+      "sha256": "89450411d0587b49ddcf4cf0f4d5b7e4691843d202f712433d2a93c4d4b5ea84",
+      "parser_hash": "08e849f54f0f2d10748d876aea16a025240c30a1fdba8f85134ca74aa542ac42"
     }
   }
 }

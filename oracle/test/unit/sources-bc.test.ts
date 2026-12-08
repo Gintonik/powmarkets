@@ -222,11 +222,15 @@ describe("shared round, host cap, real sources.yaml", () => {
     await assert.rejects(f.get("k", boom), /down/);
     assert.equal(m, 1);
   });
-  it("the body cap is 5 MiB except 8 MiB for www.env.gov.bc.ca and 256 KiB for weather.prod.avalanche.ca (§20.30)", () => {
+  it("the body cap is 5 MiB except 8 MiB for www.env.gov.bc.ca and 256 KiB for weather.prod.avalanche.ca (§20.30) and 64 KiB for public-api.meteofrance.fr (§20.22)", () => {
     assert.equal(MAX_BODY_BYTES, 5 * 1024 * 1024);
     assert.deepEqual(
       { ...HOST_MAX_BYTES },
-      { "www.env.gov.bc.ca": 8 * 1024 * 1024, "weather.prod.avalanche.ca": 256 * 1024 },
+      {
+        "www.env.gov.bc.ca": 8 * 1024 * 1024,
+        "weather.prod.avalanche.ca": 256 * 1024,
+        "public-api.meteofrance.fr": 64 * 1024,
+      },
     );
     assert.ok(Object.isFrozen(HOST_MAX_BYTES));
   });

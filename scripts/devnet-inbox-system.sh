@@ -194,7 +194,7 @@ probe() {
   }
   for line in "${block[@]}"; do props+=(-p "$line"); done
   for line in ${PROBE_EXTRA[@]+"${PROBE_EXTRA[@]}"}; do props+=(-p "$line"); done
-  PROBE_OUT="$(sudo systemd-run --wait --pipe --quiet "${props[@]}" -- "$@" 2>&1)" || rc=$?
+  PROBE_OUT="$(sudo systemd-run --wait --pipe --quiet --collect "${props[@]}" -- "$@" 2>&1)" || rc=$?
   if [ "$nz" = 1 ]; then
     if [ "$rc" = 0 ]; then
       echo "$ME: sandbox check FAILED: '$*' succeeded inside the sandbox (expected a failure)" >&2

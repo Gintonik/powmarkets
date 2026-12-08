@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Install / update the pow.markets display recorder (pow-display-recorder) on the dev server as a hardened
-# SYSTEM service: static user pow-display, no credentials, no keys, no chain access, outbound HTTPS only.
+# SYSTEM service: static user pow-display, no keys, no chain access, outbound HTTPS only; no credential except the
+# Meteo-France API key (docs/oracle.md section 20.22), added only if /etc/credstore/meteofrance-apikey exists (read-only: the
+# value is never read here).
 # Operator only, after approval. Run it as your own user (never with sudo in front): it calls
 # sudo itself where needed. No prompts. Spec: docs/oracle.md §14.7 (with §13.3a, §4.8). Same shape and
 # safety habits as scripts/devnet-inbox-system.sh. It never touches /opt/pow-markets, /opt/pow-web,
@@ -102,6 +104,19 @@ OPT_REAL="/opt/pow-display" # as named in the unit
 OPT="$SYS$OPT_REAL"
 PREV="$SYS/etc/pow-markets/prev-display" # not prev/, prev-web/ or prev-inbox/: those belong to the other installers
 CREDSTORE="$SYS/etc/credstore"
+# docs/oracle.md section 20.22: the optional network credentials (one list, as in devnet-oracle-system.sh): each is given
+# to the recorder only if /etc/credstore/<name> exists at install time. Tests may add throwaway names (POW_SYS_ROOT only).
+NET_CRED_NAMES=(meteofrance-apikey)
+NET_CRED_LABELS=("the Meteo-France API key")
+if [ -n "${POW_TEST_NET_CREDS:-}" ]; then
+  [ -n "$SYS" ] || die "POW_TEST_NET_CREDS is for tests (it needs POW_SYS_ROOT), refusing"
+  for _n in $POW_TEST_NET_CREDS; do
+    [[ $_n =~ ^[a-z][a-z0-9-]{3,40}$ ]] || die "POW_TEST_NET_CREDS: bad name, refusing"
+    NET_CRED_NAMES+=("$_n")
+    NET_CRED_LABELS+=("the $_n credential")
+  done
+  unset _n
+fi
 UNIT_DIR="$SYS/etc/systemd/system"
 UNIT_NAME="pow-display-recorder.service"
 UNIT="$UNIT_DIR/$UNIT_NAME"
@@ -172,8 +187,10 @@ probe() {
     return 1
   }
   for line in "${block[@]}"; do props+=(-p "$line"); done
+  # docs/oracle.md section 20.22 ruling 14: a probe unit never sees /run/credentials (the Meteo-France key of the real unit)
+  props+=(-p "TemporaryFileSystem=/run/credentials:ro")
   for line in ${PROBE_EXTRA[@]+"${PROBE_EXTRA[@]}"}; do props+=(-p "$line"); done
-  PROBE_OUT="$(sudo systemd-run --wait --pipe --quiet "${props[@]}" -- "$@" 2>&1)" || rc=$?
+  PROBE_OUT="$(sudo systemd-run --wait --pipe --quiet --collect "${props[@]}" -- "$@" 2>&1)" || rc=$?
   if [ "$nz" = 1 ]; then
     if [ "$rc" = 0 ]; then
       echo "$ME: sandbox check FAILED: '$*' succeeded inside the sandbox (expected a failure)" >&2
@@ -648,7 +665,9 @@ run_validator() {
   [ "${#block[@]}" -gt 0 ] || die "$UNIT_NAME has no '# --- hardening' block"
   props=(-p "User=$SVC_USER")
   for line in "${block[@]}"; do props+=(-p "$line"); done
-  sudo systemd-run --wait --pipe --quiet "${props[@]}" -- "$NODE_IN_UNIT" \
+  # docs/oracle.md section 20.22 ruling 14: the validator never sees /run/credentials either
+  props+=(-p "TemporaryFileSystem=/run/credentials:ro")
+  sudo systemd-run --wait --pipe --quiet --collect "${props[@]}" -- "$NODE_IN_UNIT" \
     "$OPT_REAL/oracle/dist/oracle/src/display-recorder-main.js" --validate-stations "$dir"
 }
 
@@ -793,7 +812,8 @@ cmd_sync_stations() {
 # ---------------------------------------------------------------- unit and backup
 
 # The unit source names /opt/pow-markets; the installed one names /opt/pow-display. The result must
-# still be the keyless recorder: no credential, the expected user, records and feed directories.
+# still be the keyless recorder: no credential (the install adds only the Meteo-France key, if present, after
+# this check), the expected user, records and feed directories.
 render_unit() {
   local text
   text="$(sed 's#/opt/pow-markets#/opt/pow-display#g' "$UNIT_SRC")" || die "cannot read $UNIT_SRC"
@@ -1119,6 +1139,27 @@ cmd_install() {
 
   # Sandbox probe (the new release, still at $OPT.new) before anything under /etc is written.
   sandbox_checks "$OPT_REAL.new" yes || die "not installing: the sandbox check failed (nothing under /etc was changed)"
+
+  # docs/oracle.md section 20.22: the Meteo-France API key goes to the recorder only if the credential exists at
+  # install time (systemd refuses to start a unit whose credential file is missing). A key installed later takes
+  # effect at the next install; the creds subcommand of devnet-oracle-system.sh creates it. The value is never read here.
+  local k nc lines=""
+  for k in "${!NET_CRED_NAMES[@]}"; do
+    nc="${NET_CRED_NAMES[$k]}"
+    if sudo test -f "$CREDSTORE/$nc"; then
+      lines+="LoadCredential=$nc"$'\n'
+      echo "$ME: ${NET_CRED_LABELS[$k]} is installed: the recorder gets LoadCredential=$nc"
+    else
+      echo "$ME: ${NET_CRED_LABELS[$k]} is not installed (no /etc/credstore/$nc): the recorder sends no request that needs it; install it with devnet-oracle-system.sh creds, then install again"
+    fi
+  done
+  if [ -n "$lines" ]; then
+    unit_text="$(awk -v add="${lines%$'\n'}" '{ print } /^User=/ { print add }' <<< "$unit_text")"$'\n'
+    for k in "${!NET_CRED_NAMES[@]}"; do
+      [ "$(grep -cxF "LoadCredential=${NET_CRED_NAMES[$k]}" <<< "$unit_text")" -le 1 ] ||
+        die "LoadCredential=${NET_CRED_NAMES[$k]} appears twice in the recorder unit, refusing"
+    done
+  fi
 
   # Backup, then the unit.
   if ! sudo test -d "$UNIT_DIR"; then sudo install -d -m 0755 -o root -g root "$UNIT_DIR"; fi

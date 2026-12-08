@@ -46,3 +46,16 @@ test/fixtures/storm-watch/table/factors.json
 test/fixtures/depth/jma-12691/*.json
 test/fixtures/depth/jma-31482/*.json
 test/fixtures/depth/snotel-689/*.csv
+# NRCS SNOTEL entries batch 2 (sources 520-530), real hourly CSVs saved 2026-12-07 (README.md in each dir), kept as served
+test/fixtures/depth/snotel-784/*.csv
+test/fixtures/depth/snotel-1067/*.csv
+test/fixtures/depth/snotel-590/*.csv
+test/fixtures/depth/snotel-1168/*.csv
+test/fixtures/depth/snotel-428/*.csv
+test/fixtures/depth/snotel-652/*.csv
+test/fixtures/depth/snotel-505/*.csv
+test/fixtures/depth/snotel-457/*.csv
+test/fixtures/depth/snotel-978/*.csv
+test/fixtures/depth/snotel-1082/*.csv
+# Meteo-France DPObs bodies: the RECORDED-* files are the real responses, byte for byte as served (docs/oracle.md section 20.22)
+test/fixtures/depth/meteofrance-obs/RECORDED-*.json

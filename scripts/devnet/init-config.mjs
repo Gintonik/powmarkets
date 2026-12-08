@@ -17,7 +17,7 @@ const FEE_BPS = 200;                 // 2%
 const PROTOCOL_FEE_SHARE_BPS = 2500; // 25% of the fee to the treasury
 const THRESHOLD = 2;                 // 2-of-3
 const DISPUTE_WINDOW = 12n * 3600n;  // 12 hours
-const DISPUTE_BOND = 5_000_000n;     // 5 powUSD
+const DISPUTE_BOND = 50_000_000n;    // 50 powUSD (SPEC v0.13; set_dispute_bond changes a live Config)
 
 const TOKEN_PROGRAM = new PublicKey("TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA");
 const LOADER = new PublicKey("BPFLoaderUpgradeab1e11111111111111111111111");

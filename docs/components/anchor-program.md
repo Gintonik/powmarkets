@@ -97,8 +97,9 @@ Lessons from the v0.10 (token labels, 2026-12-02) and v0.12 (dispute window, 202
 - **Reports:** a result is accepted only with at least `Config.threshold` signatures from distinct configured
   oracle signers (at most 5 keys), checked through the ed25519 precompile; never through CPI (SPEC §5.1, §8 invariant 6).
 - **Timeouts:** challenge window 2 h for new markets (set by `set_dispute_window`, v0.12; each market keeps the
-  window it was created with, so earlier markets keep 12 h) and $5 bond; VOID after 72 h without data;
-  anyone can VOID a disputed market the admin has not ruled on within 7 days (SPEC §5.3, §5.4, §7.5).
+  window it was created with, so earlier markets keep 12 h) and $50 bond (set by `set_dispute_bond`, v0.13;
+  earlier markets keep $5); VOID after 72 h without data; if the admin has not ruled on a disputed market within
+  7 days, anyone can finalize it with the proposed result and the bond goes to the treasury (SPEC §5.3, §5.4, §7.5).
 - **Pause** blocks new funds only; exits (`merge_set`, `remove_liquidity`, `redeem`) stay open (SPEC §4).
 - **Collateral:** `init_config` rejects a USDC mint with a freeze authority (SPEC §7.1 check 2).
 - **Arithmetic:** all checked or u128; rounding always favours the pool or vault (SPEC §8 invariants 7, 8).

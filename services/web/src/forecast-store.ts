@@ -84,6 +84,14 @@ export function createForecastStore(deps: {
       .get(marketId.toString()) as { fetched_at: number; payload: string } | undefined;
   }
 
+  function hasEnsemble(payload: string): boolean {
+    try {
+      return (JSON.parse(payload) as ForecastSummary).ensemble !== null;
+    } catch {
+      return false;
+    }
+  }
+
   /** Refreshes one market if due. Never throws (failures are logged and leave no snapshot). */
   async function refresh(t: ForecastTarget): Promise<void> {
     const nowS = Math.floor(now() / 1000);
@@ -110,6 +118,10 @@ export function createForecastStore(deps: {
         kind: "ensemble",
         error: e instanceof Error ? e.message.slice(0, 120) : "error",
       });
+      // A one-off ensemble failure must not replace a complete snapshot with one that has no range:
+      // the chart needs the ensemble. Keep serving the last complete one (it turns stale after 3 refreshes)
+      // and try again on the next pass, since this one stays due.
+      if (last && hasEnsemble(last.payload)) return;
     }
     const snaps = db
       .prepare("SELECT fetched_at, blend_cm FROM forecast_snapshots WHERE market_id = ?")

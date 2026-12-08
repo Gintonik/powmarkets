@@ -117,6 +117,10 @@ describe("the create-depth golden (hand-written from §20.2)", () => {
   it("its .sha256 is the sha256sum of its bytes; 16 lines; rules v4; the Anchorage 08:00 metric", () => {
     const text = D40.text();
     assert.equal(createHash("sha256").update(text, "utf8").digest("hex"), D40.hash());
+    assert.equal(
+      createHash("sha256").update(D40.textStands(), "utf8").digest("hex"),
+      D40.hashStands(),
+    );
     assert.equal(D40.hash(), "c77c006bf04f609c589bd9928acb9d2c1cb87ecef93588bf10666129d14b4844");
     const ls = text.slice(0, -1).split("\n");
     assert.equal(ls.length, 16);
@@ -144,8 +148,8 @@ describe("planCreateMarket on a DEPTH_GAIN source (§20.10)", () => {
     assert.equal(p.windowEnd, WE);
     assert.equal(p.rulesVersion, "v4");
     assert.equal(p.settlement, "manual");
-    assert.equal(p.rulesText, D40.text());
-    assert.equal(Buffer.from(p.rulesHash).toString("hex"), D40.hash());
+    assert.equal(p.rulesText, D40.textStands());
+    assert.equal(Buffer.from(p.rulesHash).toString("hex"), D40.hashStands());
   });
   it("three days, labelled by their end date (day.label end)", () => {
     const p = planned(planCreateMarket(inputs(), chain()));
@@ -158,7 +162,7 @@ describe("planCreateMarket on a DEPTH_GAIN source (§20.10)", () => {
     const p = planned(planCreateMarket(inputs({ resort: "Alyeska Resort" }), chain()));
     assert.ok(p.rulesText.includes(`question: Will ${D40.resort} get at least`));
     assert.ok(!p.rulesText.includes("Alyeska Resort"));
-    assert.equal(p.rulesText, D40.text());
+    assert.equal(p.rulesText, D40.textStands());
   });
   it("the rules text uses the on-chain dispute window and bond", () => {
     const p = planned(
@@ -215,7 +219,7 @@ describe("planCreateMarket on a DEPTH_GAIN source (§20.10)", () => {
       ),
     );
     assert.equal(p.rulesVersion, "v2");
-    assert.equal(p.rulesText, G1.text());
+    assert.equal(p.rulesText, G1.textStands());
   });
 });
 
@@ -298,8 +302,9 @@ describe("runCreateMarket --dry-run on a DEPTH_GAIN source (§20.10 summary)", (
     });
     assert.equal(r.code, 0, r.all);
     assert.equal(e.chain.sends.length, 0);
-    for (const line of D40.text().trimEnd().split("\n")) assert.ok(r.all.includes(line), line);
-    assert.ok(r.all.includes(D40.hash()), "rules SHA-256 printed");
+    for (const line of D40.textStands().trimEnd().split("\n"))
+      assert.ok(r.all.includes(line), line);
+    assert.ok(r.all.includes(D40.hashStands()), "rules SHA-256 printed");
     assert.ok(r.all.includes(SUMMARY), `summary line "${SUMMARY}" missing:\n${r.all}`);
     assert.ok(!r.all.includes("refused:"));
   });
@@ -333,7 +338,7 @@ describe("runCreateMarket --dry-run on a DEPTH_GAIN source (§20.10 summary)", (
       { chain: c, isTTY: false },
     );
     assert.equal(r.code, 0, r.all);
-    assert.ok(r.all.includes(G1.hash()));
+    assert.ok(r.all.includes(G1.hashStands()));
     assert.ok(!r.all.includes("daily depth rise"), r.all);
   });
 });

@@ -1,5 +1,5 @@
 // Settlement engines of the depth-gain stations (docs/oracle.md §20.14.2): `snotel-hourly-depth@1`,
-// `jma-amedas-point@1`, `swob-ml-depth@1`, `nwac-snow-depth@1` (§20.18), `slf-imis-depth@1` (§20.19), `geosphere-tawes-depth@1` (§20.20), `suedtirol-hs@1` (§20.21), `lwd-smet-hs@1` (§20.23), `lwd-bayern-hs@1` (§20.24), `arpav-hs@1` (§20.25), `bc-asws-sd@1` (§20.26), `swob-bc-tran-depth@1` (§20.27), `avalanche-canada-hs@1` (§20.30). Pure: no clock, files or network. A round (the files of one slot)
+// `jma-amedas-point@1`, `swob-ml-depth@1`, `nwac-snow-depth@1` (§20.18), `slf-imis-depth@1` (§20.19), `geosphere-tawes-depth@1` (§20.20), `suedtirol-hs@1` (§20.21), `meteofrance-obs@1` (§20.22), `lwd-smet-hs@1` (§20.23), `lwd-bayern-hs@1` (§20.24), `arpav-hs@1` (§20.25), `bc-asws-sd@1` (§20.26), `swob-bc-tran-depth@1` (§20.27), `avalanche-canada-hs@1` (§20.30). Pure: no clock, files or network. A round (the files of one slot)
 // is read with the network reader and the station-id checks (depth-readers.ts) and grouped into ONE snapshot by
 // depth-snapshots.ts, exactly as the admin `depth-anchors` tool and the display recorder do (O49). The result has
 // `days: []` always, so no HN pin can come from a depth body; the anchors are resolved later (pins.ts) with
@@ -29,6 +29,7 @@ import {
   lwdBayernDepth,
   lwdSmetDepthGz,
   lwdSmetServiceOfUrl,
+  meteofranceObsDepth,
   nwacDepth,
   slfImisDepth,
   snotelHourlyCsv,
@@ -43,6 +44,10 @@ import {
   buildSnapshots,
   captureStampOf,
   lwdSmetFile,
+  meteofranceObsRoundParses,
+  meteofranceObsSlotUrls,
+  meteofranceObsUrlDate,
+  meteofranceObsUrlHour,
   nwacRoundUrl,
   suedtirolRoundUrl,
   swobHourId,
@@ -67,6 +72,7 @@ const BCASWS = "bc-asws-sd@1" as const; // §20.26
 const SWOBT = "swob-bc-tran-depth@1" as const; // §20.27
 const AVCAN = "avalanche-canada-hs@1" as const; // §20.30
 const isSwobEngine = (e: string): boolean => e === SWOB || e === SWOBT;
+const MFO = "meteofrance-obs@1" as const;
 const FIELD: Record<string, string> = {
   [SNOTEL]: "SNWD",
   [JMA]: "snow",
@@ -81,6 +87,7 @@ const FIELD: Record<string, string> = {
   [BCASWS]: "SD",
   [SWOBT]: "snw_dpth",
   [AVCAN]: "snowHeight",
+  [MFO]: "sss",
 };
 
 const H = 3_600_000;
@@ -146,7 +153,7 @@ function contentTypes(engine: string): string[] {
     ? ["text/csv", "text/plain"]
     : isSwobEngine(engine)
       ? ["application/xml", "text/xml", "text/plain"]
-      : ["application/json", "text/plain"]; // JMA, NWAC, SLF IMIS, South Tyrol, ARPAV and Lawinenwarndienst Bayern
+      : ["application/json", "text/plain"]; // JMA, NWAC, SLF IMIS, South Tyrol, ARPAV, Lawinenwarndienst Bayern and Meteo-France
 }
 
 function parseRound(engine: string, src: SourceEntry, responses: RawResponse[]): ParseResult {
@@ -158,7 +165,9 @@ function parseRound(engine: string, src: SourceEntry, responses: RawResponse[]):
     return fail("units", `entry units are ${src.units}, the report is in inches`);
   if (engine === NWAC && src.units !== "in")
     return fail("units", `entry units are ${src.units}, the series is in inches`);
-  if (engine !== SNOTEL && engine !== NWAC && src.units !== "cm")
+  if (engine === MFO && src.units !== "m")
+    return fail("units", `entry units are ${src.units}, the series is in metres`);
+  if (engine !== SNOTEL && engine !== NWAC && engine !== MFO && src.units !== "cm")
     return fail("units", `entry units are ${src.units}, the file is in cm`);
 
   let captured = 0;
@@ -283,6 +292,17 @@ function parseRound(engine: string, src: SourceEntry, responses: RawResponse[]):
         name = `${hour}.xml`;
         if (seen.has(name)) return fail("format", `hour ${hour} appears twice in one round`);
         p = swobBcTranDepth(text, { stationId, hour });
+      } else if (engine === MFO) {
+        // §20.22: one call per hour of the anchor window, each read against the `date` of its own URL; a refused body
+        // fails the round (the checker service filters per hour before it builds a round, so one bad hour never
+        // voids the others). The API is asked with no redirect: the answer is from the URL asked for.
+        if (raw.final_url !== raw.url)
+          return fail("format", "the response is not from the URL asked for (final_url differs)");
+        const date = meteofranceObsUrlDate(raw.url);
+        if (date === null) return fail("format", "a response URL is not a DPObs hourly request");
+        name = `mfobs_${date.replace(/[-:]/g, "").slice(0, 11)}.json`;
+        if (seen.has(name)) return fail("format", `hour ${date} appears twice in one round`);
+        p = meteofranceObsDepth(text, { stationId, date });
       } else if (engine === SWOB) {
         const hour = swobHourId(raw.url);
         if (hour === null) return fail("format", "a response URL is not a SWOB-ML hourly file");
@@ -301,6 +321,17 @@ function parseRound(engine: string, src: SourceEntry, responses: RawResponse[]):
     }
     seen.add(name);
     files.push({ name, stamp, captured, parse: p });
+  }
+  if (engine === MFO) {
+    // §20.22 ruling 10: only a complete (five hours) or a final (13:00 local on) round can reach the anchor
+    const items = files.flatMap((f, k) => {
+      const hourMs = meteofranceObsUrlHour(responses[k]?.url ?? "");
+      return hourMs === null ? [] : [{ hourMs, parse: f.parse }];
+    });
+    const parses = meteofranceObsRoundParses(items, captured, src.day.tz, src.day.ends_at);
+    files.forEach((f, k) => {
+      f.parse = parses[k] ?? f.parse;
+    });
   }
   const sn = buildSnapshots(files).snapshots[0];
   if (sn === undefined) return fail("empty", "no snapshot");
@@ -346,6 +377,12 @@ function def(engine: Engine): EngineDef {
             if (url === null)
               throw new Error(`${engine}: endpoint ${src.endpoint} lacks FROM_DATE / TO_DATE`);
             return [{ url }];
+          }
+          if (engine === MFO) {
+            const urls = meteofranceObsSlotUrls(src.endpoint, src.day.tz, src.day.ends_at, slotMs);
+            if (urls === null)
+              throw new Error(`${engine}: no anchor hours for endpoint ${src.endpoint}`);
+            return urls.map((url) => ({ url }));
           }
           if (engine === NWAC) {
             const url = nwacRoundUrl(src.endpoint, slotMs);
@@ -394,5 +431,6 @@ export const engines: [string, EngineDef][] = (
     BCASWS,
     SWOBT,
     AVCAN,
+    MFO,
   ] as const
 ).map((e): [string, EngineDef] => [e, def(e)]);

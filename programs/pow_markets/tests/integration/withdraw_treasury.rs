@@ -176,7 +176,7 @@ fn withdraw_works_while_paused() {
 fn pending_bonds_are_not_in_the_fee_vault() {
     let (mut env, mk, total) = funded_treasury();
     env.propose_yes_now(&mk);
-    let d = env.new_wallet(&mk, 10 * USDC);
+    let d = env.new_wallet(&mk, 60 * USDC);
     env.dispute_ok(&d, &mk);
     assert_eq!(
         env.fee_vault_balance(),
@@ -235,12 +235,16 @@ fn donation_into_the_fee_vault_makes_the_ledger_ge_and_can_be_withdrawn() {
 
 #[test]
 fn treasury_ledger_fees_plus_forfeits_minus_withdrawals() {
-    // §8.12 over two markets: only buy, sell and an upheld admin_resolve add; only
+    // §8.12 over three markets: only buy, sell, an upheld admin_resolve and (v0.13)
+    // void_stale_dispute add; only
     // withdraw_treasury takes. Everything else (mint, merge, add, remove, propose, dispute,
     // finalize, void, redeem, overturned rulings) leaves the fee vault unchanged.
     let (mut env, a, admin) = Env::resolution_market();
     let b = env.create_market_default();
     let admin_b = env.seed_market(&b, 50 * USDC);
+    // C (v0.13) is created now, while its window is still open for creation.
+    let c = env.create_market_default();
+    env.seed_market(&c, 10 * USDC);
     let w = env.new_wallet(&a, 100 * USDC);
     let wb = env.new_wallet(&b, 100 * USDC);
     let mut ledger = 0u64;
@@ -283,6 +287,20 @@ fn treasury_ledger_fees_plus_forfeits_minus_withdrawals() {
     let lp = env.balance(&admin_b.lp);
     env.do_remove(&admin_b, &b, lp, 0, 0);
     env.redeem_all(&admin_b, &b);
+    assert_eq!(fv(&env), ledger);
+    // C (v0.13): proposed, disputed, no ruling in time, settled by void_stale_dispute: the bond
+    // is forfeited to the treasury like an upheld one.
+    env.propose_yes_now(&c);
+    let dc = env.new_wallet(&c, DISPUTE_BOND);
+    env.dispute_ok(&dc, &c);
+    assert_eq!(fv(&env), ledger, "a pending bond is not in the treasury");
+    let t = env.ruling_deadline(&c) + 1;
+    env.warp_to(t);
+    env.void_stale_ok(&c, dc.usdc);
+    ledger += DISPUTE_BOND;
+    assert_eq!(fv(&env), ledger);
+    assert_ok(&env.try_withdraw(ledger, dest), "withdraw everything");
+    ledger = 0;
     assert_eq!(fv(&env), ledger);
     env.check_invariants();
 }

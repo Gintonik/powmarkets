@@ -21,6 +21,12 @@ export type RulesInput = {
   depth?: { dayBoundary: string };
   /** Rules v4.1 (§20.17): the per-day noise floor in mm printed in the v4 text, 10 or 20; absent = 20 (v4 as before). */
   floorMm?: 10 | 20;
+  /**
+   * The `disputes` line (SPEC §6.2, v0.13, docs/oracle.md §4.6.1). "stands": with no decision within the ruling
+   * timeout the proposed result stands and the deposit goes to the treasury (program v0.13). Absent = the earlier
+   * text (VOID and the deposit returned), byte for byte, which markets created before v0.13 carry.
+   */
+  disputeRule?: "stands";
 };
 
 /** Rules v4 anchor window: +- this many minutes around a day boundary (fixed in v4; a change is rules v5). */
@@ -184,6 +190,20 @@ export function buildRulesText(input: RulesInput): string {
   const disputeWindowS = checkBigint("disputeWindowS", input.disputeWindowS, 1n, I64_MAX);
   const disputeBond = checkBigint("disputeBond", input.disputeBond, 1n, U64_MAX);
 
+  const disputeRule: unknown = input.disputeRule;
+  if (disputeRule !== undefined && disputeRule !== "stands")
+    fail("disputeRule", 'must be "stands" or absent');
+  const disputesLine =
+    disputeRule === "stands"
+      ? `disputes: anyone may dispute a proposed result within ${disputeWindowS} seconds by ` +
+        `posting ${disputeBond} USDC base units; the dispute is then reviewed and decided; if no ` +
+        "decision is made within 604800 seconds after the dispute, the proposed result stands and " +
+        "the deposit goes to the treasury"
+      : `disputes: anyone may dispute a proposed result within ${disputeWindowS} seconds by ` +
+        `posting ${disputeBond} USDC base units; the admin then decides; if the admin has not ` +
+        "decided within 604800 seconds after the dispute, anyone can make the market VOID and " +
+        "the deposit is returned";
+
   const floorMm: unknown = input.floorMm ?? 20;
   if (floorMm !== 10 && floorMm !== 20) fail("floorMm", "must be 10 or 20");
   if (input.floorMm !== undefined && input.depth === undefined)
@@ -255,10 +275,7 @@ export function buildRulesText(input: RulesInput): string {
         "the first readings we saved count and later corrections by the station are ignored",
       "void: if some day of the window has no value 72 hours after the window end and the threshold was not " +
         "reached, the market resolves 50/50 (VOID): each YES and each NO share pays 0.5 USDC",
-      `disputes: anyone may dispute a proposed result within ${disputeWindowS} seconds by ` +
-        `posting ${disputeBond} USDC base units; the admin then decides; if the admin has not ` +
-        "decided within 604800 seconds after the dispute, anyone can make the market VOID and " +
-        "the deposit is returned",
+      disputesLine,
     );
     return `${lines4.join("\n")}\n`;
   }
@@ -285,10 +302,7 @@ export function buildRulesText(input: RulesInput): string {
       "window; the first complete publication counts and later corrections are ignored",
     "void: if the source has not published the whole window within 72 hours after the window " +
       "end, the market is VOID and each YES and each NO pays 0.5 USDC",
-    `disputes: anyone may dispute a proposed result within ${disputeWindowS} seconds by ` +
-      `posting ${disputeBond} USDC base units; the admin then decides; if the admin has not ` +
-      "decided within 604800 seconds after the dispute, anyone can make the market VOID and " +
-      "the deposit is returned",
+    disputesLine,
   );
   return `${lines.join("\n")}\n`;
 }

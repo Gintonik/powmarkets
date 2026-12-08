@@ -265,7 +265,7 @@ fn proposed_disputed_and_finalized_markets_reject_reports() {
     let mut s = setup();
     let r = s.yes();
     s.env.propose_ok(&s.mk.clone(), &r);
-    let d = s.env.new_wallet(&s.mk, 10 * USDC);
+    let d = s.env.new_wallet(&s.mk, 60 * USDC);
     s.env.dispute_ok(&d, &s.mk.clone());
     let mut r2 = r.clone();
     r2.nonce = 2;

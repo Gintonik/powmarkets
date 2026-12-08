@@ -71,46 +71,46 @@ describe("last-day labels", () => {
 });
 
 const mk = (id: string, over: Partial<MarketSummary> = {}): MarketSummary =>
-  ({ market_id: id, phase: "open", volume_usdc: "0", window_end: 1000, rules_status: "ok", ...over }) as MarketSummary;
+  ({ market_id: id, phase: "open", volume_usdc: "0", window_start: 0, window_end: 1000, rules_status: "ok", ...over }) as MarketSummary;
 
 describe("featured market", () => {
-  it("the open market closing soonest, most traded as the tie-breaker", () => {
+  it("among markets measuring now (now 0, windows ending later): closing soonest, most traded as the tie-breaker", () => {
     // closing soonest wins over a busier market that closes later
     const ms = [mk("1", { volume_usdc: "999", window_end: 2000 }), mk("2", { volume_usdc: "5", window_end: 500 })];
-    assert.equal(pickFeatured(ms)?.market_id, "2");
+    assert.equal(pickFeatured(ms, 0)?.market_id, "2");
     // same closing time: the most traded
     const tie = [mk("1", { volume_usdc: "5", window_end: 500 }), mk("2", { volume_usdc: "90", window_end: 500 }), mk("3", { volume_usdc: "999", window_end: 900 })];
-    assert.equal(pickFeatured(tie)?.market_id, "2");
+    assert.equal(pickFeatured(tie, 0)?.market_id, "2");
     // same closing time and volume: the lower id, so the pick is stable
-    assert.equal(pickFeatured([mk("7"), mk("4")])?.market_id, "4");
+    assert.equal(pickFeatured([mk("7"), mk("4")], 0)?.market_id, "4");
   });
   it("open beats paused; paused only when nothing is open; none for an empty list", () => {
-    assert.equal(pickFeatured([mk("1", { phase: "paused", volume_usdc: "999" }), mk("2")])?.market_id, "2");
-    assert.equal(pickFeatured([mk("1", { phase: "paused" })])?.market_id, "1");
-    assert.equal(pickFeatured([mk("1", { phase: "settled_yes" })]), null);
-    assert.equal(pickFeatured([]), null);
+    assert.equal(pickFeatured([mk("1", { phase: "paused", volume_usdc: "999" }), mk("2")], 0)?.market_id, "2");
+    assert.equal(pickFeatured([mk("1", { phase: "paused" })], 0)?.market_id, "1");
+    assert.equal(pickFeatured([mk("1", { phase: "settled_yes" })], 0), null);
+    assert.equal(pickFeatured([], 0), null);
   });
   it("never features a market whose rules don't check, even when it is the only one", () => {
     const ms = [mk("1", { volume_usdc: "999", window_end: 10, rules_status: "mismatch" }), mk("2", { volume_usdc: "1", rules_status: "ok" })];
-    assert.equal(pickFeatured(ms)?.market_id, "2");
-    assert.equal(pickFeatured([mk("1", { rules_status: "mismatch" })]), null);
-    assert.equal(pickFeatured([mk("1", { rules_status: "unknown_source" }), mk("2", { phase: "paused" })])?.market_id, "2");
+    assert.equal(pickFeatured(ms, 0)?.market_id, "2");
+    assert.equal(pickFeatured([mk("1", { rules_status: "mismatch" })], 0), null);
+    assert.equal(pickFeatured([mk("1", { rules_status: "unknown_source" }), mk("2", { phase: "paused" })], 0)?.market_id, "2");
   });
   it("never features a new-snow report market over a depth-gain one in the same phase", () => {
     const depth = { kind: "station", tz: "UTC", place: null, region: null, units_hint: "metric", metric: "DEPTH_GAIN" } as MarketSummary["source"];
     const hn = { kind: "resort_report", tz: "UTC", place: null, region: null, units_hint: "us", metric: "HN_SUM" } as MarketSummary["source"];
     const alta = mk("0", { volume_usdc: "290000000", source: hn });
     const stevens = mk("3", { volume_usdc: "1", source: depth });
-    assert.equal(pickFeatured([alta, stevens])?.market_id, "3");
+    assert.equal(pickFeatured([alta, stevens], 0)?.market_id, "3");
     // an open market still beats a paused one; with no depth-gain market open, the new-snow one is featured rather than none
-    assert.equal(pickFeatured([alta, mk("4", { phase: "paused", source: depth })])?.market_id, "0");
-    assert.equal(pickFeatured([mk("0", { phase: "paused", source: hn }), mk("4", { phase: "paused", source: depth })])?.market_id, "4");
+    assert.equal(pickFeatured([alta, mk("4", { phase: "paused", source: depth })], 0)?.market_id, "0");
+    assert.equal(pickFeatured([mk("0", { phase: "paused", source: hn }), mk("4", { phase: "paused", source: depth })], 0)?.market_id, "4");
   });
   it("a malformed volume does not crash the page", () => {
-    assert.equal(pickFeatured([mk("1", { volume_usdc: "x1" }), mk("2", { volume_usdc: "5" })])?.market_id, "2");
+    assert.equal(pickFeatured([mk("1", { volume_usdc: "x1" }), mk("2", { volume_usdc: "5" })], 0)?.market_id, "2");
   });
   it("null volume counts as zero", () => {
-    assert.equal(pickFeatured([mk("1", { volume_usdc: null }), mk("2", { volume_usdc: "1" })])?.market_id, "2");
+    assert.equal(pickFeatured([mk("1", { volume_usdc: null }), mk("2", { volume_usdc: "1" })], 0)?.market_id, "2");
   });
 });
 

@@ -35,6 +35,7 @@ import {
   parseSettleArgs,
   refusal,
   rpcHost,
+  DISPUTE_RULES,
   rulesInputFor,
   seriesText,
   toWholeMm,
@@ -155,27 +156,32 @@ export function planSettlement(i: SettleInputs, c: SettleChainState): SettlePlan
     : [{ version: "v2", backup: null }];
   if (!depth && backup !== null) candidates.push({ version: "v3", backup });
   let matched: { version: "v2" | "v3" | "v4"; text: string } | null = null;
+  // either `disputes` line (v0.13): markets created before it carry the older one
   for (const cand of candidates) {
-    try {
-      const text = buildRulesText(
-        rulesInputFor({
-          marketId: m.market_id,
-          entry,
-          backup: cand.backup,
-          thresholdMm: m.threshold_mm,
-          windowStart: m.window_start,
-          windowEnd: m.window_end,
-          disputeWindow: m.dispute_window,
-          disputeBond: m.dispute_bond,
-        }),
-      );
-      if (hex(rulesHash(text)) === hex(m.rules_hash)) {
-        matched = { version: cand.version, text };
-        break;
+    for (const disputeRule of DISPUTE_RULES) {
+      try {
+        const text = buildRulesText(
+          rulesInputFor({
+            marketId: m.market_id,
+            entry,
+            backup: cand.backup,
+            thresholdMm: m.threshold_mm,
+            windowStart: m.window_start,
+            windowEnd: m.window_end,
+            disputeWindow: m.dispute_window,
+            disputeBond: m.dispute_bond,
+            disputeRule,
+          }),
+        );
+        if (hex(rulesHash(text)) === hex(m.rules_hash)) {
+          matched = { version: cand.version, text };
+          break;
+        }
+      } catch {
+        // this candidate cannot be built: it does not match
       }
-    } catch {
-      // this candidate cannot be built: it does not match
     }
+    if (matched !== null) break;
   }
   if (matched === null) return refusal("rules", "rules mismatch");
   const v3 = matched.version === "v3";

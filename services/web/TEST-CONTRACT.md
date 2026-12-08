@@ -554,7 +554,7 @@ Routes, bodies, codes and headers exactly docs/webapp.md §3–§4.7 and §13. S
 
 Additions from §13:
 
-- `MarketSummary.called_off`: `{ reason: "void_market" | "void_stale_dispute"; never_reported_day: string | null } | null`
+- `MarketSummary.called_off`: `{ reason: "void_market" | "void_stale_dispute"; never_reported_day: string | null } | null` (`"void_stale_dispute"` means called off after a challenge; since SPEC v0.13 that is only an `admin_resolve` VOID ruling, the value name is historical)
   (`null` unless phase `called_off`; a called-off market never carries a result value).
 - `GET /api/leaderboard` returns the top 100 `rows` plus `wallet_row` (the `?wallet=` row with its rank, or
   `null`); powder ranks on the displayed whole cm.

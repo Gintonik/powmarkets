@@ -202,6 +202,7 @@ describe("§21.12a item 13: the rules text of the live market 1 (source 410) doe
         windowEnd: BigInt(Date.UTC(2026, 11, 5, 17) / 1000),
         disputeWindow: 43_200n,
         disputeBond: 5_000_000n,
+        disputeRule: "void", // the live market carries the old dispute line
       }),
     );
     assert.equal(Buffer.from(rulesHash(text)).toString("hex"), MAIN_HASH);

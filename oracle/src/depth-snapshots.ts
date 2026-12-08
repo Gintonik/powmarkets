@@ -5,7 +5,8 @@
 // saves two 3-hour blocks per capture). A row dated after the capture cannot have been in it and is dropped.
 // An anchor comes from the FIRST snapshot whose own rows reach `anchor + 120 min` and that yields a depth.
 import { anchorValue, ANCHOR_WINDOW_MS, type DepthReading } from "./depth.ts";
-import { civilFromDays, wallSeconds } from "./days.ts";
+import { civilFromDays, resolveLocal, wallSeconds } from "./days.ts";
+import { meteofranceObsDepth } from "./depth-readers.ts";
 import type { DepthParse } from "./depth-readers.ts";
 
 /** One file of a capture: its name, the capture it belongs to, and what the reader made of it. */
@@ -250,6 +251,8 @@ export function hourlyReadings(
 
 /** Hourly files per SWOB-ML fetch round: the current UTC hour and the 5 before it (§20.11). */
 export const SWOB_HOURS = 6;
+/** The 3-hour JMA blocks one recorder round fetches, counted back from the block of now (display-recorder fetchDepth). */
+export const JMA_ROUND_BACKS = [1, 0] as const;
 
 /**
  * The URLs of one SWOB-ML round for a source endpoint written with the tokens `YYYYMMDD`, `YYYY-MM-DD` and `HH00`
@@ -433,4 +436,200 @@ export function avalancheCanadaRoundUrl(endpoint: string, slotMs: number): strin
   if (!endpoint.includes("FROM_ISO") || !endpoint.includes("TO_ISO")) return null;
   const w = avalancheCanadaWindowIso(slotMs);
   return endpoint.split("FROM_ISO").join(w.from).split("TO_ISO").join(w.to);
+}
+
+// ---------------------------------------------------------------- Meteo-France DPObs v2 (docs/oracle.md §20.22)
+
+/** One call per whole UTC hour of the anchor window: a - 120 min ... a + 120 min (five hours). */
+export const MF_OBS_OFFSETS: readonly number[] = [-2, -1, 0, 1, 2];
+
+const mfObsDate = (ms: number): string => `${new Date(ms).toISOString().slice(0, 19)}Z`;
+
+/**
+ * The five URLs of the anchor `anchorMs` (a whole UTC hour), oldest hour first: the entry's endpoint template with
+ * `DATE_ISO` replaced by `YYYY-MM-DDTHH:00:00Z`. Deterministic: every checker asks for the same URLs. Null when the
+ * anchor is not a whole hour or the endpoint lacks the token (exactly once).
+ */
+export function meteofranceObsRoundUrls(endpoint: string, anchorMs: number): string[] | null {
+  if (!Number.isSafeInteger(anchorMs) || anchorMs % 3_600_000 !== 0) return null;
+  if (endpoint.split("DATE_ISO").length !== 2) return null;
+  return MF_OBS_OFFSETS.map((k) =>
+    endpoint.replace("DATE_ISO", mfObsDate(anchorMs + k * 3_600_000)),
+  );
+}
+
+/**
+ * The URLs of the round of `slotMs`: those of the anchor (`ends_at` of the day's `tz`) of the LOCAL DAY the slot
+ * falls on. Null when the endpoint lacks the token, `ends_at` is not a whole hour or does not exist that day.
+ */
+export function meteofranceObsSlotUrls(
+  endpoint: string,
+  tz: string,
+  endsAt: string,
+  slotMs: number,
+): string[] | null {
+  const m = /^([01]\d|2[0-3]):00$/.exec(endsAt);
+  if (m === null) return null;
+  const day = Math.floor(wallSeconds(tz, Math.floor(slotMs / 1000)) / 86400);
+  const at = resolveLocal(tz, day, Number(m[1]) * 3600);
+  return at === null ? null : meteofranceObsRoundUrls(endpoint, at * 1000);
+}
+
+/** The requested hour (UTC ms) of a DPObs hourly URL in the exact §20.22 form, or null (also for the no-date form). */
+export function meteofranceObsUrlHour(url: string): number | null {
+  const m =
+    /^https:\/\/public-api\.meteofrance\.fr\/public\/DPObs\/v2\/station\/horaire\?id_station=[0-9]{8}&format=json&date=(\d{4})-(\d{2})-(\d{2})T(\d{2}):00:00Z$/.exec(
+      url,
+    );
+  if (m === null) return null;
+  const y = Number(m[1]);
+  const mo = Number(m[2]);
+  const d = Number(m[3]);
+  const h = Number(m[4]);
+  if (h > 23) return null;
+  const ms = Date.UTC(y, mo - 1, d, h);
+  const b = new Date(ms);
+  return b.getUTCFullYear() === y && b.getUTCMonth() === mo - 1 && b.getUTCDate() === d ? ms : null;
+}
+
+/** The requested date text (`YYYY-MM-DDTHH:00:00Z`) of a DPObs hourly URL, or null. */
+export function meteofranceObsUrlDate(url: string): string | null {
+  const h = meteofranceObsUrlHour(url);
+  return h === null ? null : mfObsDate(h);
+}
+
+/** The requested date (`YYYY-MM-DDTHH:00:00Z`) of a stored DPObs body file name `[<capture>_]mfobs_<YYYYMMDD>T<HH>.json`, or null. */
+export function meteofranceObsFileDate(name: string): string | null {
+  const m = /(?:^|_)mfobs_(\d{4})(\d{2})(\d{2})T(\d{2})\.json$/.exec(name);
+  return m === null ? null : `${m[1] ?? ""}-${m[2] ?? ""}-${m[3] ?? ""}T${m[4] ?? ""}:00:00Z`;
+}
+
+/** What one DPObs hourly response is worth (§20.22 rulings 1 and 10): a reading, an accepted answer without one, or unusable. */
+export type MeteofranceObsKind = "reading" | "empty" | "early" | "failed" | "drift";
+
+/**
+ * Classifies a stored or fresh response of ONE hourly call: `reading` (a valid body with a value for the requested
+ * hour), `empty` (a valid body without one: `[]`, `sss: null`, a record for another time), `failed` (a status other than
+ * 200: a failed call) or `drift` (a 200 that is refused: content type, URL, UTF-8, shape, station or token). Only
+ * `reading` and `empty` are accepted answers. `early` is the API's "nearest" answer: a record whose validity_time is
+ * BEFORE the hour asked for (the hour is not published yet), or, in a slot that is not the final one (`atFinal`
+ * false: the 11:00 slot), AFTER it (not the hour asked for): not an answer, the hour is asked again at 13:00. In the
+ * final slot a record for a later hour is an ordinary `empty` answer.
+ */
+export function meteofranceObsClassify(
+  stationId: string,
+  r: MeteofranceObsResponse,
+  atFinal: boolean,
+): MeteofranceObsKind {
+  if (r.status !== 200) return "failed";
+  const ct = (r.headers["content-type"] ?? "").split(";")[0]?.trim().toLowerCase() ?? "";
+  if (ct !== "application/json" && ct !== "text/plain") return "drift";
+  const date = meteofranceObsUrlDate(r.url);
+  if (date === null || r.final_url !== r.url || r.body.length === 0) return "drift";
+  try {
+    const text = new TextDecoder("utf-8", { fatal: true }).decode(r.body);
+    if (meteofranceObsDepth(text, { stationId, date }).readings.length > 0) return "reading";
+    return recordOtherTime(text, date, atFinal) ? "early" : "empty";
+  } catch {
+    return "drift";
+  }
+}
+
+/**
+ * True when the body is one record whose validity_time is before `date`, or (not `atFinal`) after it (both
+ * `YYYY-MM-DDTHH:MM:SSZ`, so text order is time order).
+ */
+function recordOtherTime(text: string, date: string, atFinal: boolean): boolean {
+  try {
+    const top: unknown = JSON.parse(text);
+    if (!Array.isArray(top) || top.length !== 1) return false;
+    const rec = top[0] as { validity_time?: unknown } | null;
+    const vt = rec?.validity_time;
+    return typeof vt === "string" && (vt < date || (!atFinal && vt > date));
+  } catch {
+    return false;
+  }
+}
+
+/** True when `slotMs` is the final slot of its local day: 13:00 in `tz` or later (ruling 10). */
+export function meteofranceObsSlotIsFinal(tz: string, slotMs: number): boolean {
+  const day = Math.floor(wallSeconds(tz, Math.floor(slotMs / 1000)) / 86400);
+  const finalS = resolveLocal(tz, day, 13 * 3600);
+  return finalS !== null && slotMs >= finalS * 1000;
+}
+
+/** The parts of a response the classifier looks at (adapter.ts RawResponse has them all). */
+export interface MeteofranceObsResponse {
+  url: string;
+  final_url: string;
+  status: number;
+  headers: Record<string, string>;
+  body: Uint8Array;
+}
+
+export interface MeteofranceObsCandidate<
+  R extends MeteofranceObsResponse = MeteofranceObsResponse,
+> {
+  id: number;
+  response: R;
+  kind: MeteofranceObsKind;
+}
+
+/**
+ * The accepted answer of each of `urls` (in that order) among `candidates` (oldest first): the newest `reading`,
+ * else the newest `empty`; an hour with neither is left out. A failed call and a refused body are never in a round.
+ */
+export function meteofranceObsPick<C extends MeteofranceObsCandidate>(
+  urls: readonly string[],
+  candidates: readonly C[],
+): C[] {
+  const out: C[] = [];
+  for (const u of urls) {
+    let best: C | undefined;
+    for (const c of candidates) {
+      if (c.response.url !== u || (c.kind !== "reading" && c.kind !== "empty")) continue;
+      if (best?.kind === "reading" && c.kind !== "reading") continue;
+      best = c;
+    }
+    if (best !== undefined) out.push(best);
+  }
+  return out;
+}
+
+/**
+ * §20.22 ruling 10: the parses of one round (one per accepted hour, any order) as the anchor rule must see them.
+ * A round with all five hours answered, or a FINAL one (captured at or after 13:00 local of the anchor's day: the API
+ * keeps 24 h, so it is the last chance), counts as reaching `anchor + 120 min` (the last hour is added to the times
+ * if its record is absent). A round that is neither keeps its readings but has no times: nothing can pin from it.
+ */
+export function meteofranceObsRoundParses(
+  items: readonly { hourMs: number; parse: DepthParse }[],
+  capturedMs: number,
+  tz: string,
+  endsAt: string,
+): DepthParse[] {
+  const first = items[0];
+  if (first === undefined) return [];
+  const m = /^([01]\d|2[0-3]):00$/.exec(endsAt);
+  const day = Math.floor(wallSeconds(tz, Math.floor(first.hourMs / 1000)) / 86400);
+  const anchorS = m === null ? null : resolveLocal(tz, day, Number(m[1]) * 3600);
+  const finalS = resolveLocal(tz, day, 13 * 3600);
+  // complete = exactly the five anchor hours (a - 120 min ... a + 120 min), not just any five distinct hours
+  const hours = new Set(items.map((i) => i.hourMs));
+  const complete =
+    anchorS !== null && MF_OBS_OFFSETS.every((k) => hours.has(anchorS * 1000 + k * 3_600_000));
+  const final = finalS !== null && capturedMs >= finalS * 1000;
+  if ((!complete && !final) || anchorS === null)
+    return items.map((i) => ({ ...i.parse, through_ms: null, stamps: [] }));
+  const reach = anchorS * 1000 + ANCHOR_WINDOW_MS;
+  const has = items.some((i) => i.parse.stamps.includes(reach));
+  return items.map((i, k) =>
+    !has && k === items.length - 1
+      ? {
+          ...i.parse,
+          stamps: [...i.parse.stamps, reach].sort((x, y) => x - y),
+          through_ms: Math.max(i.parse.through_ms ?? reach, reach),
+        }
+      : i.parse,
+  );
 }

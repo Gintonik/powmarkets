@@ -23,6 +23,7 @@ only after approval.
 | [`devnet-create-mint.sh`](devnet-create-mint.sh) | Creates the powUSD test mint (6 decimals, no freeze authority, separate mint authority). |
 | [`devnet-deploy.sh`](devnet-deploy.sh) | Deploys or upgrades the program (builds it with `build-program.sh` first, deploys with the pinned Agave 4.4.2 CLI). |
 | [`install-agave-cli.sh`](install-agave-cli.sh) | Installs the pinned Agave CLI 4.4.2 into its own folder (checksum-verified) for `devnet-deploy.sh`; the default CLI 3.1.10 cannot read SBPFv3 binaries. Leaves `active_release` alone. |
+| [`prepare-upgrade.sh`](prepare-upgrade.sh) | `prepare-upgrade.sh <program.so> [program-id]`: writes the build into a buffer (the dev wallet pays its rent), hands the buffer to the program's upgrade authority, checks it on chain byte for byte, and prints the size, SHA-256 and the unlisted `/approve-update/` link where that authority's wallet approves the update. Upgrades nothing itself. |
 | [`devnet-program-extend.sh`](devnet-program-extend.sh) | Before an upgrade: backs up the live program to `backups/`, reports its space and, given a byte count, extends it ([upgrade the program](../docs/components/anchor-program.md#upgrade-the-program)). |
 | [`devnet-init-config.sh`](devnet-init-config.sh) | Runs `init_config`: 2% fee (25% to treasury), 2-of-3 oracle signers, 12 h challenge window, 5 powUSD bond. Uses [`devnet/init-config.mjs`](devnet/init-config.mjs). |
 

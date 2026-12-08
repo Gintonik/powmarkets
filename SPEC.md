@@ -1,4 +1,4 @@
-# pow.markets — Specification v0.12 (approved 2026-12-03; v0.11 text sync 2026-12-03; rules approved 2026-12-01 and 2026-12-02)
+# pow.markets — Specification v0.13 (approved 2026-12-07; v0.12 approved 2026-12-03; v0.11 text sync 2026-12-03; rules approved 2026-12-01 and 2026-12-02)
 
 > Maintained by the `architect` role; every change is approved before it is built. Every change to the program,
 > oracle or tests must trace back to a section of this file. Change this file first.
@@ -282,7 +282,7 @@ Created ──seed_liquidity──► Trading ──propose_resolution──► 
    │                           │                                                                              │
    │                           │                                                          admin_resolve ──────┤──► Finalized
    │                           │                                        (now ≤ disputed_at + RULING_TIMEOUT)  │
-   │                           │                    void_stale_dispute (anyone, now > disputed_at + 7 days) ──┴──► Finalized (VOID)
+   │                           │                    void_stale_dispute (anyone, now > disputed_at + 7 days) ──┴──► Finalized (proposed outcome, v0.13)
    └───────────────────────────┴──void_market (anyone, now ≥ window_end + 72 h, no proposal)──► Finalized (VOID)
 ```
 
@@ -303,12 +303,13 @@ Created ──seed_liquidity──► Trading ──propose_resolution──► 
 | `dispute` | Proposed | `now < dispute_deadline` | no |
 | `finalize` | Proposed | `now ≥ dispute_deadline` | no |
 | `admin_resolve` | Disputed | `now ≤ disputed_at + RULING_TIMEOUT` (v0.6); NO only if `now ≥ window_end` | no |
-| `void_stale_dispute` (v0.6) | Disputed | `now > disputed_at + RULING_TIMEOUT` | no |
+| `void_stale_dispute` (v0.6; effect changed v0.13) | Disputed | `now > disputed_at + RULING_TIMEOUT` | no |
 | `void_market` | Created, Trading | `now ≥ window_end + NO_DATA_TIMEOUT` | no |
 | `redeem` | Finalized | none | no |
 | `withdraw_treasury` | — | none | no |
 | `set_market_token_metadata` (v0.10, §7.6) | all (any status, including Finalized) | none | no |
 | `set_dispute_window` (v0.12, §7.7) | — (reads no market) | none | no (works while paused) |
+| `set_dispute_bond` (v0.13, §7.8) | — (reads no market) | none | no (works while paused) |
 
 - Trading inside the window (while it snows) is intentional. Trading stops at `window_end`, or earlier as
   soon as a proposal exists (an early-YES proposal moves the market to `Proposed`).
@@ -349,8 +350,9 @@ independent fetcher processes (§6) that each sign the **same report bytes**. A 
 | 167 | 8 | `nonce` u64 | `> Market.last_report_nonce` (else `StaleReport`) |
 
 Oracle reports never carry VOID: VOID comes only from `void_market` (no data), from the admin's
-ruling on a dispute (§5.3), or (v0.6) from `void_stale_dispute` when the admin has not ruled within
-`RULING_TIMEOUT` (§5.3, §7.5). Because only one report is ever accepted per market (status leaves `Trading`),
+ruling on a dispute (§5.3). (v0.6 to v0.12 also from `void_stale_dispute` when the admin had not ruled
+within `RULING_TIMEOUT`; from v0.13 that instruction finalises to the proposed outcome instead, §5.3,
+§7.5.) Because only one report is ever accepted per market (status leaves `Trading`),
 a replay is also blocked by the status; the nonce rule is kept as a second, explicit guard.
 
 **Signature check** (via the instructions sysvar; the program itself never verifies a signature, the
@@ -399,8 +401,12 @@ rules, no trade can happen in the same transaction before the proposal.
 
 ### 5.3 Dispute, arbitration and finalisation
 - `dispute()`: any wallet, while `now < dispute_deadline`, posts `Market.dispute_bond` USDC (devnet value
-  5 USDC = 5_000_000 base units) into a per-market bond escrow (`["bond", market]`, owned by the market
-  PDA, never by the treasury). Sets `status = Disputed`. One dispute per market.
+  50 USDC = 50_000_000 base units for markets created after the v0.13 `set_dispute_bond` call; 5 USDC =
+  5_000_000 for markets created before it) into a per-market bond escrow (`["bond", market]`, owned by the
+  market PDA, never by the treasury). Sets `status = Disputed`. One dispute per market. Each market keeps
+  the `dispute_bond` it copied from `Config` at creation (v0.13: the admin can change `Config.dispute_bond`
+  for future markets with `set_dispute_bond`, §7.8); `dispute`, `admin_resolve` and `void_stale_dispute`
+  always use `Market.dispute_bond`.
 - `admin_resolve(outcome)`: admin only, only when `Disputed`. The admin is the arbiter (the role of UMA's
   token-holder vote) and may rule **YES, NO or VOID**; NO only once `now ≥ window_end`. If the ruling
   differs from the proposal, the bond goes back to the disputer; if it equals the proposal, the bond goes
@@ -408,11 +414,15 @@ rules, no trade can happen in the same transaction before the proposal.
   NO once `now ≥ window_end`, **provided** that moment is still within the ruling deadline; trading stays
   stopped meanwhile. (v0.6) If `window_end > disputed_at + RULING_TIMEOUT` (an early YES disputed more than
   7 days before the window ends), **NO is unreachable**: the admin can rule only YES or VOID, and if the
-  admin does nothing the market becomes VOID through `void_stale_dispute`. See §5.5 and open decision D1.
-- **Ruling timeout (v0.6):** the admin must rule by `disputed_at + RULING_TIMEOUT` (7 days), the deadline
-  itself included. Once `now > disputed_at + RULING_TIMEOUT`, `admin_resolve` fails with
-  `RulingTimeoutPassed`, and anyone can call `void_stale_dispute()`: the market becomes VOID (§2 payouts)
-  and the bond goes back to the disputer in full (the dispute was not judged wrong). Exact rules in §7.5.
+  admin does nothing the proposed YES stands through `void_stale_dispute` (v0.13; VOID in v0.6 to v0.12).
+  See §5.5 and open decision D1.
+- **Ruling timeout (v0.6, effect changed in v0.13):** the admin must rule by `disputed_at + RULING_TIMEOUT`
+  (7 days), the deadline itself included. Once `now > disputed_at + RULING_TIMEOUT`, `admin_resolve` fails
+  with `RulingTimeoutPassed`, and anyone can call `void_stale_dispute()` (name kept for history): (v0.13)
+  the market becomes `Finalized` with the **proposed** outcome (`Market.report_outcome`), exactly as if the
+  admin had upheld it, and the bond goes to the treasury (forfeited). An unruled dispute therefore never
+  changes the result and always costs the disputer the bond. (In v0.6 to v0.12 the market became VOID and
+  the bond went back to the disputer in full.) Exact rules in §7.5.
 - `finalize()`: anyone, when `Proposed` (not disputed) and `now ≥ dispute_deadline`. Outcome = proposal.
 - Clock boundaries: dispute `now < dispute_deadline`; finalize `now ≥ dispute_deadline`. At exactly
   `dispute_deadline` only `finalize` works.
@@ -423,7 +433,8 @@ rules, no trade can happen in the same transaction before the proposal.
   `ReportTooLate`, so a late report can never win the race against the void. This is the only standalone
   void path for an undisputed market; the admin cannot void a market on its own.
 - **Dispute ruling:** `admin_resolve(Void)`.
-- **No ruling (v0.6):** `void_stale_dispute()` (anyone), once `now > disputed_at + RULING_TIMEOUT` (§5.3).
+- **No ruling:** no longer a VOID path from v0.13: `void_stale_dispute()` (anyone, once `now > disputed_at +
+  RULING_TIMEOUT`) finalises to the proposed outcome (§5.3). (v0.6 to v0.12 it made the market VOID.)
 - VOID payouts are in §2.
 
 ### 5.5 Trust model and open risks
@@ -442,6 +453,11 @@ rules, no trade can happen in the same transaction before the proposal.
     states its window in seconds (§6.2), so a change is visible. On its own (admin key only) this adds
     little to the "re-rule any market" power above, because the admin key alone cannot propose a result.
     Combined with the oracle keys it does add something; see "Combined compromise" below.
+  - (v0.13) Set the dispute bond (`Config.dispute_bond`) for **future** markets to any amount `> 0` with
+    `set_dispute_bond` (§7.8). A very large bond makes disputes on later markets unaffordable, which has
+    the same effect as a very short window in the "Combined compromise" case below. It cannot change the
+    bond of an existing market or of a bond already posted. Every change emits a `DisputeBondSet` event,
+    and each new market's rules text states its bond (§6.2), so a change is visible.
   - It cannot move vault or bond-escrow USDC directly, change a market's parameters (including its
     challenge window), or settle a market whose challenge window passed undisputed.
 - **Program ID:** the program still uses Anchor's placeholder ID. The fresh devnet deployment needs its
@@ -477,36 +493,41 @@ rules, no trade can happen in the same transaction before the proposal.
     1 h, a program change and a new spec version), and a watcher alert on every `DisputeWindowSet`
     event.
 - **Closed in v0.6: the admin never rules on a dispute.** Before v0.6 the market stayed `Disputed` and its
-  funds (vault and bond) stayed locked until the admin acted. Now, 7 days after the dispute, anyone can
-  void it with `void_stale_dispute` (§5.3, §7.5); holders redeem at 0.5 USDC per token and the disputer
-  gets the bond back. A compromised admin key gains nothing new from it. What remains:
-  - **Open risk: profitable stale disputes while the admin is absent.** VOID pays 0.5 USDC per token on
-    both sides, so it moves value from the holders of the correct side to the holders of the losing side.
-    If the admin is away, a holder of losing tokens can dispute a **correct** proposal, wait 7 days, and
-    then redeem the losing tokens at 0.5 USDC each instead of 0, with the bond refunded in full. The cost
-    is only the escrow rent and 7 days of locked bond, while the gain grows with the position. It can be
-    repeated on every market proposed while the admin is away.
-    - Mitigation (operational, no program change): the admin is alerted on every `dispute`, and the alert escalates
-      (second channel or backup person) if the market is still `Disputed` at day 5.
-    - Further mitigations are open design decisions D2 (below); none is adopted in v0.6.
+  funds (vault and bond) stayed locked until the admin acted. From v0.6, 7 days after the dispute, anyone
+  can settle it with `void_stale_dispute` (§5.3, §7.5). In v0.6 to v0.12 that made the market VOID (0.5 USDC
+  per token) and returned the bond; from v0.13 the proposed result stands and the bond goes to the
+  treasury. A compromised admin key gains nothing new from it. What remains:
+  - **Closed in v0.13: profitable stale disputes while the admin is absent.** In v0.6 to v0.12 a stale
+    dispute ended VOID with the bond refunded, so a holder of losing tokens could dispute a **correct**
+    proposal while the admin was away, wait 7 days, and redeem the losing tokens at 0.5 USDC each instead
+    of 0, at the cost of only escrow rent and 7 days of locked bond. From v0.13 (D2 option (c)) a stale
+    dispute finalises to the proposed outcome and forfeits the bond, so it can never flip the result and
+    always costs the bond. The bond is also raised on devnet to 50 USDC (§5.3). What remains is the
+    reverse case: while the admin is absent, a **wrong** proposal that was correctly disputed also stands
+    after 7 days (the disputer loses the bond and the correct side loses). This depends on the admin
+    being present, as every disputed result already does.
+    - Mitigation (operational, no program change, kept): the admin is alerted on every `dispute`, and the
+      alert escalates (second channel or backup person) if the market is still `Disputed` at day 5.
   - **Open risk: NO unreachable for long windows.** If `window_end > disputed_at + RULING_TIMEOUT`, a
     disputed early YES can only be ruled YES or VOID (§5.3); a correct NO is impossible, and admin inaction
-    gives VOID. See open decision D1.
+    lets the proposed YES stand (v0.13; VOID in v0.6 to v0.12). See open decision D1.
 - **Freeze authority on the USDC mint (v0.6 note).** A mint freeze authority could freeze `bond_escrow`
   (as well as the vault), which would block both `admin_resolve` and `void_stale_dispute` and break §8
   invariant 14 ("can always be finalised"). `init_config` already rejects a mint with a freeze authority
   (§7.1 check 2, `InvalidMint`), and powUSD must be created with **no freeze authority** (`scripts/`). The
   real mainnet mint must be checked before mainnet (§10).
 
-**Open design decisions (v0.6, not adopted; the approved rule stays "7 days after the dispute, VOID, full
-bond refund" until the project lead chooses otherwise):**
+**Design decisions from v0.6 (D1 open; D2 decided in v0.13: the approved rule is now "7 days after the
+dispute, the proposed result stands and the bond goes to the treasury"):**
 - **D1, NO unreachable for long windows.** Options: (a) ruling deadline =
   `max(disputed_at, window_end + NO_DATA_TIMEOUT) + RULING_TIMEOUT` (program change); (b) cap the window
   length in `create_market` (program change); (c) keep the program as is and have the data-verifier reject
   windows longer than 7 days (§6.4 item 10, recommended, pending approval). (The 5-day trading cap, decided 2026-12-02, makes this moot in practice; create-market still refuses windows over 7 days as a guard, docs/oracle.md §18.4 step 6, §20.12a.)
 - **D2, stale-dispute profit motive.** Options: (a) refund only part of the bond on timeout (the rest to
   the treasury); (b) scale the bond with the pool size; (c) on timeout, finalise to the proposed outcome
-  instead of VOID. Each is a program change and needs a new spec version.
+  instead of VOID. **Decided 2026-12-07 (v0.13): option (c)**, with the bond also forfeited to the
+  treasury on timeout (as for an upheld ruling) and the devnet bond raised to 50 USDC through the new
+  `set_dispute_bond` (§7.8). Options (a) and (b) are not adopted.
 - **Open risk:** traders watching the source live can buy before the early-YES proposal lands; LPs are
   warned (§3.3).
 - **Open risk (after audit L-2):** a trade in the same transaction as the proposal is impossible (§5.1).
@@ -642,8 +663,22 @@ rounding: each daily value is converted to whole millimetres, rounding down; YES
 early_yes: the market resolves YES as soon as the values published for the window reach the threshold
 finality: otherwise it resolves only after the source has published every day of the window; the first complete publication counts and later corrections are ignored
 void: if the source has not published the whole window within 72 hours after the window end, the market is VOID and each YES and each NO pays 0.5 USDC
+disputes: anyone may dispute a proposed result within {dispute_window, decimal} seconds by posting {dispute_bond, decimal} USDC base units; the dispute is then reviewed and decided; if no decision is made within 604800 seconds after the dispute, the proposed result stands and the deposit goes to the treasury
+```
+
+**Disputes line (v0.13).** The line above is produced for every market created from v0.13 on, in rules
+v2, v3 and v4 alike (v4's template in docs/oracle.md §20.2 carries the same line). Markets created before
+v0.13 keep the older line, which is still accepted for them:
+
+```
 disputes: anyone may dispute a proposed result within {dispute_window, decimal} seconds by posting {dispute_bond, decimal} USDC base units; the admin then decides; if the admin has not decided within 604800 seconds after the dispute, anyone can make the market VOID and the deposit is returned
 ```
+
+The checkers (oracle signers) and the web match a market's `rules_hash` against the text built with
+either line; a match with either is valid. New markets are created only with the v0.13 line. The version
+labels on the first line (`rules v2`, `v3`, `v4`) do not change. The older line describes v0.6 to v0.12
+program behaviour; for a market carrying it, a stale dispute now settles under v0.13 rules (proposed
+result stands, bond to the treasury), because the program upgrade applies to live markets.
 
 The program stores `rules_hash` and checks only that it is not all zeros; the data-verifier and the oracle
 check that it matches the market. `dispute_window` and `dispute_bond` are the values the market will copy
@@ -842,7 +877,7 @@ Full spec: [`docs/services.md`](docs/services.md). Devnet and localnet only.
 
 | Service | Code | Key it loads | Does |
 |---|---|---|---|
-| Keeper (crank) | `services/keeper` | `keys/keeper.json` (fee payer); oracle keys only via `ReportSigner` and only with a non-`none` observation source | Polls every market (default 120 s, chain clock); calls `finalize`, `void_market`, `void_stale_dispute` exactly at the §4 gates; proposes YES/NO (never VOID) per §5.1–§5.2 and §6.1; alerts the admin on each dispute and at day 5 (§5.5 mitigation). |
+| Keeper (crank) | `services/keeper` | `keys/keeper.json` (fee payer); oracle keys only via `ReportSigner` and only with a non-`none` observation source | Polls every market (default 120 s, chain clock); calls `finalize`, `void_market`, `void_stale_dispute` exactly at the §4 gates (v0.13: `void_stale_dispute` takes `fee_vault` instead of `disputer_usdc` and finalises to the proposed outcome, §7.5); proposes YES/NO (never VOID) per §5.1–§5.2 and §6.1; alerts the admin on each dispute and at day 5 (§5.5 mitigation). |
 | Faucet | `services/faucet` | `keys/powusd-mint-authority.json` (signs `MintToChecked` only) and `keys/faucet-wallet.json` (fee payer, ATA rent, SOL top-ups) | `POST /faucet` mints 100 powUSD to a wallet's ATA and, in the same transaction, sends 0.05 SOL if the wallet holds < 0.02 SOL; per-wallet, per-IP (3/day), balance and global (50/day) limits. |
 | Fee-payer relay | later, with `app/` | `keys/relay.json` | Design only (docs/services.md §4). |
 | (v0.8) Oracle signers a, b, c | `oracle/src/signer` | exactly one oracle signer key each (`config.oracleSigners[0..2]`) and one channel token | Each fetches the market's source itself, archives every response, pins first complete daily values, computes the result (§6.1) and signs only its own result when the keeper asks; watches proposals on chain and alerts on mismatch (docs/oracle.md). |
@@ -888,7 +923,7 @@ own invariants are W1–W19 and R1–R6.
 | Vault (USDC) | `["vault", market]` | token account, owner = market PDA |
 | Pool YES / NO token accounts | `["pool_yes"\|"pool_no", market]` | hold the reserves; accounting is through `Market.y/n` |
 | Locked LP token account `lp_locked` | `["lp_locked", market]` | mint = LP mint, owner = market PDA; created by `seed_liquidity`, holds the `MIN_LIQUIDITY` locked shares forever; no instruction moves, burns or closes it (v0.4) |
-| Fee vault = **protocol treasury** | `["fees"]` | USDC token account, owner = Config PDA. Receives the protocol part of trading fees and forfeited dispute bonds (v0.5). Only `withdraw_treasury` takes USDC out. |
+| Fee vault = **protocol treasury** | `["fees"]` | USDC token account, owner = Config PDA. Receives the protocol part of trading fees and forfeited dispute bonds (v0.5: upheld by `admin_resolve`; v0.13: also every bond on `void_stale_dispute`). Only `withdraw_treasury` takes USDC out. |
 | Bond escrow (v0.5) | `["bond", market]` | USDC token account, owner = market PDA; created by `dispute` (the disputer pays rent); holds the pending dispute bond |
 | Token label (v0.10, §7.6) | `["metadata", TOKEN_METADATA_PROGRAM_ID, mint]` under the **Metaplex Token Metadata program** (not this program) | one per YES / NO / LP mint; owned by Metaplex; update authority = market PDA; created by `set_market_token_metadata` (the admin pays) |
 
@@ -958,7 +993,7 @@ operator with approval).
 | `oracle_signer_count` | `u8` | `init_config` |
 | `threshold` | `u8` | `init_config` (oracle `m`) |
 | `dispute_window` | `i64` (seconds) | `init_config`; `set_dispute_window` (v0.12, §7.7) |
-| `dispute_bond` | `u64` (USDC base units) | `init_config` |
+| `dispute_bond` | `u64` (USDC base units) | `init_config`; `set_dispute_bond` (v0.13, §7.8) |
 | `paused` | `bool` | `false` at init; `set_paused` |
 | `next_market_id` | `u64` | `0` at init; `+1` per `create_market` |
 | `bump`, `fee_vault_bump` | `u8` | `init_config` |
@@ -979,7 +1014,7 @@ operator with approval).
 | `fee_bps` | `u16` | copied from `Config.fee_bps` |
 | `protocol_fee_share_bps` (v0.5) | `u16` | copied from `Config` |
 | `dispute_window` (v0.5) | `i64` | copied from `Config` |
-| `dispute_bond` (v0.5) | `u64` | copied from `Config` |
+| `dispute_bond` (v0.5) | `u64` | copied from `Config`; never changes afterwards (v0.13: `set_dispute_bond` does not touch it) |
 | `status` | `MarketStatus` | `Created` |
 | `y`, `n`, `total_shares` | `u64` | `0` |
 | `outcome` | `Option<Outcome>` | `None` |
@@ -1114,8 +1149,9 @@ of markets created.
 | Fee split with `Market.protocol_fee_share_bps`; protocol part to the treasury | `buy` / `sell` | **v0.5 done (§7.3)** | — |
 | Resolution: propose, dispute, arbitration, finalize, no-data void, redeem, treasury withdrawal | §7.4 | **v0.5 done (§7.4)** | §7.4 |
 | `remove_liquidity` in `Proposed`, `Disputed`, `Finalized` | `remove_liquidity` | **v0.5: now reachable, tested in this step** | — |
-| Ruling timeout: void a dispute the admin did not rule on in 7 days; `admin_resolve` refused after it | `void_stale_dispute` / `admin_resolve` | **v0.6 (§7.5)** | `RulingTimeoutNotReached` / `RulingTimeoutPassed` |
-| Admin rotation, oracle-signer and dispute-bond updates | not yet specified | later | — |
+| Ruling timeout: settle a dispute the admin did not rule on in 7 days (v0.6: VOID, bond back; v0.13: proposed outcome, bond to treasury); `admin_resolve` refused after it | `void_stale_dispute` / `admin_resolve` | **v0.6, changed v0.13 (§7.5)** | `RulingTimeoutNotReached` / `RulingTimeoutPassed` |
+| Admin rotation and oracle-signer updates | not yet specified | later | — |
+| Dispute-bond update: admin-only, `amount > 0`, new markets only | `set_dispute_bond` | **v0.13 (§7.8)** | `Unauthorized` / `InvalidDisputeBond` |
 | Dispute-window update: admin-only, `0 < seconds ≤ MAX_DISPUTE_WINDOW`, new markets only | `set_dispute_window` | **v0.12 (§7.7)** | `Unauthorized` / `InvalidDisputeWindow` |
 | Rent recovery: closing finished markets and empty bond escrows | not yet specified | later | — |
 | Token labels: admin-only, mint must be this market's YES/NO/LP PDA for `kind`, metadata PDA and Metaplex program pinned, length and URI-prefix checks | `set_market_token_metadata` | **v0.10 (§7.6)** | `Unauthorized` / `InvalidTokenMetadata` |
@@ -1529,11 +1565,16 @@ Pending dispute bonds are never in the fee vault, so they cannot be withdrawn.
 
 **Invariants after every instruction of this step:** all of §8.
 
-### 7.5 Instruction: ruling timeout (v0.6)
+### 7.5 Instruction: ruling timeout (v0.6; effect and accounts changed in v0.13)
 
 This step adds exactly one instruction, `void_stale_dispute`, and changes `admin_resolve` (§7.4, new
-check 3). No account layout changes: it uses the existing `Market.disputed_at`, `Market.disputer`,
+check 3). No account layout changes: it uses the existing `Market.disputed_at`, `Market.report_outcome`,
 `Market.dispute_bond` and `Market.bond_escrow_bump`.
+
+(v0.13) The instruction keeps its name (historical; the discriminator, keeper allowlist and indexer
+history stay unchanged) and takes no arguments, but no longer voids: the proposed result stands and the
+bond is forfeited to the treasury, exactly as an upholding `admin_resolve`. v0.6 voided the market and
+returned the bond to the disputer. `disputer_usdc` is removed from its accounts and `fee_vault` added.
 
 **Common rules:** all §7.4 common rules apply. `void_stale_dispute` is **not** blocked by pause and does not
 read `Config.paused`. It does not change `Market.y`, `Market.n`, `Market.total_shares`, any market
@@ -1552,27 +1593,32 @@ parameter or any report field, and moves no vault USDC and no outcome tokens.
 Existing errors used: `InvalidState`, `MathError`.
 
 #### `void_stale_dispute()`
-Accounts: `caller` (signer; anyone), `config` (`["config"]`), `market` (writable), `bond_escrow`
+Accounts (v0.13): `caller` (signer; anyone), `config` (`["config"]`), `market` (writable), `bond_escrow`
 (writable, PDA `["bond", market]` with bump `Market.bond_escrow_bump`, mint = `Config.usdc_mint`, owner =
-market PDA), `disputer_usdc` (writable, mint = `Config.usdc_mint`, owner = `Market.disputer`, else the
-transaction fails), `token_program`. (Same as `admin_resolve` without `fee_vault`; the bond never goes to
-the treasury here. If the disputer closed their USDC account, anyone can create one for them first.)
+market PDA), `fee_vault` (writable, PDA `["fees"]` with bump `Config.fee_vault_bump`, mint =
+`Config.usdc_mint`, owner = Config PDA), `token_program`. (Same as `admin_resolve` without the admin
+signer and without `disputer_usdc`. v0.6 took `disputer_usdc` instead of `fee_vault`.)
 
 Checks (`now` = `Clock::unix_timestamp`):
 1. `Market.status == Disputed` (else `InvalidState`). So it fails in `Created`, `Trading`, `Proposed` and
-   `Finalized` (whatever the outcome, including a market already voided by `void_market`,
-   `admin_resolve(Void)` or an earlier `void_stale_dispute`).
+   `Finalized` (whatever the outcome, including a market already settled by `void_market`,
+   `admin_resolve` or an earlier `void_stale_dispute`).
 2. `ruling_deadline = Market.disputed_at + RULING_TIMEOUT` (checked, else `MathError`); `now >
    ruling_deadline` (else `RulingTimeoutNotReached`). At exactly `ruling_deadline` it fails.
+3. (v0.13) `Market.report_outcome` is `Some` (else `InvalidState`). Always true in `Disputed`, since a
+   dispute needs a proposal; kept as an explicit guard.
 
-Effects:
-- `Market.dispute_bond` USDC `bond_escrow → disputer_usdc` (returned in full), market PDA signs. The escrow
-  is then handled exactly as after `admin_resolve`: it stays open with balance 0 (plus any donations), and
-  is not closed (rent recovery is later, §7.2).
-- `outcome = Some(Void)`, `status = Finalized`. Report fields, `disputer` and `disputed_at` stay as they are
-  (history). Holders then use the existing `redeem` (VOID: `floor(yes/2) + floor(no/2)`, §2).
+Effects (v0.13):
+- `Market.dispute_bond` USDC `bond_escrow → fee_vault` (forfeited to the treasury), market PDA signs. The
+  amount is the market's own `dispute_bond` (copied at creation), so a bond posted before a
+  `set_dispute_bond` change (§7.8) settles at the amount actually posted. The escrow is then handled
+  exactly as after `admin_resolve`: it stays open with balance 0 (plus any donations), and is not closed
+  (rent recovery is later, §7.2).
+- `outcome = Market.report_outcome` (YES or NO, never VOID), `status = Finalized`. Report fields,
+  `disputer` and `disputed_at` stay as they are (history). Holders then use the existing `redeem` (§2).
 - After it, `admin_resolve` fails with `InvalidState` (status is no longer `Disputed`), as does a second
   `void_stale_dispute`.
+- (v0.6 to v0.12, replaced) The bond went `bond_escrow → disputer_usdc` in full and `outcome = Some(Void)`.
 
 **Test changes required by v0.6 (the spec changed; these are not weakenings)**
 - `admin_resolve` takes no new account and keeps its argument; only the new check 3 is added.
@@ -1583,10 +1629,22 @@ Effects:
   plus a new test that `disputed_at + RULING_TIMEOUT + 1` fails with `RulingTimeoutPassed`.
 - `tests/integration/resolution_sequences.rs`: the `admin_resolve` model must add `RulingTimeoutPassed`
   to its expected errors when `now > disputed_at + RULING_TIMEOUT`, and `settle()` for a `Disputed`
-  market must use `void_stale_dispute` (bond back to the disputer, as today) when the clock is already past
+  market must use `void_stale_dispute` (under v0.6: bond back to the disputer; changed in v0.13, see below) when the clock is already past
   the ruling deadline; random warps can reach that point. A `void_stale_dispute` action should be added to
   the sequence.
 - Any other test that warps more than 7 days past `disputed_at` before calling `admin_resolve`.
+
+**Test changes required by v0.13 (the spec changed; these are not weakenings)**
+- `tests/integration/void_stale_dispute.rs`: tests that expected `outcome == Void`, the bond in the
+  disputer's account and a VOID `redeem` now expect `outcome == report_outcome` (both a proposed YES and a
+  proposed NO), the bond in `fee_vault` (escrow 0, disputer unchanged), and a normal winner `redeem`. The
+  account list changes (`fee_vault` in, `disputer_usdc` out); a wrong `fee_vault` fails. Keep: works while
+  paused, fails at exactly `ruling_deadline`, fails twice, fails in every other status, moves no vault USDC
+  or outcome tokens. Add: a bond posted under an older `Config.dispute_bond` is forfeited at
+  `Market.dispute_bond`, not the current config value.
+- `tests/integration/resolution_sequences.rs`: `settle()` past the ruling deadline now expects the
+  proposed outcome and the bond to the treasury; the bond-conservation and treasury checks count it as a
+  forfeit.
 
 **Invariants after every instruction of this step:** all of §8.
 
@@ -1767,7 +1825,7 @@ so the update branch above still works.)
 ### 7.7 Admin: dispute window (v0.12)
 
 **Why.** `Config.dispute_window` (the challenge window) was fixed at `init_config` (devnet 12 h) and nothing
-could change it. Devnet markets now use 2 h (decided 2026-12-03).
+could change it. The project wants 2 h for new devnet markets ("Yes, 2 hours", 2026-12-03).
 
 This step adds exactly one instruction, `set_dispute_window`, and the program's first event,
 `DisputeWindowSet`. **No existing instruction changes** (accounts, arguments, checks and effects of all
@@ -1925,6 +1983,98 @@ uses the market's copy, `dispute_deadline = now + Market.dispute_window` (§7.4 
 
 **Invariants after every instruction of this step:** all of §8.
 
+### 7.8 Admin: dispute bond (v0.13)
+
+**Why.** `Config.dispute_bond` was fixed at `init_config` (devnet 5 USDC) and nothing could change it.
+With v0.13 a stale dispute forfeits the bond (§5.3, §7.5), and the project wants a larger deposit, 50 USDC,
+for new devnet markets (2026-12-07). Modelled on §7.7.
+
+This step adds exactly one instruction, `set_dispute_bond`, and one event, `DisputeBondSet`. No other
+instruction changes in this section (the v0.13 change to `void_stale_dispute` is in §7.5). No `Config` or
+`Market` layout change (the field exists since v0.5); no migration (in-place upgrade with live markets);
+no new constant; no new error.
+
+**Common rules:** as §7.7: all §7.4 common rules apply except that this instruction emits one event;
+**not blocked by pause** and does not read `Config.paused`; reads no `Market`; changes exactly one field
+of one account, `Config.dispute_bond`; every other `Config` byte, every `Market`, every token account and
+mint stay byte-identical; no lamports move except the transaction fee.
+
+**Errors used (existing):** `Unauthorized`, `InvalidDisputeBond` (both §7.1). The error list is unchanged.
+
+**New event (`#[event]`, emitted with Anchor `emit!`)**
+
+```rust
+#[event]
+pub struct DisputeBondSet {
+    pub old_amount: u64, // Config.dispute_bond before the call
+    pub new_amount: u64, // the argument, = Config.dispute_bond after the call
+    pub admin: Pubkey,   // the signer (= Config.admin)
+}
+```
+
+- Wire form: one `Program data:` log line, `data` = `sha256("event:DisputeBondSet")[..8]` ‖
+  borsh(`old_amount` u64 LE, `new_amount` u64 LE, `admin` 32 bytes): 56 bytes. Field order is part of the
+  spec.
+- Emitted exactly once per successful call, including when `amount == old`. A failed call logs no
+  `DisputeBondSet` event. Record only, as `DisputeWindowSet` (§7.7); `Config` stays the truth.
+
+#### `set_dispute_bond(amount: u64)`
+Accounts, in this order:
+1. `admin` (signer; not writable, pays only the transaction fee)
+2. `config` (writable, PDA `["config"]` with `Config.bump`, owned by this program, `has_one = admin`,
+   else `Unauthorized`)
+
+Checks:
+1. Signer is `Config.admin` (else `Unauthorized`). A forged `config` makes the transaction fail.
+2. `amount > 0` (else `InvalidDisputeBond`): the same rule as `init_config` check 8 (§7.1). No upper bound.
+
+Effects:
+- `old = Config.dispute_bond`; `Config.dispute_bond = amount`.
+- `emit!(DisputeBondSet { old_amount: old, new_amount: amount, admin })`.
+- Nothing else. Idempotent: setting the current value succeeds (and still emits the event).
+
+**Scope of the change (rule).** Only `create_market` reads `Config.dispute_bond`: it copies it into
+`Market.dispute_bond` (§7.1). `dispute` (amount posted), `admin_resolve` and `void_stale_dispute` (amount
+paid out of the escrow) always use `Market.dispute_bond`. Therefore:
+- A new value applies **only to markets created after the call**.
+- Every existing market keeps its own bond in every status; a bond already posted, or posted later on an
+  older market, is settled at the amount that market copied, never at the current config value.
+- On devnet, after the v0.13 upgrade the admin runs `set_dispute_bond(50_000_000)` (50 USDC); markets
+  created before keep 5 USDC (5_000_000), markets created after get 50 USDC.
+
+**Interactions**
+- **Rules text (§6.2):** each market's rules text states `{dispute_bond}` in base units from the
+  market's own value, so old markets keep their `5000000` text and hash. The same race and operational
+  rules as §7.7 apply: the set-dispute-bond tool takes the shared config-writer lock; create-market
+  re-reads `Config.dispute_bond` before sending and refuses if it changed; after creation it reads the
+  market back and refuses to seed if `dispute_bond` differs from the rules text (already in §5.5).
+- **Ruling timeout and treasury (§7.5, §8 invariants 12, 13):** the forfeited amount is always
+  `Market.dispute_bond`, so bond conservation per market holds across a change.
+- **Web app and keeper:** any text or check that assumes 5 USDC must read the market's own
+  `dispute_bond`; while old and new markets coexist the amount differs per market.
+
+**Failure modes**
+- Not the admin → `Unauthorized`. `amount == 0` → `InvalidDisputeBond`.
+- Wrong or forged `config`, missing signature → the transaction fails. Nothing changes.
+- A wrong but valid value (e.g. 50 USDC typed as 50_000_000_000) is accepted; it only affects markets
+  created afterwards, is visible in the event and in every new market's rules text, and is fixed by
+  calling again before the next `create_market`. The admin script's dry run (as §7.7: devnet guard, prints
+  current and new value, stops; real call only after approval) is the guard.
+- A compromised admin key can set a prohibitive bond for future markets (§5.5).
+
+**Tests (test-engineer)**
+- Happy path: admin sets 50_000_000 → `Config.dispute_bond == 50_000_000`; every other `Config` byte unchanged.
+- Bounds: `0` → `InvalidDisputeBond`; `1` and `u64::MAX` succeed.
+- Non-admin signer → `Unauthorized`; admin not signing → fails; forged `config` → fails.
+- Works while paused; idempotent (event with `old_amount == new_amount`); event bytes as above (56 bytes);
+  a failed call leaves `Config` unchanged and logs no event.
+- Existing market keeps the old bond: create market A (bond B1), set B2 ≠ B1, then propose and dispute A →
+  exactly B1 is posted; `admin_resolve` and `void_stale_dispute` on A move exactly B1.
+- New market gets the new bond: after the call, create market B → `B.dispute_bond == B2`.
+- No other account changes.
+
+**Invariants after every instruction of this step:** all of §8.
+
 ## 8. Invariants (property-tested, fuzzed)
 
 1. **Solvency:** until finalisation, `vault_usdc == outstanding_sets`, where `outstanding_sets` = YES supply
@@ -1935,7 +2085,8 @@ uses the market's copy, `dispute_deadline = now + Market.dispute_window` (§7.4 
    their own YES or NO with the SPL Token program. So the hard rule is
    `vault_usdc ≥ max(YES supply, NO supply)`, and equality holds when nobody does either (the fuzzer
    checks both cases). (v0.6) `void_stale_dispute` moves no vault USDC and no outcome tokens, so
-   `vault_usdc == outstanding_sets` holds right after it, and invariant 4 (VOID) takes over.
+   `vault_usdc == outstanding_sets` holds right after it, and invariant 4 takes over (v0.13: for the
+   proposed outcome, YES or NO; VOID in v0.6 to v0.12).
 2. YES supply == NO supply until finalisation, except after a holder's own direct burn (see 1), and the
    reserves are always covered by the pool token accounts (`pool_yes ≥ y`, `pool_no ≥ n`).
 3. `k` is non-decreasing across `buy`, `sell` and `add_liquidity`, for every protocol share
@@ -1968,8 +2119,9 @@ uses the market's copy, `dispute_deadline = now + Market.dispute_window` (§7.4 
    increases and a report is accepted only with `≥ Config.threshold` distinct configured signers; a market
    finalised by `finalize` has `outcome == report_outcome`; `outcome == Some(Void)` without a dispute only
    through `void_market` at `now ≥ window_end + 72 h`; (v0.6) a disputed market is finalised only by
-   `admin_resolve` at `now ≤ disputed_at + RULING_TIMEOUT` or by `void_stale_dispute` (outcome VOID) at
-   `now > disputed_at + RULING_TIMEOUT`, never both, so the admin can never rule after the timeout; no report is ever accepted at
+   `admin_resolve` at `now ≤ disputed_at + RULING_TIMEOUT` or by `void_stale_dispute` at
+   `now > disputed_at + RULING_TIMEOUT`, never both (v0.13: a market finalised by `void_stale_dispute` has
+   `outcome == report_outcome`, never VOID; v0.6 to v0.12 it was VOID), so the admin can never rule after the timeout; no report is ever accepted at
    `now ≥ window_end + 72 h` (`ReportTooLate`), so `propose_resolution` and `void_market` never both
    succeed for the same moment; every accepted YES report has `observed_until > window_start`; no
    accepted proposal shares its transaction with any earlier instruction other than ed25519 and Compute
@@ -1984,19 +2136,24 @@ uses the market's copy, `dispute_deadline = now + Market.dispute_window` (§7.4 
     never returns more YES or NO than was put into the pool.
 11. **Parameters immutable (v0.5):** the market parameters (§7.1 list) are byte-identical after every
     instruction following `create_market`.
-12. **Treasury (v0.5):** `fee_vault == Σ protocol fees from buy and sell + Σ forfeited bonds −
-    Σ withdraw_treasury` when nobody transfers into it from outside (`≥` otherwise). Only `buy`, `sell`
-    and `admin_resolve` (bond forfeited) add to it; only `withdraw_treasury` takes from it.
-    `void_stale_dispute` (v0.6) never touches it.
-13. **Bond escrow (v0.5, v0.6):** it exists only after `dispute`; while `Disputed` it holds exactly
+12. **Treasury (v0.5, v0.13):** `fee_vault == Σ protocol fees from buy and sell + Σ forfeited bonds −
+    Σ withdraw_treasury` when nobody transfers into it from outside (`≥` otherwise). Only `buy`, `sell`,
+    `admin_resolve` (bond forfeited when upheld) and (v0.13) `void_stale_dispute` (bond always forfeited)
+    add to it; only `withdraw_treasury` takes from it. Each forfeit adds exactly that market's
+    `Market.dispute_bond`. (In v0.6 to v0.12 `void_stale_dispute` never touched it.)
+13. **Bond escrow (v0.5, v0.6, v0.13):** it exists only after `dispute`; while `Disputed` it holds exactly
     `Market.dispute_bond` (`≥` with outside donations); after `admin_resolve` or `void_stale_dispute` it
-    holds 0 (or only donations). The bond leaves exactly once: to the treasury (`admin_resolve` upholding
-    the proposal) or in full to `Market.disputer`'s account (`admin_resolve` overturning it, or
-    `void_stale_dispute`). Conservation: bond in = bond out, `Σ disputer refunds + Σ forfeits ==
+    holds 0 (or only donations). The bond leaves exactly once, always exactly `Market.dispute_bond` (the
+    value copied at creation, whatever `set_dispute_bond` calls followed): to the treasury
+    (`admin_resolve` upholding the proposal, or (v0.13) `void_stale_dispute`) or in full to
+    `Market.disputer`'s account (`admin_resolve` overturning it). (v0.6 to v0.12: `void_stale_dispute`
+    returned it to the disputer.) Conservation: bond in = bond out, `Σ disputer refunds + Σ forfeits ==
     Σ bonds posted` over finalised disputed markets.
-14. **Ruling timeout (v0.6):** `admin_resolve` never succeeds at `now > disputed_at + RULING_TIMEOUT`, and
+14. **Ruling timeout (v0.6, v0.13):** `admin_resolve` never succeeds at `now > disputed_at + RULING_TIMEOUT`, and
     `void_stale_dispute` never succeeds at `now ≤` it. A `Disputed` market can always be finalised by
-    someone: by the admin up to the deadline, by anyone after it. This assumes the USDC mint has **no
+    someone: by the admin up to the deadline, by anyone after it. (v0.13) After the deadline the result is
+    always the proposed outcome: an unruled dispute never changes `outcome` and never returns the bond.
+    This assumes the USDC mint has **no
     freeze authority** (a frozen `bond_escrow` would block both paths); `init_config` enforces it (§7.1
     check 2) and powUSD is created without one (§5.5).
 15. **Labels are cosmetic (v0.10):** `set_market_token_metadata` leaves `Config`, every `Market`, every
@@ -2012,11 +2169,18 @@ uses the market's copy, `dispute_deadline = now + Market.dispute_window` (§7.4 
     calls follow. Whenever a market has a proposal, `dispute_deadline == proposed_at + Market.dispute_window`.
     `set_dispute_window` changes no account other than `Config` (and the fee payer's lamports), and within
     `Config` only `dispute_window`.
+17. **Dispute bond is per market (v0.13):** `Config.dispute_bond > 0` at all times. Every market's
+    `dispute_bond` equals the value `Config.dispute_bond` had when that market was created, and never
+    changes afterwards (a case of invariant 11), whatever `set_dispute_bond` calls follow. `dispute`,
+    `admin_resolve` and `void_stale_dispute` move exactly `Market.dispute_bond`. `set_dispute_bond`
+    changes no account other than `Config` (and the fee payer's lamports), and within `Config` only
+    `dispute_bond`.
 
 ## 9. Out of scope for v1
 Order books, multi-outcome markets, Token-2022, upgradeable market parameters after creation (v0.12: this
 includes changing the challenge window of an existing market; `set_dispute_window` affects new markets
-only, §7.7),
+only, §7.7; v0.13: likewise the dispute bond of an existing market, `set_dispute_bond` affects new markets
+only, §7.8), a bond that scales with pool size (D2 option (b), not adopted in v0.13),
 on-chain market proposals from SnowBot, mainnet, fallback sources (v0.9: beyond the one named backup of §1),
 on-chain checks that a source or
 station really is at the resort, reopening trading after a disputed early YES, on-chain enforcement of
@@ -2060,7 +2224,7 @@ tool reading the chain or creating markets; showing odds on the web app.
 - [ ] Check the real mainnet collateral mint's freeze authority. `init_config` rejects any mint that has
   one (§7.1 check 2), because a freeze could lock the vault and the bond escrow (§5.5, §8 invariant 14).
   If the chosen mint has a freeze authority, this needs a design decision and a spec change first.
-- [ ] Decisions D1 and D2 (§5.5).
+- [ ] Decision D1 (§5.5). (D2 decided in v0.13: option (c), §5.5.)
 - [ ] (v0.8) Oracle separation (docs/oracle.md §6.6): each signer on its own machine, run by a different
   operator in a different cloud account; keys in an HSM or KMS; different network paths, DNS resolvers and
   RPC providers; at least one independently written parser; an authenticated channel between submitter and
@@ -2075,6 +2239,16 @@ tool reading the chain or creating markets; showing odds on the web app.
 ---
 
 ## Changelog
+
+### v0.13 (approved 2026-12-07) — program change: one instruction changed, one new instruction
+- **Product decision (§5.3, §5.4, §5.5): an undecided challenge no longer voids the market.** Until now, if a challenged result was not decided within 7 days, anyone could make the market VOID (each share paid 50¢) and the challenger got the deposit back. Now, after those 7 days, the proposed result stands, exactly as if it had been upheld, and the deposit goes to the treasury. This closes the risk that someone holding the losing side could challenge a correct result while nobody was around to decide, and get 50¢ per losing share for free. Open decision D2 is decided as option (c). What remains: a correct challenge that is never decided also loses, so challenges still need someone to decide them within 7 days (alerts on every challenge and at day 5 stay).
+- **Product decision (§5.3, §7.8): the challenge deposit can be changed, and goes up to 50 USDC on devnet.** A new admin-only step, `set_dispute_bond`, sets the deposit for markets opened afterwards. Each market keeps the deposit it was opened with, so markets opened before the change keep 5 USDC and a deposit already paid is always settled at what was paid.
+- **§6.2 (rules text):** new markets carry a new "disputes" line saying the challenge is reviewed and decided, and that after 7 days without a decision the proposed result stands and the deposit goes to the treasury. Older markets keep their old line; the checkers and the web accept either line. The rules version labels (v2, v3, v4) do not change. Note: the program change also applies to older markets, so a stale challenge on an older market settles under the new rule even though its text describes the old one.
+- **§7.5 (technical):** `void_stale_dispute` keeps its name (historical) and takes no arguments; it now finalises with the proposed outcome and moves the bond to the fee vault. Its accounts change: `fee_vault` added, `disputer_usdc` removed. One new guard (a proposal must exist; always true). Not blocked by pause; moves no vault USDC or outcome tokens.
+- **§7.8 (technical):** `set_dispute_bond(amount)`: admin only, amount above 0 (existing error `InvalidDisputeBond`), works while paused, same value twice is fine, writes a public record `DisputeBondSet` (old, new, who). No new error messages, no stored layout changes, in-place upgrade with live markets.
+- **§8:** invariants 1, 6, 12, 13 and 14 updated (the treasury also receives stale-challenge deposits; a stale challenge never changes the result); new invariant 17 (each market keeps its own deposit).
+- **§4, §5.1, §6.6, §7.1, §7.2, §9, §10:** gate table, keeper note, fee vault and Config notes, to-do list, out-of-scope list and mainnet gate updated to match.
+- **Operations:** after the program upgrade on devnet, the operator runs `set_dispute_bond(50_000_000)` (dry run first, then the real call after approval, under the shared config-writer lock).
 
 ### v0.12 (approved 2026-12-03) — program change: one new instruction, first event
 - **Product decision (§5.2, §7.7): the challenge window can be changed.** Until now the time friends have to challenge a result was fixed at setup (12 hours on devnet). The admin can now change it with one new admin-only step, `set_dispute_window`. Your decision: 2 hours for new devnet markets ("Yes, 2 hours").

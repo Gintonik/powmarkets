@@ -1,0 +1,29 @@
+{
+  "v": 1,
+  "bookmark_id": 900701,
+  "format": "meteofrance-obs@1",
+  "station_id": "74056405",
+  "name": "Aiguilles Rouges Nivose",
+  "network": "Meteo-France",
+  "data_url": "https://public-api.meteofrance.fr/public/DPObs/v2/station/horaire?id_station=74056405&format=json",
+  "page_url": null,
+  "lat": 45.986333,
+  "lon": 6.896833,
+  "elevation_m": 2365,
+  "resort": "Chamonix",
+  "region": "Alps",
+  "resort_lat": 45.958,
+  "resort_lon": 6.881,
+  "data_tz": null,
+  "anchor_tz": "Europe/Paris",
+  "metadata": {
+    "method": "manual",
+    "url": "https://meteo.data.gouv.fr/datasets/observations-meteorologiques-74056405",
+    "checked_at": "2026-12-04T12:00:00Z"
+  },
+  "status": "display",
+  "source_id": null,
+  "from_pick": null,
+  "created_at": "2026-12-04T12:05:00Z",
+  "distance_km": 3.38
+}

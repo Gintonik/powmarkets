@@ -11,6 +11,11 @@
 #   check                          sandbox probes per instance a, b, c (checker block, key holder block), the socket
 #                                  gates (throwaway socket units with the real group and mode), NTP
 #   creds                          create the three IPC tokens ONCE (refuses if any exists), root 0400, never printed
+#   creds --meteofrance-key <file> (owner's go; docs/oracle.md section 20.22) copy the Meteo-France API key file into
+#                                  /etc/credstore/meteofrance-apikey (root 0400) with the user-fd copy of G7: this
+#                                  shell opens the file, root never names the path; refuses if the credential exists;
+#                                  the value is never printed. `install` then adds LoadCredential=meteofrance-apikey
+#                                  to the checker template (only if that file exists at install time)
 #   creds --oracle-keys [--keep-hand-keys] --confirm  (owner's go; the ONLY path that reads keys/oracle-*.json) copy keys/oracle-*.json to oracle-signer-a|b|c-key, matched BY PUBLIC KEY to
 #                                  config.oracleSigners (never by file name); root never opens a path under keys/
 #                                  --keep-hand-keys (devnet/localnet only; docs/oracle.md §20.15): open markets on a manual source do
@@ -46,7 +51,7 @@ die() {
   echo "$ME: $*" >&2
   exit 1
 }
-USAGE="usage: scripts/devnet-oracle-system.sh {check|creds|creds --oracle-keys [--keep-hand-keys] --confirm|retire-hand-keys --confirm|reset-keyd --confirm|install|switch-keeper --to signers|none [--keep-hand-keys] --confirm|status|verify [--market N|--recording SOURCE_ID]|stop}"
+USAGE="usage: scripts/devnet-oracle-system.sh {check|creds|creds --meteofrance-key FILE|creds --oracle-keys [--keep-hand-keys] --confirm|retire-hand-keys --confirm|reset-keyd --confirm|install|switch-keeper --to signers|none [--keep-hand-keys] --confirm|status|verify [--market N|--recording SOURCE_ID]|stop}"
 
 [ "$(id -u)" != 0 ] || die "run this as your own user, not as root or with sudo in front: it calls sudo itself"
 
@@ -70,10 +75,47 @@ fi
 HOME0="$HOME"
 readonly SYS SYS_RAW HOME0
 
+# Optional network credentials (docs/oracle.md section 20.22, and the keyed networks after it): ONE list. Each is a
+# systemd credential given to the checker template (and the display recorder) only if /etc/credstore/<name> exists at
+# install time, and refused on a key holder or the keeper. NET_CRED_FLAGS are the `creds` options that create them.
+NET_CRED_NAMES=(meteofrance-apikey)
+NET_CRED_FLAGS=(--meteofrance-key)
+NET_CRED_LABELS=("the Meteo-France API key")
+if [ -n "${POW_TEST_NET_CREDS:-}" ]; then
+  # tests only: extra throwaway credential names, honoured only under the POW_SYS_ROOT seam
+  [ -n "$SYS" ] || die "POW_TEST_NET_CREDS is for tests (it needs POW_SYS_ROOT), refusing"
+  for _n in $POW_TEST_NET_CREDS; do
+    [[ $_n =~ ^[a-z][a-z0-9-]{3,40}$ ]] || die "POW_TEST_NET_CREDS: bad name, refusing"
+    NET_CRED_NAMES+=("$_n")
+    NET_CRED_FLAGS+=("--$_n")
+    NET_CRED_LABELS+=("the $_n credential")
+  done
+  unset _n
+fi
+NET_IDX=-1
+# net_cred_index <creds option>: sets NET_IDX to its place in the list, returns 1 if it is not one of them
+net_cred_index() {
+  local k
+  for k in "${!NET_CRED_FLAGS[@]}"; do
+    if [ "${NET_CRED_FLAGS[$k]}" = "$1" ]; then
+      NET_IDX="$k"
+      return 0
+    fi
+  done
+  return 1
+}
+is_net_cred() { # <name>
+  local n
+  for n in "${NET_CRED_NAMES[@]}"; do [ "$n" != "$1" ] || return 0; done
+  return 1
+}
+
 # Arguments are parsed before anything else runs (a usage error touches nothing).
 CMD="${1:-}"
 [ $# -gt 0 ] && shift
 CREDS_KEYS=0
+CREDS_NET=-1
+CREDS_NET_FILE=""
 SWITCH_TO=""
 VERIFY_MARKET=""
 VERIFY_RECORDING=""
@@ -91,6 +133,14 @@ case "$CMD" in
       [ $# -eq 2 ] && [ "$2" = "--confirm" ] ||
         die "creds --oracle-keys copies the hand-settlement keys into the credstore and needs the owner's go (decision D40). Re-run with --confirm ($USAGE)"
       CREDS_KEYS=1
+    elif [ $# -ge 1 ] && net_cred_index "$1"; then
+      [ $# -eq 2 ] && [ -n "$2" ] || die "creds $1 needs exactly one file path ($USAGE)"
+      CREDS_NET="$NET_IDX"
+      # a relative path means relative to where the operator stands, not to the repo root this script moves to below
+      case "$2" in
+        /*) CREDS_NET_FILE="$2" ;;
+        *) CREDS_NET_FILE="$PWD/$2" ;;
+      esac
     else
       [ $# -eq 0 ] || die "$USAGE"
     fi
@@ -169,6 +219,15 @@ key_name() { echo "oracle-signer-$1-key"; }
 CRED_NAMES=()
 for _i in "${INSTANCES[@]}"; do CRED_NAMES+=("$(tok_name "$_i")" "$(key_name "$_i")"); done
 unset _i
+# Every credential id this system keeps, for the scan of the other units of the host (round 9: built from the lists
+# above, not copied): the optional network keys, the oracle tokens and keys, and the keeper's key (another installer's).
+KEEPER_CRED_NAME=keeper-key
+OWN_CREDS=("${NET_CRED_NAMES[@]}" "${CRED_NAMES[@]}" "$KEEPER_CRED_NAME")
+is_own_cred() { # <id>
+  local n
+  for n in "${OWN_CREDS[@]}"; do [ "$n" != "$1" ] || return 0; done
+  return 1
+}
 
 if [ -n "$SYS" ]; then
   echo "$ME: WARNING: POW_SYS_ROOT=$SYS is set (tests only): system paths are prefixed with it" >&2
@@ -224,7 +283,7 @@ list_credstore() {
 # The credentials that exist are regular files, root-owned, mode 0400 (0600 also accepted).
 check_cred_files() {
   local n info
-  for n in "${CRED_NAMES[@]}"; do
+  for n in "${CRED_NAMES[@]}" "${NET_CRED_NAMES[@]}"; do
     sudo test -e "$CREDSTORE/$n" || continue
     info="$(sudo stat -c '%a %u:%g' "$CREDSTORE/$n")" || die "cannot stat /etc/credstore/$n"
     case "$info" in
@@ -426,7 +485,7 @@ probe() {
     for line in "${block[@]}"; do props+=(-p "$line"); done
   fi
   for line in ${PROBE_EXTRA[@]+"${PROBE_EXTRA[@]}"}; do props+=(-p "$line"); done
-  PROBE_OUT="$(sudo systemd-run --wait --pipe --quiet "${props[@]}" -- "$@" 2>&1)" || rc=$?
+  PROBE_OUT="$(sudo systemd-run --wait --pipe --quiet --collect "${props[@]}" -- "$@" 2>&1)" || rc=$?
   if [ "$nz" = 1 ]; then
     if [ "$rc" = 0 ]; then
       echo "$ME: sandbox check FAILED: '$*' succeeded inside the sandbox (expected a failure)" >&2
@@ -830,8 +889,94 @@ creds_keys() {
   for i in 0 1 2; do echo "$ME: signer ${INSTANCES[$i]}: ${names[$i]} <- public key ${SIGNER_B58[$i]}"; done
 }
 
+# creds <option of NET_CRED_FLAGS> <file>: the G7 user-fd copy of an optional network credential (--meteofrance-key). This (user) shell opens the file;
+# the open descriptor is checked (regular file, owned by the invoking user, mode 600 or 400, at most 8192 bytes) and
+# copied to a root temp file by `install /dev/stdin` (root never names the path). Then the temp copy is checked by
+# shape (an `eyJ` JWT of 100-4096 characters matching the strict allowlist, after one trailing newline is stripped, as the checker
+# reads it): the value lives only in a shell variable, is never printed and never reaches a command line.
+creds_net() {
+  local LC_ALL=C f="$CREDS_NET_FILE" name="${NET_CRED_NAMES[$CREDS_NET]}" info me ftype fuid fmode fsize tmp val sz rp ng nl other ov re
+  tmp="$CREDSTORE/.$name.new"
+  if sudo test -e "$CREDSTORE/$name"; then die "/etc/credstore/$name already exists, refusing (the credential is created once)"; fi
+  me="$(id -u)"
+  [ ! -L "$f" ] || die "the key file is a symlink, refusing"
+  [ -f "$f" ] || die "the key file is not a regular file, refusing"
+  # Never a key of this system: a Solana keypair, a hand key, or any file of the credstore is not an API key.
+  rp="$(realpath -e -- "$f")" || die "cannot resolve the key file path, refusing"
+  case "$rp" in
+    "$REPO/keys" | "$REPO/keys/"* | */pow-markets*/keys | */pow-markets*/keys/* | "$HOME0/pow-markets/keys" | "$HOME0/pow-markets/keys/"* | "$HOME0/.config/solana" | "$HOME0/.config/solana/"* | "$CREDSTORE" | "$CREDSTORE/"*)
+      die "the key file is under keys/, ~/.config/solana or the credstore: those hold this system's own keys, refusing"
+      ;;
+  esac
+  CREDS_TMPS+=("$tmp")
+  creds_arm
+  sudo rm -f "$tmp"
+  {
+    info="$(stat -L -c '%F|%u|%a|%s' /dev/stdin)" || die "cannot stat the open key file, refusing"
+    IFS='|' read -r ftype fuid fmode fsize <<< "$info"
+    [ "$ftype" = "regular file" ] || die "the key file is not a regular file, refusing"
+    [ "$fuid" = "$me" ] || die "the key file is not owned by $(id -un), refusing"
+    case "$fmode" in
+      600 | 400) ;;
+      *) die "the key file must be mode 600 or 400, refusing" ;;
+    esac
+    [ "$fsize" -le 8192 ] || die "the key file is larger than 8192 bytes, refusing"
+    sudo install -m 0400 -o root -g root /dev/stdin "$tmp"
+  } < "$f"
+  # The bytes are counted without bash: a shell variable drops NUL bytes silently. Besides the printable characters
+  # (0x21-0x7E) the copy may hold at most ONE byte, a final newline; the counts are read by the root-owned copy.
+  ng="$(sudo cat "$tmp" | tr -d '\041-\176' | wc -c)" || die "cannot measure the copy, refusing"
+  ng=$((ng))
+  if [ "$ng" -gt 1 ]; then
+    die "the key file is not 100-4096 printable ASCII characters (one trailing newline allowed), refusing"
+  fi
+  if [ "$ng" = 1 ]; then
+    nl="$(sudo tail -c 1 "$tmp" | tr -d '\n' | wc -c)" || die "cannot measure the copy, refusing"
+    [ $((nl)) = 0 ] ||
+      die "the key file is not 100-4096 printable ASCII characters (one trailing newline allowed), refusing"
+  fi
+  val="$(sudo cat "$tmp")" || die "cannot read the copy, refusing"
+  [[ $val =~ ^[[:graph:]]{100,4096}$ ]] ||
+    die "the key file is not 100-4096 printable ASCII characters (one trailing newline allowed), refusing"
+  # The strict ALLOWLIST (the same as oracle/src/meteofrance-key.ts): the portal's key is a JWT, `eyJ...`, three
+  # dot-separated base64url parts, `=` padding (0-2) allowed at the end of a part, 100-4096 characters. It runs FIRST:
+  # a real key (a padded first part with no `-` or `_`) also looks like `NAME=value`, so the clearer messages below
+  # are only for a value that already failed the allowlist.
+  re='^eyJ[A-Za-z0-9_-]+={0,2}\.[A-Za-z0-9_-]+={0,2}\.[A-Za-z0-9_-]+={0,2}$'
+  if [[ ! $val =~ $re ]]; then
+    # a Solana keypair file (a JSON array of byte values), a pasted `NAME=value` line, a URL, a bare base58 string of
+    # 64-88 characters (a Solana secret key or signature): named, for a clearer message
+    [[ $val =~ ^\[[0-9]{1,3}(,[0-9]{1,3}){31,}\]$ ]] &&
+      die "the key file is a Solana keypair, not an API key, refusing"
+    [[ $val =~ ^[A-Za-z_][A-Za-z0-9_]*=. ]] &&
+      die "the key file is a NAME=value line, not an API key, refusing"
+    [[ $val == *"://"* ]] && die "the key file holds a URL, not an API key, refusing"
+    [[ $val =~ ^[1-9A-HJ-NP-Za-km-z]{64,88}$ ]] &&
+      die "the key file looks like a base58 Solana key, not an API key, refusing"
+    die "the key file is not a Meteo-France API key (an eyJ token of three dot-separated parts), refusing"
+  fi
+  # a value that already is in the credstore (a token, a signer or hand key, the keeper key ...) is not an API key
+  # either: compared by this shell with the value as read by root; nothing is printed or put in argv
+  while IFS= read -r other; do
+    [ -n "$other" ] || continue
+    [ "$other" != "$tmp" ] || continue
+    ov="$(sudo cat "$other" 2> /dev/null)" || continue
+    [ -z "$ov" ] || [ "$ov" != "$val" ] ||
+      die "the key file holds the same value as a file of the credstore, refusing"
+  done < <(sudo find "$CREDSTORE" -maxdepth 1 -type f)
+  unset val ov
+  creds_commit "$name"
+  echo "$ME: created /etc/credstore/$name (root 0400); the value is not printed. Run install to give it to the checkers"
+}
+
 cmd_creds() {
-  if [ "$CREDS_KEYS" = 1 ]; then creds_keys; else creds_tokens; fi
+  if [ "$CREDS_KEYS" = 1 ]; then
+    creds_keys
+  elif [ "$CREDS_NET" -ge 0 ]; then
+    creds_net
+  else
+    creds_tokens
+  fi
 }
 
 # ---------------------------------------------------------------- chain read: open manual markets
@@ -1278,7 +1423,7 @@ render_unit() {
   grep -qxF "EnvironmentFile=$envfile" <<< "$text" || die "$src: EnvironmentFile is not $envfile, refusing"
   grep -qxF "LimitCORE=0" <<< "$text" || die "$src: LimitCORE=0 is missing, refusing"
   grep -qxF "DynamicUser=yes" <<< "$text" || die "$src: DynamicUser=yes is missing, refusing"
-  if grep -qE '^[[:space:]]*(SetCredential|SetCredentialEncrypted)' <<< "$text"; then
+  if [ -n "$(unit_forbidden_lines <<< "$text")" ]; then
     die "$src: SetCredential is not allowed, refusing"
   fi
   printf '%s\n' "$text"
@@ -1291,10 +1436,33 @@ render_all_units() {
   RENDERED_SIGNER="$(render_unit "$SIGNER_SRC" "$OPT_REAL/oracle/dist/oracle/src/signer/main\\.js" "/etc/pow-markets/oracle-signer-%i.env")"$'\n'
   RENDERED_KEY="$(render_unit "$KEY_SRC" "$OPT_REAL/oracle/src/keyd/main\\.ts" "/etc/pow-markets/oracle-key-%i.env")"$'\n'
   # Credentials: the checker names only its own token, the key holder only its own key (§19.5 verify).
-  t="$(grep -E '^LoadCredential=' <<< "$RENDERED_SIGNER" || true)"
+  t="$(unit_normalize <<< "$RENDERED_SIGNER" | grep -E '^LoadCredential=' || true)"
   [ "$t" = "LoadCredential=oracle-ipc-token-%i" ] || die "$SIGNER_SRC: its only LoadCredential must be oracle-ipc-token-%i, refusing"
-  t="$(grep -E '^LoadCredential=' <<< "$RENDERED_KEY" || true)"
+  t="$(unit_normalize <<< "$RENDERED_KEY" | grep -E '^LoadCredential=' || true)"
   [ "$t" = "LoadCredential=oracle-signer-%i-key" ] || die "$KEY_SRC: its only LoadCredential must be oracle-signer-%i-key, refusing"
+  # docs/oracle.md section 20.22: each optional network credential goes to the checker template only, and only if its
+  # file exists at install time (systemd refuses to start a unit whose credential file is missing). One installed
+  # later takes effect at the next install.
+  local k nc present=() lines="" want
+  for k in "${!NET_CRED_NAMES[@]}"; do
+    nc="${NET_CRED_NAMES[$k]}"
+    if sudo test -f "$CREDSTORE/$nc"; then
+      present+=("$nc")
+      lines+="LoadCredential=$nc"$'\n'
+      echo "$ME: ${NET_CRED_LABELS[$k]} is installed: the checkers get LoadCredential=$nc"
+    else
+      echo "$ME: ${NET_CRED_LABELS[$k]} is not installed (no /etc/credstore/$nc): the checkers get no such credential and send no request that needs it; creds ${NET_CRED_FLAGS[$k]} FILE, then install again"
+    fi
+  done
+  if [ "${#present[@]}" -gt 0 ]; then
+    RENDERED_SIGNER="$(awk -v add="${lines%$'\n'}" '
+      { print; n = $0; sub(/^[ \t]+/, "", n); sub(/[ \t]*=[ \t]*/, "=", n); sub(/[ \t]+$/, "", n) }
+      n == "LoadCredential=oracle-ipc-token-%i" { print add }
+    ' <<< "$RENDERED_SIGNER")"$'\n'
+    t="$(unit_normalize <<< "$RENDERED_SIGNER" | grep -E '^LoadCredential=' | sort | tr '\n' ' ')"
+    want="$( (printf '%s' "$lines"; echo "LoadCredential=oracle-ipc-token-%i") | sort | tr '\n' ' ')"
+    [ "$t" = "$want" ] || die "$SIGNER_SRC: could not add the network credentials, refusing"
+  fi
   grep -qxF "PrivateNetwork=yes" <<< "$RENDERED_KEY" || die "$KEY_SRC: PrivateNetwork=yes is missing, refusing"
   grep -qE '^ExecStart=.*\.ts$' <<< "$RENDERED_KEY" || die "$KEY_SRC: the key holder does not run from a .ts source, refusing"
 }
@@ -1873,15 +2041,426 @@ backup_list_ok() {
   done < <(sudo cat "$f")
 }
 
+# unit_normalize: unit text on stdin -> one `Key=value` line per directive, as systemd reads it: a backslash at the end
+# of a line joins the next line (with a space), leading whitespace and the whitespace around the first `=` are dropped,
+# blank lines and comment lines (# or ;) are dropped. Every check of unit text below goes through it, so no spelling
+# of a directive (indented, `Key = value`, split over lines) gets past a grep.
+unit_normalize() {
+  awk '
+    function emit(line,   i, k, v) {
+      sub(/^[ \t]+/, "", line)
+      if (line == "" || line ~ /^[#;]/) return
+      i = index(line, "=")
+      if (i > 0) {
+        k = substr(line, 1, i - 1); v = substr(line, i + 1)
+        sub(/[ \t]+$/, "", k); sub(/^[ \t]+/, "", v)
+        line = k "=" v
+      }
+      print line
+    }
+    { sub(/\r$/, ""); c = $0; sub(/^[ \t]+/, "", c) }
+    c ~ /^[#;]/ { next }
+    has { $0 = held " " $0; has = 0; held = "" }
+    match($0, /\\+$/) && RLENGTH % 2 == 1 { sub(/\\$/, ""); held = $0; has = 1; next }
+    { emit($0) }
+    END { if (has) emit(held) }
+  '
+}
+
+# unit_odd_bytes <unit>: how many CR, NUL or 0xEF (UTF-8 BOM) bytes the raw `systemctl cat` bytes hold (never in the text
+# held in a shell variable, which would drop NULs). A unit of this system has none: a CR in the middle of a line, a NUL
+# or a BOM hides a directive from the line-based checks above. A `systemctl cat` that fails makes the function fail
+# (the caller must not read a failed cat as a clean unit).
+unit_odd_bytes() {
+  local n rc
+  n="$(
+    systemctl cat "$1" 2> /dev/null | LC_ALL=C tr -dc '\r\000\357' | wc -c
+    exit "${PIPESTATUS[0]}"
+  )"
+  rc=$?
+  printf '%s\n' "$n"
+  return "$rc"
+}
+
+# unit_busctl_path <unit>: the D-Bus object path of a unit. LoadUnit, not GetUnit: GetUnit fails for a unit that is not
+# in memory (an installed unit that is inactive), which would fail verify falsely. LoadUnit changes nothing on disk or
+# in a unit's state; for a unit that does not exist it still answers (the properties are then empty), so the caller
+# looks at LoadState where that matters.
+unit_busctl_path() {
+  local p
+  p="$(busctl call org.freedesktop.systemd1 /org/freedesktop/systemd1 org.freedesktop.systemd1.Manager LoadUnit s "$1" 2> /dev/null)" || return 1
+  case "$p" in 'o "/'*'"') ;; *) return 1 ;; esac
+  p="${p#o \"}"
+  printf '%s\n' "${p%\"}"
+}
+
+# busctl_service_prop <object path> <Property> [<interface: Service (default), Socket, Mount, Swap>]: a Service property as busctl prints it (`a(ss) 1 "name" "path"`),
+# rc 1 on a failure or an empty answer. `systemctl show` cannot be used: on systemd 259 it prints `Name=[unprintable]`
+# for these properties, set or not.
+busctl_service_prop() {
+  local out
+  out="$(busctl get-property org.freedesktop.systemd1 "$1" "org.freedesktop.systemd1.${3:-Service}" "$2" 2> /dev/null)" || return 1
+  [ -n "$out" ] || return 1
+  printf '%s\n' "$out"
+}
+
+# unit_busctl_prop <unit> <Property>: busctl_service_prop of the unit's object path. Any failure is rc 1.
+unit_busctl_prop() {
+  local p
+  p="$(unit_busctl_path "$1")" || return 1
+  busctl_service_prop "$p" "$2"
+}
+
+# LISTUNITS_JS: `busctl --json=short call ... ListUnits` on stdin -> `name objectpath Interface` for every loaded unit
+# that can carry credentials (service, socket, mount, swap: the unit types with an exec context), in ANY ActiveState: an
+# inactive unit that a timer or a socket starts later gets its credentials then (round 9). Nothing else is filtered: not
+# the description (a `[systemd-run]` unit is a unit like any other; `systemd-run --collect` removes the dead ones) and not
+# the load state.
+LISTUNITS_JS='
+const j = JSON.parse(require("fs").readFileSync(0, "utf8"));
+const iface = { service: "Service", socket: "Socket", mount: "Mount", swap: "Swap" };
+for (const x of j.data[0]) {
+  const t = iface[x[0].slice(x[0].lastIndexOf(".") + 1)];
+  if (t !== undefined) console.log(x[0] + " " + x[6] + " " + t);
+}
+'
+
+# busctl_tokens <type> <busctl output>: the strings of an `as` or `a(ss)` answer, one per line, quotes removed; rc 1 when
+# the type, the count or the number of fields does not fit.
+busctl_tokens() {
+  local -a f
+  local n per i x
+  read -ra f <<< "$2"
+  [ "${f[0]:-}" = "$1" ] || return 1
+  n="${f[1]:-}"
+  [[ $n =~ ^[0-9]+$ ]] || return 1
+  case "$1" in as) per=1 ;; 'a(ss)') per=2 ;; *) return 1 ;; esac
+  [ "${#f[@]}" -eq $((2 + per * n)) ] || return 1
+  for ((i = 2; i < ${#f[@]}; i++)); do
+    x="${f[i]}"
+    x="${x#\"}"
+    printf '%s\n' "${x%\"}"
+  done
+}
+
+# path_norm <absolute path>: the path with `//`, `.` and `..` segments resolved by STRING work only (like `realpath -m`
+# without reading anything: no symlink is followed, nothing on disk is looked at). `/..` is `/`.
+path_norm() {
+  local seg r=""
+  local -a parts=() st=()
+  IFS=/ read -ra parts <<< "$1"
+  for seg in ${parts[@]+"${parts[@]}"}; do
+    case "$seg" in
+      "" | .) ;;
+      ..) [ "${#st[@]}" -eq 0 ] || unset 'st[${#st[@]}-1]' ;;
+      *) st+=("$seg") ;;
+    esac
+  done
+  for seg in ${st[@]+"${st[@]}"}; do r+="/$seg"; done
+  printf '%s\n' "${r:-/}"
+}
+
+# cred_path_problem <credential id> <path or name>: for one (id, path) pair of a LoadCredential or LoadCredentialEncrypted
+# of a unit outside this system, prints why it reaches a credential of ours (nothing printed = it does not): the id is one
+# of ours; the path is an absolute path into a credential store (/etc/credstore, /etc/credstore.encrypted, /run/credstore,
+# /run/credstore.encrypted, /usr/lib/credstore, /usr/lib/credstore.encrypted, /run/credentials: the directory or anything
+# below it) after `.`/`..` are resolved as strings, or a parent of one (/, /etc, /run, /usr, /usr/lib); or the path is not
+# absolute, which systemd takes as a credential NAME looked up in the stores, and that name is one of ours. Symlinks and
+# hard links are not followed (a configuration check, docs/oracle.md section 23).
+cred_path_problem() {
+  local id="$1" raw="$2" p root
+  if is_own_cred "$id"; then
+    echo "$id"
+    return 0
+  fi
+  case "$raw" in
+    /*)
+      p="$(path_norm "$raw")"
+      for root in /etc/credstore /etc/credstore.encrypted /run/credstore /run/credstore.encrypted \
+        /usr/lib/credstore /usr/lib/credstore.encrypted /run/credentials; do
+        if [ "$p" = "$root" ] || [[ $p == "$root"/* ]]; then
+          echo "path $raw"
+          return 0
+        fi
+        if [ "$p" = / ] || [[ $root == "$p"/* ]]; then
+          echo "path $raw (a parent of $root)"
+          return 0
+        fi
+      done
+      ;;
+    *)
+      if is_own_cred "$raw" || is_own_cred "${raw##*/}"; then echo "path $raw"; fi
+      ;;
+  esac
+  return 0
+}
+
+# unit_foreign_key_users <allowed units, space separated>: the loaded units outside that set (any ActiveState) that reach,
+# by id, by a LoadCredential or LoadCredentialEncrypted path, or by an Import glob, one of the credentials this system
+# keeps (OWN_CREDS); one line each. A listing or a property that cannot be read is reported too (fail closed). Nothing
+# printed means none. This is a check against SETUP MISTAKES (a second unit given a credential by hand), not a defence
+# against root, who can read the credential store directly.
+unit_foreign_key_users() {
+  local list name path iface out ids g id why pr i ty step
+  local -a t
+  list="$(busctl --json=short call org.freedesktop.systemd1 /org/freedesktop/systemd1 org.freedesktop.systemd1.Manager ListUnits 2> /dev/null | node -e "$LISTUNITS_JS" 2> /dev/null)" || {
+    echo "(the unit list could not be read)"
+    return 0
+  }
+  [ -n "$list" ] || {
+    echo "(the unit list is empty)"
+    return 0
+  }
+  while read -r name path iface; do
+    case " $1 " in *" $name "*) continue ;; esac
+    # LoadCredential and LoadCredentialEncrypted: (id, path) pairs
+    for pr in LoadCredential LoadCredentialEncrypted; do
+      out="$(busctl_service_prop "$path" "$pr" "$iface")" && ids="$(busctl_tokens 'a(ss)' "$out")" || {
+        echo "$name ($pr could not be read)"
+        continue 2
+      }
+      mapfile -t t <<< "$ids"
+      for ((i = 0; i + 1 < ${#t[@]}; i += 2)); do
+        why="$(cred_path_problem "${t[i]}" "${t[i + 1]}")"
+        if [ -n "$why" ]; then
+          echo "$name ($why)"
+          continue 3
+        fi
+      done
+    done
+    # ImportCredential (globs) and ImportCredentialEx ((glob, rename) pairs): a glob that matches one of our ids
+    for pr in ImportCredential ImportCredentialEx; do
+      ty=as
+      step=1
+      if [ "$pr" = ImportCredentialEx ]; then
+        ty='a(ss)'
+        step=2
+      fi
+      out="$(busctl_service_prop "$path" "$pr" "$iface")" && ids="$(busctl_tokens "$ty" "$out")" || {
+        echo "$name ($pr could not be read)"
+        continue 2
+      }
+      mapfile -t t <<< "$ids"
+      for ((i = 0; i < ${#t[@]}; i += step)); do
+        g="${t[i]}"
+        [ -n "$g" ] || continue
+        for id in "${OWN_CREDS[@]}"; do
+          # shellcheck disable=SC2053
+          if [[ $id == $g ]]; then
+            echo "$name ($pr $g)"
+            continue 4
+          fi
+        done
+      done
+    done
+  done <<< "$list"
+}
+
+# unit_foreign_runtime_users <allowed units, space separated>: one line per credential of this system that is found, by
+# NAME, in the runtime directory (/run/credentials/<unit>/) of a unit outside that set. Listed as root, two levels deep,
+# names only: no file is opened or read. A listing that fails is reported (fail closed).
+unit_foreign_runtime_users() {
+  local base="$SYS/run/credentials" rc e rel unit name
+  local -a hv=()
+  mapfile -d '' -t hv < <(
+    rc=0
+    sudo find "$base" -mindepth 2 -maxdepth 2 -printf '%h/%f\0' 2> /dev/null || rc=$?
+    printf 'RC=%s\0' "$rc"
+  )
+  rc="${hv[${#hv[@]} - 1]#RC=}"
+  unset "hv[${#hv[@]} - 1]"
+  if [ "$rc" != 0 ]; then
+    echo "(the runtime credential directories could not be listed)"
+    return 0
+  fi
+  for e in ${hv[@]+"${hv[@]}"}; do
+    rel="${e#"$base"/}"
+    unit="${rel%%/*}"
+    name="${rel#*/}"
+    case " $1 " in *" $unit "*) continue ;; esac
+    if is_own_cred "$name"; then echo "${unit//[^A-Za-z0-9_.@:-]/?} (runtime credential $name)"; fi
+  done
+  return 0
+}
+
+# unit_busctl_forbidden <unit>: the credential properties that are never allowed on a unit of this system and that
+# systemd reports as anything but empty (or could not report): exactly `a(say) 0` for SetCredential and
+# SetCredentialEncrypted, `a(ss) 0` for LoadCredentialEncrypted and ImportCredentialEx, `as 0` for ImportCredential.
+# Prints one line per bad property; nothing means clean. LoadCredential, the one allowed directive, is unit_load_problem's.
+unit_busctl_forbidden() {
+  local spec prop want got
+  for spec in 'SetCredential|a(say) 0' 'SetCredentialEncrypted|a(say) 0' 'LoadCredentialEncrypted|a(ss) 0' \
+    'ImportCredentialEx|a(ss) 0' 'ImportCredential|as 0'; do
+    prop="${spec%%|*}"
+    want="${spec#*|}"
+    got="$(unit_busctl_prop "$1" "$prop")" || {
+      echo "$prop (busctl failed)"
+      continue
+    }
+    [ "$got" = "$want" ] || echo "$prop"
+  done
+}
+
+# unit_effective_load <unit>: the LoadCredential pairs systemd holds, one `name path` per line; rc 1 on any failure or
+# an answer whose count and fields disagree.
+unit_effective_load() {
+  local out n i a b
+  local -a f
+  out="$(unit_busctl_prop "$1" LoadCredential)" || return 1
+  read -ra f <<< "$out"
+  [ "${f[0]:-}" = 'a(ss)' ] || return 1
+  n="${f[1]:-}"
+  [[ $n =~ ^[0-9]+$ ]] || return 1
+  [ "${#f[@]}" -eq $((2 + 2 * n)) ] || return 1
+  for ((i = 0; i < n; i++)); do
+    a="${f[2 + 2 * i]}"
+    b="${f[3 + 2 * i]}"
+    [[ $a =~ ^\"[^\"]+\"$ && $b =~ ^\"[^\"]+\"$ ]] || return 1
+    a="${a#\"}"
+    b="${b#\"}"
+    printf '%s %s\n' "${a%\"}" "${b%\"}"
+  done
+}
+
+# unit_load_problem <unit> <instance letter>: prints a line when the LoadCredential systemd holds is not exactly what
+# the unit text names. The text check allows plain names only (no :path), and systemd then reports each as (name,
+# name); so the effective list must be those pairs, in any order. Nothing printed means they agree.
+unit_load_problem() {
+  local want got
+  want="$(unit_credentials "$1" "$2" | grep -v '^$' | awk '{ print $0 " " $0 }' | sort || true)"
+  got="$(unit_effective_load "$1")" || {
+    echo "systemd's LoadCredential of $1 could not be read"
+    return 0
+  }
+  got="$(sort <<< "$got")"
+  [ "$got" = "$want" ] || echo "systemd holds LoadCredential '$(tr '\n' ',' <<< "$got")' but the unit text names '$(tr '\n' ',' <<< "$want")'"
+}
+
+# unit_forbidden_lines: the normalised lines of the unit text on stdin that are never allowed on a unit of this system
+# (they would pull credentials the checks above do not list).
+unit_forbidden_lines() {
+  unit_normalize | grep -E '^(ImportCredential|LoadCredentialEncrypted|SetCredential|SetCredentialEncrypted)=' || true
+}
+
+# unit_path_lines: the normalised LoadCredential= lines with the NAME:PATH form (the names are read before the colon,
+# so a path could point a listed name at any file).
+unit_path_lines() {
+  unit_normalize | grep -E '^LoadCredential=[^:]*:' || true
+}
+
+# unit_load_values <instance letter>: the LoadCredential= values of the unit text on stdin, %i replaced.
+unit_load_values() {
+  unit_normalize | grep -E '^LoadCredential=' | sed -E "s/^LoadCredential=//; s/%i/$1/g" || true
+}
+
 # unit_credentials <unit> <instance letter>: the LoadCredential= values of the unit as `systemctl cat` prints it.
 unit_credentials() {
   local text
-  text="$(systemctl cat "$1" 2> /dev/null)" || return 0
-  grep -E '^LoadCredential=' <<< "$text" | sed -E "s/^LoadCredential=//; s/%i/$2/g" || true
+  text="$(systemctl cat "$1" 2> /dev/null)" || return 1
+  unit_load_values "$2" <<< "$text"
+}
+
+# unit_runtime_problem <unit> <instance letter> <unit text> <ActiveState>: prints why the credential names in the unit's
+# runtime directory (/run/credentials/<unit>/, tested and listed as root, NAMES only) are not exactly the names its unit
+# text gives; nothing printed means they are. A name outside [A-Za-z0-9_.-] is refused (dot-names are listed). A directory
+# that exists and cannot be listed is a failure whatever the unit names. A directory that does not exist is a failure only
+# when the unit names credentials; a unit that is still starting (activating, auto-restart, maintenance) is said to be so.
+# Safe under `set -e` on its own: every status is captured with `|| rc=$?`.
+unit_runtime_problem() {
+  local dir="$SYS/run/credentials/$1" st="${4:-active}" ss want have n rc missing extra
+  local -a hv=()
+  want="$(unit_load_values "$2" <<< "$3" | sed 's/:.*//' | grep -v '^$' | sort -u || true)"
+  rc=0
+  sudo test -e "$dir" || rc=$?
+  if [ "$rc" != 0 ]; then
+    # missing, or sudo itself does not work: the parent tells them apart
+    rc=0
+    sudo test -d "$SYS/run/credentials" || rc=$?
+    if [ "$rc" != 0 ]; then
+      echo "its runtime credentials cannot be listed"
+      return 0
+    fi
+    [ -z "$want" ] || {
+      ss="$(systemctl show -p SubState --value "$1" 2> /dev/null)" || ss=""
+      case "$st" in
+        activating | maintenance | deactivating | refreshing)
+          echo "its runtime credential directory does not exist (ActiveState $st, SubState ${ss:-unknown}): the unit is not up, so what it holds cannot be checked; run verify again when it is running (its unit names: ${want//$'\n'/ })"
+          ;;
+        *)
+          echo "its running process lacks credentials its unit names: ${want//$'\n'/ } (ActiveState $st, SubState ${ss:-unknown}; its runtime directory does not exist: is the file in /etc/credstore? then restart the unit)"
+          ;;
+      esac
+    }
+    return 0
+  fi
+  mapfile -d '' -t hv < <(
+    rc=0
+    sudo find "$dir" -mindepth 1 -maxdepth 1 -printf '%f\0' 2> /dev/null || rc=$?
+    printf 'RC=%s\0' "$rc"
+  )
+  rc="${hv[${#hv[@]} - 1]#RC=}"
+  unset "hv[${#hv[@]} - 1]"
+  if [ "$rc" != 0 ]; then
+    echo "its runtime credentials cannot be listed"
+    return 0
+  fi
+  for n in ${hv[@]+"${hv[@]}"}; do
+    [[ $n =~ ^[A-Za-z0-9_.-]+$ ]] || {
+      echo "a runtime credential has a name outside [A-Za-z0-9_.-]"
+      return 0
+    }
+  done
+  have="$( (printf '%s\n' ${hv[@]+"${hv[@]}"} | grep -v '^$' || true) | sort -u)"
+  extra="$(comm -13 <(printf '%s\n' "$want") <(printf '%s\n' "$have") | grep -v '^$' | tr '\n' ' ' || true)"
+  missing="$(comm -23 <(printf '%s\n' "$want") <(printf '%s\n' "$have") | grep -v '^$' | tr '\n' ' ' || true)"
+  [ -z "$extra" ] || echo "its running process holds credentials its unit does not name: ${extra% } (a removed drop-in? restart the unit)"
+  [ -z "$missing" ] || echo "its running process lacks credentials its unit names: ${missing% } (is the file in /etc/credstore? then restart the unit)"
+  return 0
+}
+
+# unit_optional_state <unit>: for a unit that may be absent (the keeper, the display recorder): `check` when systemd
+# has it loaded, `skip` only when systemd does not know it (not-found) AND it is not running (inactive or failed),
+# else `bad:<why>` (an empty or failed `systemctl show`, bad-setting, masked, error, or not-found while active).
+unit_optional_state() {
+  local ls as
+  ls="$(systemctl show -p LoadState --value "$1" 2> /dev/null)" || ls=""
+  as="$(systemctl show -p ActiveState --value "$1" 2> /dev/null)" || as=""
+  if [ -z "$ls" ] || [ -z "$as" ]; then
+    echo "bad:systemctl show gave no LoadState or ActiveState"
+    return 0
+  fi
+  case "$ls" in
+    loaded) echo check ;;
+    not-found)
+      case "$as" in
+        inactive | failed) echo skip ;;
+        *) echo "bad:systemd cannot load it (not-found) but it is $as" ;;
+      esac
+      ;;
+    *) echo "bad:LoadState is $ls" ;;
+  esac
+}
+
+# net_creds_ok <names, space separated with a trailing space> <expected first name, or empty>: the first name is the
+# one expected (if any), every other is a listed network credential, none twice
+net_creds_ok() {
+  local -a arr
+  local n seen=" "
+  read -ra arr <<< "$1"
+  if [ -n "$2" ]; then
+    [ "${#arr[@]}" -ge 1 ] && [ "${arr[0]}" = "$2" ] || return 1
+    arr=("${arr[@]:1}")
+  fi
+  for n in ${arr[@]+"${arr[@]}"}; do
+    is_net_cred "$n" || return 1
+    case "$seen" in *" $n "*) return 1 ;; esac
+    seen+="$n "
+  done
+  return 0
 }
 
 cmd_verify() {
-  local u i pid1 pid2 first="" second="" kind v lc names t since healthf age pub out k
+  local u i pid1 imp pid2 first="" second="" kind v lc names t since healthf age pub out k text odd letter st want have OPT_CHECK=" "
   VFAIL=0
   config_load
   for u in "${SERVICES[@]}"; do
@@ -1906,18 +2485,104 @@ cmd_verify() {
   # Credentials named by each unit, read from the rendered unit files (systemctl cat): systemd 259 prints
   # LoadCredential as [unprintable] in `show`. %i in the template is the instance letter.
   for i in "${INSTANCES[@]}"; do
-    v="$(unit_credentials "pow-oracle-signer@$i.service" "$i")"
+    v="$(unit_credentials "pow-oracle-signer@$i.service" "$i")" || {
+      vfail "pow-oracle-signer@$i.service: systemctl cat failed (its credentials cannot be read)"
+      v=""
+    }
     names=""
     while IFS= read -r t; do [ -z "$t" ] || names+="${t%%:*} "; done <<< "$v"
-    [ "$names" = "$(tok_name "$i") " ] || vfail "checker $i names credentials '$names' (expected only $(tok_name "$i"))"
-    v="$(unit_credentials "pow-oracle-key@$i.service" "$i")"
+    # docs/oracle.md section 20.22: its own IPC token first, then any subset of the listed network credentials, each once
+    net_creds_ok "$names" "$(tok_name "$i")" ||
+      vfail "checker $i names credentials '$names' (expected its IPC token $(tok_name "$i"), then listed network credentials at most once each)"
+    v="$(unit_credentials "pow-oracle-key@$i.service" "$i")" || {
+      vfail "pow-oracle-key@$i.service: systemctl cat failed (its credentials cannot be read)"
+      v=""
+    }
     names=""
     while IFS= read -r t; do [ -z "$t" ] || names+="${t%%:*} "; done <<< "$v"
     [ "$names" = "$(key_name "$i") " ] || vfail "key holder $i names credentials '$names' (expected only $(key_name "$i"))"
     [ "$(show "pow-oracle-key@$i.service" PrivateNetwork)" = yes ] || vfail "key holder $i does not have PrivateNetwork=yes"
   done
-  v="$(unit_credentials pow-keeper.service x)"
-  case "$v" in *oracle-signer-*) vfail "the keeper names an oracle-signer-* credential" ;; esac
+  # the keeper and the display recorder (installed by their own installers, if present): skipped only when systemd does
+  # not know the unit AND it is not running; anything else that is not `loaded` is a failure
+  for u in pow-keeper.service pow-display-recorder.service; do
+    st="$(unit_optional_state "$u")"
+    case "$st" in
+      check) OPT_CHECK+="$u " ;;
+      skip) ;;
+      *) vfail "$u: ${st#bad:}" ;;
+    esac
+  done
+  case "$OPT_CHECK" in
+    *" pow-keeper.service "*)
+      v="$(unit_credentials pow-keeper.service x)" || {
+        vfail "pow-keeper.service: systemctl cat failed (its credentials cannot be read)"
+        v=""
+      }
+      case "$v" in *oracle-signer-*) vfail "the keeper names an oracle-signer-* credential" ;; esac
+      for t in "${NET_CRED_NAMES[@]}"; do
+        case "$v" in *"$t"*) vfail "the keeper names the $t credential" ;; esac
+      done
+      ;;
+  esac
+  # the display recorder may carry any subset of the listed ones
+  case "$OPT_CHECK" in
+    *" pow-display-recorder.service "*)
+      names=""
+      v="$(unit_credentials pow-display-recorder.service x)" || {
+        vfail "pow-display-recorder.service: systemctl cat failed (its credentials cannot be read)"
+        v=""
+      }
+      while IFS= read -r t; do [ -z "$t" ] || names+="${t%%:*} "; done <<< "$v"
+      net_creds_ok "$names" "" || vfail "the display recorder names credentials '$names' (expected only listed network credentials, once each)"
+      ;;
+  esac
+  # docs/oracle.md section 20.22 ruling 14: no unit of this system has an ImportCredential= line at all (it would pull
+  # credentials the lines above do not list), and no LoadCredential= line has the NAME:PATH form (the names above are
+  # read before the colon, so a path could point a listed name at any file)
+  for u in "${SERVICES[@]}" pow-keeper.service pow-display-recorder.service; do
+    # a unit of this system is read strictly; the keeper and the optional display recorder may be absent (not loaded)
+    case " ${SERVICES[*]} $OPT_CHECK" in
+      *" $u "*) ;;
+      *) continue ;;
+    esac
+    text="$(systemctl cat "$u" 2> /dev/null)" || {
+      vfail "$u: systemctl cat failed (the unit cannot be checked)"
+      continue
+    }
+    # raw bytes first (a CR, NUL or BOM hides a directive from the line checks), then what systemd itself reports
+    odd="$(unit_odd_bytes "$u")" || odd=failed
+    [ "$odd" = 0 ] || vfail "$u has a CR, NUL or UTF-8 BOM byte in its unit text, or it could not be read (not allowed on any unit)"
+    imp="$(unit_busctl_forbidden "$u")"
+    [ -z "$imp" ] ||
+      vfail "$u: systemd reports (or could not report) a credential setting that is never allowed: $(tr '\n' ',' <<< "$imp")"
+    letter="${u#*@}"
+    case "$u" in *@*) letter="${letter%%.*}" ;; *) letter=x ;; esac
+    imp="$(unit_load_problem "$u" "$letter")"
+    [ -z "$imp" ] || vfail "$u: $imp"
+    # what the RUNNING process holds: a credential from a drop-in removed since the process started stays in
+    # /run/credentials/<unit>/ until the unit restarts (and daemon-reload does not show it). Names only, never contents.
+    # Any state but inactive or failed counts (activating, reloading and deactivating units still hold them).
+    st="$(systemctl show -p ActiveState --value "$u" 2> /dev/null)" || st=""
+    case "$st" in
+      inactive | failed) ;;
+      "") vfail "$u: systemctl show gave no ActiveState" ;;
+      *)
+        imp="$(unit_runtime_problem "$u" "$letter" "$text" "$st")"
+        [ -z "$imp" ] || vfail "$u: $imp"
+        ;;
+    esac
+    imp="$(unit_forbidden_lines <<< "$text")"
+    [ -z "$imp" ] || vfail "$u has an ImportCredential=, LoadCredentialEncrypted=, SetCredential= or SetCredentialEncrypted= line (not allowed on any unit)"
+    imp="$(unit_path_lines <<< "$text")"
+    [ -z "$imp" ] || vfail "$u has a LoadCredential= line with a :path (only plain credential names are allowed)"
+  done
+  # no other unit loads a credential of this system
+  imp="$(unit_foreign_key_users "${SERVICES[*]} pow-keeper.service pow-display-recorder.service")"
+  [ -z "$imp" ] || vfail "a unit outside this system loads one of its credentials: $(tr '\n' ',' <<< "$imp")"
+  # ... and none holds one at runtime (names only, as root; no file is read)
+  imp="$(unit_foreign_runtime_users "${SERVICES[*]} pow-keeper.service pow-display-recorder.service")"
+  [ -z "$imp" ] || vfail "a unit outside this system holds one of its credentials at runtime: $(tr '\n' ',' <<< "$imp")"
   backup_list_ok
   # health.json of each checker: fresh, the right key, a sane clock.
   for i in "${INSTANCES[@]}"; do
@@ -1959,7 +2624,7 @@ journal_grep() { # <grep arguments>: 0 = found, 1 = not found, 2 = the journal c
   local since_s since units=() u rcs
   since_s="$(sudo stat -c %Y "$ETC/oracle-key-a.env" 2> /dev/null || echo 0)"
   since="$(date -u -d "@$since_s" '+%Y-%m-%d %H:%M:%S')"
-  for u in "${SERVICES[@]}" "${SOCKETS[@]}"; do units+=(-u "$u"); done
+  for u in "${SERVICES[@]}" "${SOCKETS[@]}" pow-display-recorder.service; do units+=(-u "$u"); done
   set +e
   sudo journalctl --no-pager -o cat --since "$since" "${units[@]}" 2> /dev/null | grep "$@" > /dev/null 2>&1
   rcs=("${PIPESTATUS[@]}")
@@ -1978,6 +2643,29 @@ journal_clean() {
     echo
   done) || rc=$?
   [ "$rc" = 1 ] || return 1
+  # docs/oracle.md section 20.22: the value of every listed network credential, raw and base64 (read by root, compared,
+  # never printed or put in argv)
+  local nc v any=0
+  for nc in "${NET_CRED_NAMES[@]}"; do
+    sudo test -f "$CREDSTORE/$nc" || continue
+    v="$(sudo cat "$CREDSTORE/$nc")" || return 1
+    [ -n "$v" ] || return 1
+    any=1
+  done
+  unset v
+  if [ "$any" = 1 ]; then
+    rc=0
+    journal_grep -F -f <(
+      for nc in "${NET_CRED_NAMES[@]}"; do
+        sudo test -f "$CREDSTORE/$nc" || continue
+        v="$(sudo cat "$CREDSTORE/$nc")"
+        printf '%s\n' "$v"
+        printf '%s' "$v" | base64 -w0
+        echo
+      done
+    ) || rc=$?
+    [ "$rc" = 1 ] || return 1
+  fi
   return 0
 }
 

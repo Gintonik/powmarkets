@@ -29,6 +29,7 @@ import {
   type RecorderMainDeps,
   type RunningRecorder,
 } from "../../../src/display-recorder-main.ts";
+import { loadSources } from "../../../src/sources.ts";
 import { snowbirdSnapshot } from "../../helpers/checker.ts";
 import { parsersYaml } from "../../helpers/display-recorder.ts";
 import { FIXTURES, ORACLE_ROOT, REGIONS_YAML } from "../../helpers/paths.ts";
@@ -705,11 +706,13 @@ describe("§21.5 caps (O45)", () => {
 
   it("per host ≤ 120 requests per hour across all bookmarks; the excess waits, nobody starves", async () => {
     const h = harness();
-    const bms = manyBookmarks(150);
+    const bms = manyBookmarks(100);
     pointCurrent(h.stations, gen(h, G(1), bms));
     h.clock.now = Date.parse("2026-12-01T13:00:00Z");
     const r = await started(h);
-    for (let t = 5; t <= 125; t += 5)
+    // The 27 own SNOTEL depth sources come first and a late or spread round must never take an hour over the cap
+    // (hostHasRoom), so the bookmarks get about 120 - 5 - 3 * 27 = 34 requests an hour: 100 of them take 3 hours.
+    for (let t = 5; t <= 4 * 60; t += 5)
       await tickAt(r, h, Date.parse("2026-12-01T13:00:00Z") + t * MIN);
     await r.stop();
     // §21.12a item 6: a rolling 60-minute window
@@ -723,14 +726,228 @@ describe("§21.5 caps (O45)", () => {
         `${String(n)} requests to ${SNOTEL_HOST} in the hour from ${isoZ(times[i]!)}`,
       );
     }
-    // the real depth source 410 (SNOTEL 1103) shares the host: it counts toward the cap, not toward the 150
+    // the recorder's own SNOTEL depth sources (27 in the registry) share the host: they count toward the cap, not toward the 100
     const ours = new Set(bms.map((b) => String(b.station_id)));
     const fetched = new Set(
       dataRequests(h)
         .map((q) => tripletOf(q.url))
         .filter((t) => t !== null && ours.has(t)),
     );
-    assert.equal(fetched.size, 150, "some bookmarks were never fetched within two hours");
+    assert.equal(fetched.size, bms.length, "some bookmarks were never fetched within four hours");
+  });
+
+  it("a restart does not spend the hour again: the station set keeps its own request times in the state folder", async () => {
+    const h = harness();
+    const bms = manyBookmarks(80);
+    pointCurrent(h.stations, gen(h, G(1), bms));
+    const start = Date.parse("2026-12-01T13:00:00Z");
+    h.clock.now = start;
+    let r = await started(h);
+    for (let t = 5; t <= 30; t += 5) await tickAt(r, h, start + t * MIN);
+    await r.stop();
+    // a fresh process (an empty host log) with a backlog of due bookmarks, at every 5-minute step of the next hour
+    r = await started(h);
+    for (let t = 35; t <= 3 * 60; t += 5) {
+      await tickAt(r, h, start + t * MIN);
+      if (t === 60 || t === 90) {
+        await r.stop();
+        r = await started(h);
+      }
+    }
+    await r.stop();
+    const ours = new Set(bms.map((b) => String(b.station_id)));
+    const times = dataRequests(h)
+      .filter((q) => {
+        const t = tripletOf(q.url);
+        return t !== null && ours.has(t);
+      })
+      .map((q) => q.at)
+      .sort((a, b) => a - b);
+    // 120 - 5 spare - 3 * 27 SNOTEL depth sources = 34 bookmark requests in any rolling hour, restarts included
+    for (let i = 0; i < times.length; i++) {
+      const n = times.filter((t) => t >= times[i]! && t < times[i]! + HOUR).length;
+      assert.ok(n <= 34, `${String(n)} bookmark requests in the hour from ${isoZ(times[i]!)}`);
+    }
+    assert.ok(times.length > 34, "the backlog was worked off over the hours");
+  });
+
+  /** Every non-robots request of the run to a host, by time. */
+  const hostTimes = (h: H, host: string, keep: (url: string) => boolean = () => true): number[] =>
+    h.requests
+      .filter((r) => {
+        const u = new URL(r.url);
+        return u.hostname === host && u.pathname !== "/robots.txt" && keep(r.url);
+      })
+      .map((r) => r.at)
+      .sort((a, b) => a - b);
+  const worstHour = (times: number[]): number => {
+    let w = 0;
+    for (let i = 0; i < times.length; i++)
+      w = Math.max(w, times.filter((t) => t >= times[i]! && t < times[i]! + HOUR).length);
+    return w;
+  };
+
+  it("requests made later in a tick count: with 40 bookmarks due at 13:20 and a clock that moves with every request, no hour passes the limit", async () => {
+    const h = harness();
+    const bms = manyBookmarks(40);
+    pointCurrent(h.stations, gen(h, G(1), bms));
+    const orig = h.deps.fetchFn!;
+    h.deps.fetchFn = (url, init) => {
+      h.clock.now += 1000; // every request takes a second: later requests of a tick are later than its start
+      return orig(url, init);
+    };
+    const start = Date.parse("2026-12-01T13:20:00Z");
+    h.clock.now = start;
+    const r = await started(h);
+    for (let t = 5; t <= 100; t += 5) await tickAt(r, h, start + t * MIN);
+    await r.stop();
+    const ours = new Set(bms.map((b) => String(b.station_id)));
+    const all = hostTimes(h, SNOTEL_HOST);
+    const books = hostTimes(h, SNOTEL_HOST, (u) => ours.has(tripletOf(u) ?? ""));
+    assert.ok(books.length > 10, "the bookmarks were fetched");
+    // 120 - 5 spare - 3 * 27 SNOTEL depth sources = 34 bookmark requests, and the host total within 120
+    assert.ok(worstHour(books) <= 34, `${String(worstHour(books))} bookmark requests in an hour`);
+    assert.ok(
+      worstHour(all) <= 120,
+      `${String(worstHour(all))} requests to ${SNOTEL_HOST} in an hour`,
+    );
+  });
+
+  it("a restart runs no extra depth round inside a slot, whatever host the source is on, and no hour passes the limit", async () => {
+    const h = harness();
+    const bms = manyBookmarks(40);
+    pointCurrent(h.stations, gen(h, G(1), bms));
+    const sourcesNow = loadSources(
+      join(ORACLE_ROOT, "sources.yaml"),
+      join(ORACLE_ROOT, "sources.lock.json"),
+    );
+    const manual = new Set([100, 117, 200]);
+    const depthHosts = new Set<string>();
+    for (const [id, e] of sourcesNow)
+      if (e.metric === "DEPTH_GAIN" && e.status === "enabled" && !manual.has(id))
+        for (const x of e.allowed_hosts) depthHosts.add(x);
+    const ours = new Set(bms.map((b) => String(b.station_id)));
+    const depthRequests = (from: number, to: number): number =>
+      h.requests.filter((q) => {
+        const u = new URL(q.url);
+        if (q.at < from || q.at > to || u.pathname === "/robots.txt" || !depthHosts.has(u.hostname))
+          return false;
+        if (u.hostname === BC_ASWS_HOST) return false; // its own slot, :20 every hour (checked below)
+        return !(u.hostname === SNOTEL_HOST && ours.has(tripletOf(q.url) ?? ""));
+      }).length;
+    const BC_ASWS_HOST = "www.env.gov.bc.ca";
+    const bcAsws = (at: number): number =>
+      h.requests.filter((q) => q.at === at && new URL(q.url).hostname === BC_ASWS_HOST).length;
+    const start = Date.parse("2026-12-01T13:00:00Z");
+    h.clock.now = start;
+    let r = await started(h); // 13:00: the first start runs every depth source
+    assert.ok(depthRequests(start, start) > 0);
+    // the :07 round runs at the 13:10 tick, the :37 round at 13:40; a restart at any other 5-minute step runs none
+    for (let m = 5; m <= 45; m += 5) {
+      await r.stop();
+      h.clock.now = start + m * MIN;
+      const before = h.requests.length;
+      r = await started(h);
+      const made = depthRequests(start + m * MIN, start + m * MIN);
+      const round = m === 10 || m === 40;
+      // the BC ASWS round is hourly at :20: it runs at the 13:20 restart and at no other step
+      assert.equal(bcAsws(start + m * MIN) > 0, m === 20, `BC ASWS at +${String(m)} min`);
+      if (round) assert.ok(made > 0, `the slot's round runs at +${String(m)} min`);
+      else
+        assert.equal(
+          made,
+          0,
+          `a restart at +${String(m)} min made ${String(made)} depth requests (${String(h.requests.length - before)} in all)`,
+        );
+    }
+    await r.stop();
+    for (const host of depthHosts) {
+      const w = worstHour(hostTimes(h, host));
+      assert.ok(w <= 120, `${String(w)} requests to ${host} in an hour`);
+    }
+  });
+
+  it("an unreadable request file fails closed: no station fetch on any host for an hour, one warning", async () => {
+    for (const bad of [
+      "{not json",
+      '{"v":1,"hosts":{"wcc.sc.egov.usda.gov":"x"}}',
+      "[]",
+      '{"v":2}',
+    ]) {
+      const h = harness();
+      const bms = manyBookmarks(5);
+      pointCurrent(h.stations, gen(h, G(1), bms));
+      mkdirSync(h.env.RECORDER_STATE_DIR!, { recursive: true });
+      writeFileSync(join(h.env.RECORDER_STATE_DIR!, "stations-requests.json"), bad);
+      const start = Date.parse("2026-12-01T13:00:00Z");
+      h.clock.now = start;
+      const r = await started(h);
+      const ours = new Set(bms.map((b) => String(b.station_id)));
+      const mine = (): number =>
+        hostTimes(h, SNOTEL_HOST, (u) => ours.has(tripletOf(u) ?? "")).length;
+      for (let t = 5; t <= 55; t += 5) await tickAt(r, h, start + t * MIN);
+      assert.equal(mine(), 0, `a bookmark was fetched with the file ${bad}`);
+      await tickAt(r, h, start + 65 * MIN);
+      assert.ok(mine() > 0, "fetching resumes after the hour");
+      await r.stop();
+      assert.equal(
+        h.logs.filter((l) => l.includes("cannot read the request times")).length,
+        1,
+        h.logs.join("\n"),
+      );
+    }
+  });
+
+  it("a request file that cannot be written stops the station fetches until it can, with one warning an hour", async () => {
+    const h = harness();
+    const bms = manyBookmarks(5);
+    pointCurrent(h.stations, gen(h, G(1), bms));
+    const start = Date.parse("2026-12-01T13:00:00Z");
+    h.clock.now = start;
+    const r = await started(h);
+    const file = join(h.env.RECORDER_STATE_DIR!, "stations-requests.json");
+    const ours = new Set(bms.map((b) => String(b.station_id)));
+    const mine = (): number =>
+      hostTimes(h, SNOTEL_HOST, (u) => ours.has(tripletOf(u) ?? "")).length;
+    const first = mine();
+    assert.ok(first > 0 && existsSync(file));
+    rmSync(file);
+    mkdirSync(join(file, "blocker"), { recursive: true }); // a directory where the file goes: every write fails
+    for (let t = 5; t <= 115; t += 5) await tickAt(r, h, start + t * MIN); // the bookmarks are due again at 14:00
+    assert.equal(mine(), first, "no bookmark fetch while the file cannot be written");
+    assert.equal(h.logs.filter((l) => l.includes("cannot save the request times")).length, 1);
+    rmSync(file, { recursive: true });
+    await tickAt(r, h, start + 120 * MIN);
+    await tickAt(r, h, start + 125 * MIN);
+    assert.ok(mine() > first, "fetching resumes once the file can be written");
+    await r.stop();
+  });
+
+  it("after a depth request got a redirect, the bookmarks of that host stop while the redirects go on", async () => {
+    // the same run twice: without the redirect the bookmarks go on being fetched in the hour (the control),
+    // with it not one more bookmark request is made (the count itself, not the log line)
+    const run = async (redirect: boolean) => {
+      const h = harness();
+      const bms = manyBookmarks(5);
+      pointCurrent(h.stations, gen(h, G(1), bms));
+      if (redirect) h.depth.set("1103:AK:SNTL", "redirect"); // the depth source 416 answers with a redirect
+      const start = Date.parse("2026-12-01T13:00:00Z");
+      h.clock.now = start;
+      const r = await started(h);
+      const ours = new Set(bms.map((b) => String(b.station_id)));
+      const count = (): number =>
+        hostTimes(h, SNOTEL_HOST, (u) => ours.has(tripletOf(u) ?? "")).length;
+      const first = count();
+      for (let t = 5; t <= 115; t += 5) await tickAt(r, h, start + t * MIN);
+      const later = count() - first;
+      await r.stop();
+      return { later, logged: h.logs.some((l) => l.includes(`no room on ${SNOTEL_HOST}`)) };
+    };
+    const control = await run(false);
+    assert.ok(control.later > 0, "the control run fetches bookmarks inside the hour");
+    const paused = await run(true);
+    assert.equal(paused.later, 0, "no bookmark fetch for the hour after the redirect");
+    assert.equal(paused.logged, true, "the pause is logged");
   });
 
   it("a bookmark that failed every fetch for 7 days backs off to one try every 6 h", async () => {

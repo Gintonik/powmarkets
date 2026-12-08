@@ -676,28 +676,28 @@ describe("disputes", () => {
     });
     assert.deepEqual(run(tx).flows, []);
   });
-  it("void_stale_dispute refund → received by the disputer", () => {
+  it("void_stale_dispute forfeit (v0.13): bond_escrow → fee_vault is ignored, nothing received", () => {
     const tx = parsedTx({
       signer: admin.owner,
       ixs: [
         {
           program: "pow",
           name: "void_stale_dispute",
-          accounts: ix.voidStaleDispute(admin.owner, M7, bob.usdc),
+          accounts: ix.voidStaleDispute(admin.owner, M7),
           inner: [
             {
               kind: "transfer",
               source: M7.bond,
-              destination: bob.usdc,
+              destination: FEE_VAULT,
               authority: M7.market,
-              amount: 5_000_000n,
+              amount: 50_000_000n,
             },
           ],
         },
       ],
       tokens: toks([bob, M7]),
     });
-    assert.deepEqual(table(run(tx).flows), { [`0|${o(bob)}|received`]: 5_000_000n });
+    assert.deepEqual(run(tx).flows, []);
   });
 });
 

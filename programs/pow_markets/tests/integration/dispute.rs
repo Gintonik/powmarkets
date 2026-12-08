@@ -19,7 +19,7 @@ struct S {
 fn setup() -> S {
     let (mut env, mk, _) = Env::resolution_market();
     env.propose_yes_now(&mk);
-    let d = env.new_wallet(&mk, 20 * USDC);
+    let d = env.new_wallet(&mk, 70 * USDC);
     S { env, mk, d }
 }
 
@@ -84,7 +84,7 @@ fn dispute_happy_path_moves_bond_into_escrow() {
     assert_eq!(m.disputed_at, NOW + 100);
     assert_eq!(m.bond_escrow_bump, bond_escrow_pda(&s.mk.market).1);
     assert_eq!(s.env.balance(&s.mk.bond_escrow), DISPUTE_BOND);
-    assert_eq!(s.env.balance(&s.d.usdc), 20 * USDC - DISPUTE_BOND);
+    assert_eq!(s.env.balance(&s.d.usdc), 70 * USDC - DISPUTE_BOND);
     // §5.3 / §8.12: the bond is never in the treasury while pending.
     assert_eq!(s.env.fee_vault_balance(), fee_vault0);
     // Report fields are kept.
@@ -95,7 +95,7 @@ fn dispute_happy_path_moves_bond_into_escrow() {
 fn second_dispute_fails() {
     let mut s = setup();
     s.control();
-    let other = s.env.new_wallet(&s.mk, 20 * USDC);
+    let other = s.env.new_wallet(&s.mk, 70 * USDC);
     let before = s.env.pool_snap(&s.mk);
     let esc = s.env.raw_data(&s.mk.bond_escrow);
     let r = s.env.try_dispute(&other, &s.mk);
@@ -111,7 +111,7 @@ fn second_dispute_fails() {
     );
     assert_eq!(s.env.pool_snap(&s.mk), before);
     assert_eq!(s.env.raw_data(&s.mk.bond_escrow), esc, "escrow unchanged");
-    assert_eq!(s.env.balance(&other.usdc), 20 * USDC);
+    assert_eq!(s.env.balance(&other.usdc), 70 * USDC);
     s.env.check_invariants();
 }
 
@@ -176,7 +176,7 @@ fn proposer_and_admin_may_dispute() {
     // "Anyone may dispute, including the proposer or the admin."
     let (mut env, mk, _) = Env::resolution_market();
     env.propose_yes_now(&mk);
-    let admin = env.admin_wallet(&mk, 10 * USDC);
+    let admin = env.admin_wallet(&mk, 60 * USDC);
     env.dispute_ok(&admin, &mk);
     assert_eq!(env.market(&mk).disputer, env.admin.pubkey().to_bytes());
 }
@@ -193,7 +193,7 @@ fn dispute_uses_market_bond_not_config_bond() {
 fn dispute_requires_proposed_status() {
     // Trading (no proposal) and Created markets.
     let (mut env, mk, _) = Env::resolution_market();
-    let d = env.new_wallet(&mk, 20 * USDC);
+    let d = env.new_wallet(&mk, 70 * USDC);
     // Without a proposal `dispute_deadline` is 0, so `now < dispute_deadline` is broken too: two
     // rules at once, either error is allowed (§7.1).
     let both = ["InvalidState", "DisputeWindowClosed"];
@@ -203,7 +203,7 @@ fn dispute_requires_proposed_status() {
     let before = env.pool_snap(&mk);
     let before2 = env.pool_snap(&mk2);
     assert_err_any(&env.try_dispute(&d, &mk), &both, &ctx("Trading again"));
-    let d2 = env.new_wallet(&mk2, 20 * USDC);
+    let d2 = env.new_wallet(&mk2, 70 * USDC);
     assert_err_any(&env.try_dispute(&d2, &mk2), &both, &ctx("Created"));
     assert_eq!(env.pool_snap(&mk), before);
     assert_eq!(env.pool_snap(&mk2), before2);
@@ -215,21 +215,21 @@ fn dispute_requires_proposed_status() {
     // Finalized at the deadline: the window is closed as well (two rules).
     assert_err_any(&env.try_dispute(&d, &mk), &both, &ctx("Finalized"));
     assert_eq!(env.pool_snap(&mk), before);
-    assert_eq!(env.balance(&d.usdc), 20 * USDC);
+    assert_eq!(env.balance(&d.usdc), 70 * USDC);
     env.check_invariants();
 }
 
 #[test]
 fn dispute_account_checks() {
     let mut s = setup();
-    let victim = s.env.new_wallet(&s.mk, 20 * USDC);
+    let victim = s.env.new_wallet(&s.mk, 70 * USDC);
     let other_mint = s.env.create_mint(TOKEN_PROGRAM_ID, 6);
-    let wrong_usdc = s.env.create_token_account(other_mint, s.d.key(), 20 * USDC);
+    let wrong_usdc = s.env.create_token_account(other_mint, s.d.key(), 70 * USDC);
     let t22 = s.env.create_token_account_with(
         TOKEN_2022_PROGRAM_ID,
         s.env.usdc_mint,
         s.d.key(),
-        20 * USDC,
+        70 * USDC,
     );
     let mk1 = {
         let id = s.env.config().next_market_id;
@@ -304,7 +304,7 @@ fn dispute_account_checks() {
         s.rejected(res, None, name, &b, du);
         assert_eq!(
             s.env.balance(&victim.usdc),
-            20 * USDC,
+            70 * USDC,
             "{name}: victim untouched"
         );
     }
@@ -322,7 +322,7 @@ fn dispute_account_checks() {
 fn remove_liquidity_and_merge_work_while_disputed() {
     // §7.3 remove_liquidity check 2 (v0.5: Disputed now reachable); merge_set in all but Finalized.
     let (mut env, mk, admin) = Env::resolution_market();
-    let w = env.new_wallet(&mk, 20 * USDC);
+    let w = env.new_wallet(&mk, 70 * USDC);
     env.do_mint_set(&w, &mk, 3 * USDC);
     env.propose_yes_now(&mk);
     env.dispute_ok(&w, &mk);
@@ -355,7 +355,7 @@ fn dispute_after_admin_resolve_before_the_deadline_fails_exactly_invalid_state()
     s.env.admin_resolve_ok(&mk, Outcome::Void, du);
     let m = s.env.market(&mk);
     assert!(s.env.now() < m.dispute_deadline);
-    let other = s.env.new_wallet(&mk, 20 * USDC);
+    let other = s.env.new_wallet(&mk, 70 * USDC);
     let before = s.env.pool_snap(&mk);
     let esc = s.env.raw_data(&mk.bond_escrow);
     assert_err(
@@ -371,7 +371,7 @@ fn dispute_after_admin_resolve_before_the_deadline_fails_exactly_invalid_state()
     );
     assert_eq!(s.env.pool_snap(&mk), before);
     assert_eq!(s.env.raw_data(&mk.bond_escrow), esc);
-    assert_eq!(s.env.balance(&other.usdc), 20 * USDC);
+    assert_eq!(s.env.balance(&other.usdc), 70 * USDC);
     s.env.check_invariants();
 }
 
@@ -471,5 +471,5 @@ fn prefunded_escrow_above_rent_still_works_and_disputer_pays_no_rent() {
     // The market then resolves normally and the bond leaves exactly once.
     let (mk, du) = (s.mk, s.d.usdc);
     s.env.admin_resolve_ok(&mk, Outcome::Void, du);
-    assert_eq!(s.env.balance(&du), 20 * USDC);
+    assert_eq!(s.env.balance(&du), 70 * USDC);
 }

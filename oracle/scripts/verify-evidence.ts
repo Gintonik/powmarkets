@@ -12,7 +12,13 @@ import { civilFromDays, daysFromCivil } from "../src/days.ts";
 import { dayRise } from "../src/depth.ts";
 import { decodeBody, jmaAmedasPoint, snotelHourlyCsv, swobDepth } from "../src/depth-readers.ts";
 import { EVIDENCE_BODY_NETWORKS, parseEvidenceBody } from "../src/evidence-bodies.ts";
-import { buildSnapshots, resolveAnchor, swobFileHour } from "../src/depth-snapshots.ts";
+import {
+  buildSnapshots,
+  meteofranceObsFileDate,
+  meteofranceObsRoundParses,
+  resolveAnchor,
+  swobFileHour,
+} from "../src/depth-snapshots.ts";
 import type { SnapshotFile } from "../src/depth-snapshots.ts";
 import { dayEndMs } from "../src/schedule.ts";
 import { isSwobNetwork, type SourceEntry } from "../src/sources.ts";
@@ -120,6 +126,26 @@ if (lines[0] === "POWOBS/3") {
     }
   }
   if (!readable) finish();
+  if (net === "meteofrance-obs") {
+    // §20.22 ruling 10: only a complete (five hours) or final (13:00 local on) round can reach the anchor
+    const byStamp = new Map<string, SnapshotFile[]>();
+    for (const f of files) byStamp.set(f.stamp, [...(byStamp.get(f.stamp) ?? []), f]);
+    for (const group of byStamp.values()) {
+      const items = group.map((f) => ({
+        hourMs: Date.parse(meteofranceObsFileDate(f.name) ?? ""),
+        parse: f.parse,
+      }));
+      const adj = meteofranceObsRoundParses(
+        items,
+        group.reduce((m, f) => Math.max(m, f.captured), 0),
+        e.day.tz,
+        e.day.ends_at,
+      );
+      group.forEach((f, k) => {
+        f.parse = adj[k] ?? f.parse;
+      });
+    }
+  }
   const snaps = buildSnapshots(files).snapshots;
   const opts = { jmaBlocks: net === "jma-amedas", swobHours: isSwobNetwork(net) };
   const anchor = (ms: number): number | null =>

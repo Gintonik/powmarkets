@@ -90,7 +90,10 @@ describe("docs library", () => {
     assert.doesNotMatch(c, /overpredict|free to play|no gas fees/i);
     // the docs describe how it works now: automatic settlement, 1 cm floor, 2-hour window, no backup
     assert.match(c, /a rise under the market&apos;s daily floor \(1 cm\) counts as 0/);
-    assert.match(c, /opens a 2-hour challenge window\. Anyone can challenge[\s\S]{0,40}\$5 bond/);
+    assert.match(c, /opens a 2-hour challenge window\. Anyone can challenge[\s\S]{0,40}\$50 bond/);
+    // SPEC v0.13: an unruled challenge keeps the posted result; the bond goes to the treasury
+    assert.match(c, /\["No ruling within 7 days", "the posted result stands \(the keeper makes it final\); the bond is kept by the protocol treasury"\]/);
+    assert.doesNotMatch(c, /unruled for 7/);
     assert.doesNotMatch(c, /by hand|manual|no signer|12-hour|12 hours|2 cm|older markets|backup|new-snow|resort-controlled/i);
     assert.match(c, /id: "how-it-settles",\s+title: "How it settles",/);
     assert.match(c, /at least 2 of 3 must agree on the result/);
@@ -98,7 +101,7 @@ describe("docs library", () => {
     assert.match(c, /id: "hidden-station",\s+title: "Why the station is hidden",/);
     assert.match(c, /\["Liquidity providers", "75%", "1\.5%"/);
     assert.match(c, /\["Protocol", "25%", "0\.5%"/);
-    assert.match(c, /\["Open markets overall", "at most 8"\]/);
+    assert.match(c, /\["Open markets overall", "at most 12"\]/);
     assert.match(c, /\["Open markets per storm", "at most 2"\]/);
     assert.match(c, /const PROGRAM_ID = "2uGhhkcaqa6wDZnk6TcQQzx396LJm9QoRVutte8TAjzb";/);
   });
@@ -156,7 +159,7 @@ describe("selection limits", () => {
   it("trading time is a guideline, not a cap (create-market only warns; 2026-12-05)", () => {
     assert.match(c, /\["Trading time", "about 5 days from opening to the end of the window \(a guideline; longer when a storm is spotted early\)"\]/);
     assert.doesNotMatch(c, /at most 5 days|5-day cap/);
-    assert.match(c, /<p>The owner can override the limits above; every override is recorded\.<\/p>/);
+    assert.match(c, /<p>A limit can be overridden for a single market; every override is recorded\.<\/p>/);
   });
 });
 
@@ -164,7 +167,7 @@ describe("no 'admin' in player-facing copy (passive, no actor)", () => {
   it("the lifecycle rows, word for word", () => {
     // a state dot and the state's name lead each row (lib/market-state.ts, 2026-12-05)
     assert.match(c, /\[<><StateDot k="paused" \/>Trading paused<\/>, "Trading is paused\. Removing liquidity, results and payouts can never be paused\.", "Remove liquidity"\]/);
-    assert.match(c, /\[<><StateDot k="challenged" \/>Challenged<\/>, "The challenge is reviewed against the station data and ruled YES, NO or called off within 7 days\.", "Wait"\]/);
+    assert.match(c, /\[<><StateDot k="challenged" \/>Challenged<\/>, "The challenge is reviewed against the station data and ruled YES, NO or called off within 7 days\. With no ruling by then, the posted result stands\.", "Wait"\]/);
   });
   it("'admin' only on the Architecture page; never 'POW team'", () => {
     const arch = c.indexOf('slug: "architecture"');

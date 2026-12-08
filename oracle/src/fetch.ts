@@ -11,6 +11,7 @@ import { isIPv4, isIPv6 } from "node:net";
 import { Readable } from "node:stream";
 import { DEFAULT_CIPHERS } from "node:tls";
 import type { FetchRequest, RawResponse } from "./adapter.ts";
+import { meteofranceKeyValid } from "./meteofrance-key.ts";
 import { fetchUrlProblem, normalizeHost } from "./text.ts";
 
 export const USER_AGENT = "PowMarketsOracle/1.0 (+https://pow.markets)" as const;
@@ -22,6 +23,8 @@ export const HOST_MAX_BYTES: Readonly<Record<string, number>> = Object.freeze({
   "www.env.gov.bc.ca": 8 * 1024 * 1024,
   // §20.30: an Avalanche Canada measurements body is small (the real 168-row, 7-day body is about 33 KB); the reader refuses more than 256 KiB
   "weather.prod.avalanche.ca": 256 * 1024,
+  // §20.22: one DPObs hourly body is one record (about 1 KB); the reader refuses more than 64 KiB
+  "public-api.meteofrance.fr": 64 * 1024,
 });
 /** The own-property cap of a host, or undefined (a host named like an Object.prototype key has none). */
 const hostCap = (host: string): number | undefined =>
@@ -66,7 +69,9 @@ export type FetchErrorKind =
   | "too_large"
   | "network"
   | "address"
-  | "consent_missing";
+  | "consent_missing"
+  | "key_missing"
+  | "cancelled"; // the caller stopped while the call waited for the host pacer: nothing was sent
 
 export type FetchOutcome =
   | { ok: true; response: RawResponse }
@@ -92,7 +97,7 @@ export interface Fetcher {
   get(
     req: FetchRequest,
     allowedHosts: readonly string[],
-    opts?: { consent?: boolean },
+    opts?: { consent?: boolean; cancelled?: () => boolean },
   ): Promise<FetchOutcome>;
 }
 
@@ -123,7 +128,13 @@ const needsConsent = (host: string): boolean => {
  * Hosts with a published request rate limit, and the least gap (ms) between two requests to them from ONE process
  * (§20.20: GeoSphere allows 5 requests per second per client address; 4 processes at 1 s apart stay at 4 per second).
  */
-const PACED_HOSTS: ReadonlyMap<string, number> = new Map([["dataset.api.hub.geosphere.at", 1000]]);
+const PACED_HOSTS: ReadonlyMap<string, number> = new Map([
+  ["dataset.api.hub.geosphere.at", 1000],
+  // §20.22 ruling 11: the quota (100 calls a minute) is per KEY and the key is shared by 3 checkers and the display
+  // recorder: 4 processes x 700 ms = at least 2800 ms between two requests of ONE process (about 21 a minute each,
+  // 86 for the four at most)
+  ["public-api.meteofrance.fr", 2800],
+]);
 
 /** Next free instant (monotonic ms) per paced host, shared by every fetcher of the process using the real clock. */
 const SHARED_PACER = new Map<string, number>();
@@ -136,6 +147,18 @@ function pacerFor(mono: () => number): Map<string, number> {
   }
   return m;
 }
+
+/**
+ * Météo-France (§20.22): the only host that gets the API key, and the only URLs on it that are ever requested. Redirects
+ * are never followed for this host (a 3xx is a failed call), so the `apikey` header cannot reach another host.
+ */
+const MF_HOST = "public-api.meteofrance.fr";
+const MF_ENDPOINT =
+  /^https:\/\/public-api\.meteofrance\.fr\/public\/DPObs\/v2\/station\/horaire\?id_station=[0-9]{8}&format=json(?:&date=\d{4}-\d{2}-\d{2}T\d{2}:00:00Z)?$/;
+const isMfHost = (host: string): boolean => {
+  const h = normalizeHost(host);
+  return h === MF_HOST || h.endsWith(`.${MF_HOST}`);
+};
 
 // ---------------------------------------------------------------- addresses
 
@@ -419,7 +442,42 @@ interface Ctx {
   deadline: Promise<never>;
   signal: AbortSignal;
   consent: boolean;
+  /** True once the caller stopped: checked after the pacing wait, before the send (§20.22). */
+  cancelled?: () => boolean;
 }
+
+/**
+ * The key in every form a leak could take, for scrubbing: text, hex, base64, base64url, each also JSON-escaped
+ * (`/` as `\/`, quotes and backslashes escaped) and percent-encoded.
+ */
+function formsOf(key: string): string[] {
+  const b = Buffer.from(key, "utf8");
+  const base = [key, b.toString("hex"), b.toString("base64"), b.toString("base64url")];
+  const out = new Set<string>();
+  for (const f of base) {
+    out.add(f);
+    out.add(JSON.stringify(f).slice(1, -1));
+    out.add(JSON.stringify(f).slice(1, -1).split("/").join("\\/"));
+    out.add(f.split("/").join("\\/"));
+    out.add(encodeURIComponent(f));
+    out.add(encodeURI(f));
+  }
+  return [...out].filter((f) => f !== "");
+}
+
+/**
+ * The key and each `.`-separated part of it of 20 or more characters (an error page may quote one part of a token), in
+ * every form of formsOf.
+ */
+function keyForms(key: string): string[] {
+  const parts = key.split(".").filter((p) => p.length >= 20 && p !== key);
+  // a part echoed without its `=` padding (a decoder drops it) is scrubbed too
+  const bare = parts.map((p) => p.replace(/=+$/, "")).filter((p) => p.length >= 20);
+  return [...new Set([...formsOf(key), ...parts.flatMap(formsOf), ...bare.flatMap(formsOf)])];
+}
+
+/** §20.22 ruling 11: a request to the Météo-France host times out after this long. */
+export const MF_TIMEOUT_MS = 10_000 as const;
 
 export function createFetcher(opts: {
   fetch: FetchFn;
@@ -432,7 +490,23 @@ export function createFetcher(opts: {
   /** Pacing clock (monotonic ms) and wait; default `performance.now` and a timer. Tests may inject both. */
   mono?: () => number;
   sleep?: (ms: number) => Promise<void>;
+  /**
+   * §20.22: the Météo-France API key, read once at process start (src/meteofrance-key.ts). Absent, null or invalid
+   * means no request to public-api.meteofrance.fr at all. It is sent only as the `apikey` header of a request whose
+   * URL passed the host and endpoint checks, and is removed from every message and body this fetcher returns.
+   */
+  meteofranceKey?: string | null;
 }): Fetcher {
+  const mfKey =
+    typeof opts.meteofranceKey === "string" && meteofranceKeyValid(opts.meteofranceKey)
+      ? opts.meteofranceKey
+      : null;
+  const mfForms = mfKey === null ? [] : keyForms(mfKey);
+  const scrub = (s: string): string => {
+    let out = s;
+    for (const f of mfForms) out = out.split(f).join("[key]");
+    return out;
+  };
   const timeoutMs = opts.timeoutMs ?? FETCH_TIMEOUT_MS;
   const deadlineMs = opts.deadlineMs ?? GET_DEADLINE_MS;
   const capFor = (host: string): number =>
@@ -482,6 +556,7 @@ export function createFetcher(opts: {
     ctx: Ctx,
     url: string,
     accept: string | undefined,
+    withKey = false,
   ): Promise<{ status: number; headers: Headers; body: Uint8Array; sentAt: number }> {
     // every request, robots.txt and redirect hop included: no consent, no contact with the host (§20.18)
     if (!ctx.consent && needsConsent(new URL(url).hostname))
@@ -489,8 +564,19 @@ export function createFetcher(opts: {
         "consent_missing",
         `${new URL(url).hostname} needs the owner's recorded consent for this source`,
       );
+    // §20.22: no key, no contact with the Météo-France host (robots.txt included)
+    if (mfKey === null && isMfHost(new URL(url).hostname))
+      throw new Refusal(
+        "key_missing",
+        "no Météo-France API key is loaded: nothing is sent to its host",
+      );
+    const mfCall = isMfHost(new URL(url).hostname);
+    const reqTimeout = mfCall ? Math.min(timeoutMs, MF_TIMEOUT_MS) : timeoutMs;
     await checkAddress(ctx, new URL(url).hostname);
     await pace(ctx, new URL(url).hostname);
+    // a call queued behind the pacer is not sent after the caller stopped (§20.22): nothing reaches the host
+    if (ctx.cancelled?.() === true)
+      throw new Refusal("cancelled", "the caller stopped while the call waited: nothing was sent");
     const ctrl = new AbortController();
     const onDeadline = (): void => {
       ctrl.abort();
@@ -500,12 +586,14 @@ export function createFetcher(opts: {
     const timedOut = new Promise<never>((_, reject) => {
       timer = setTimeout(() => {
         ctrl.abort();
-        reject(new Refusal("timeout", `no complete answer within ${timeoutMs} ms`));
-      }, timeoutMs);
+        reject(new Refusal("timeout", `no complete answer within ${reqTimeout} ms`));
+      }, reqTimeout);
     });
     timedOut.catch(() => undefined); // never an unhandled rejection
     const headers: Record<string, string> = { "user-agent": USER_AGENT };
     if (accept !== undefined) headers["accept"] = accept;
+    // the key goes only with the request the caller marked (the endpoint URL on the pinned host), never anywhere else
+    if (withKey && mfKey !== null && isMfHost(new URL(url).hostname)) headers["apikey"] = mfKey;
     let res: Response | undefined;
     try {
       const sentAt = opts.now();
@@ -550,14 +638,16 @@ export function createFetcher(opts: {
           body.set(c, off);
           off += c.length;
         }
+        // a server that echoes the key back (an error page naming the header) never gets it stored
+        if (withKey && mfForms.some((f) => Buffer.from(body).includes(f))) body = new Uint8Array(0);
       }
       return { status: res.status, headers: res.headers, body, sentAt };
     } catch (e) {
       if (res?.body && !res.bodyUsed) void res.body.cancel().catch(() => undefined);
       if (e instanceof Refusal) throw e;
       if (ctx.signal.aborted) throw new Refusal("timeout", `get() deadline passed`, true);
-      if (ctrl.signal.aborted) throw new Refusal("timeout", `aborted after ${timeoutMs} ms`);
-      throw new Refusal("network", e instanceof Error ? e.message : String(e));
+      if (ctrl.signal.aborted) throw new Refusal("timeout", `aborted after ${reqTimeout} ms`);
+      throw new Refusal("network", scrub(e instanceof Error ? e.message : String(e)));
     } finally {
       clearTimeout(timer);
       ctx.signal.removeEventListener("abort", onDeadline);
@@ -630,6 +720,7 @@ export function createFetcher(opts: {
           !(e instanceof Refusal) ||
           e.kind === "address" ||
           e.kind === "consent_missing" ||
+          e.kind === "cancelled" || // a stop while robots.txt waited on the pacer is not a robots failure: not cached
           e.deadline
         )
           throw e;
@@ -673,10 +764,21 @@ export function createFetcher(opts: {
     }
     const first = fetchUrlProblem(current, ctx.allowed);
     if (first !== null) throw new Refusal(first.kind, first.why);
+    // §20.22: on the Météo-France host only the DPObs endpoint is ever requested (and only that request carries the key)
+    const mfFirst = isMfHost(current.hostname);
+    if (mfFirst && !MF_ENDPOINT.test(current.href))
+      throw new Refusal("host", "not the Météo-France DPObs endpoint: nothing is sent");
+    if (mfFirst && mfKey === null)
+      throw new Refusal("key_missing", "no Météo-France API key is loaded: nothing is sent");
 
     for (let followed = 0; ; followed++) {
       await robotsOk(ctx, current);
-      const r = await request(ctx, current.href, req.accept);
+      const r = await request(ctx, current.href, req.accept, mfFirst && followed === 0);
+      if (mfFirst && REDIRECTS.has(r.status))
+        throw new Refusal(
+          "redirect",
+          "redirects are not followed for this host (a 3xx is a failed call)",
+        );
       if (REDIRECTS.has(r.status) && !noFollow(current.hostname)) {
         const loc = r.headers.get("location");
         if (loc === null || loc === "")
@@ -692,13 +794,22 @@ export function createFetcher(opts: {
         const bad = fetchUrlProblem(target, ctx.allowed);
         if (bad !== null)
           throw new Refusal("redirect", `redirect refused: ${bad.why}`, false, false, true);
+        if (isMfHost(target.hostname))
+          throw new Refusal(
+            "redirect",
+            "a redirect into the Météo-France API host is refused",
+            false,
+            false,
+            true,
+          );
         current = target;
         continue;
       }
       const headers: Record<string, string> = {};
       for (const name of KEPT_HEADERS) {
         const v = r.headers.get(name);
-        if (v !== null) headers[name] = v;
+        // a kept header that carries the key (in any form) is dropped, never stored
+        if (v !== null && !mfForms.some((f) => v.includes(f))) headers[name] = v;
       }
       return {
         url: req.url,
@@ -728,6 +839,7 @@ export function createFetcher(opts: {
         deadline,
         signal: dctl.signal,
         consent: getOpts?.consent === true,
+        ...(getOpts?.cancelled === undefined ? {} : { cancelled: getOpts.cancelled }),
       };
       try {
         return { ok: true, response: await run(ctx, req) };
@@ -736,7 +848,7 @@ export function createFetcher(opts: {
           return {
             ok: false,
             error: e.kind,
-            detail: e.message,
+            detail: scrub(e.message),
             url: req.url,
             ...(e.cached ? { cached: true as const } : {}),
             ...(e.answered ? { answered: true as const } : {}),
@@ -744,7 +856,7 @@ export function createFetcher(opts: {
         return {
           ok: false,
           error: "network",
-          detail: e instanceof Error ? e.message : String(e),
+          detail: scrub(e instanceof Error ? e.message : String(e)),
           url: req.url,
         };
       } finally {

@@ -69,7 +69,7 @@ fn finalize_long_after_deadline_and_while_paused() {
 fn finalize_on_disputed_fails_invalid_state() {
     let (mut env, mk, _) = Env::resolution_market();
     env.propose_yes_now(&mk);
-    let w = env.new_wallet(&mk, 10 * USDC);
+    let w = env.new_wallet(&mk, 60 * USDC);
     env.dispute_ok(&w, &mk);
     let d = env.market(&mk).dispute_deadline;
     // Before the deadline the window rule is broken too (two rules, either error, §7.1).
@@ -231,7 +231,7 @@ fn void_market_fails_on_proposed_disputed_finalized() {
     // A late NO proposal (still before the void deadline) is in the same state.
     let (mut env2, mk2, _) = Env::resolution_market();
     env2.propose_no_at_end(&mk2);
-    let w = env2.new_wallet(&mk2, 10 * USDC);
+    let w = env2.new_wallet(&mk2, 60 * USDC);
     env2.dispute_ok(&w, &mk2);
     env2.warp_to(env2.market(&mk2).window_end + NO_DATA_TIMEOUT);
     let c2 = env2.funded_keypair();

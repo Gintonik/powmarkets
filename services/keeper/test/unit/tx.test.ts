@@ -1,6 +1,6 @@
 // docs/services.md §2.1 allowlist + §2.5/§2.6 transaction shapes + S1. The builder module exposes
-// only finalize, void_market, void_stale_dispute, propose_resolution (plus ed25519, Compute Budget
-// and ATA CreateIdempotent); a unit test asserts the allowlist.
+// only finalize, void_market, void_stale_dispute, propose_resolution (plus ed25519 and Compute
+// Budget; since v0.13 no ATA instruction at all); a unit test asserts the allowlist.
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { Keypair, PublicKey, type TransactionInstruction } from "@solana/web3.js";
@@ -20,12 +20,10 @@ import {
   IDL_PATH,
   INSTRUCTIONS_SYSVAR_ID,
   PROGRAM_ID,
-  SYSTEM_PROGRAM_ID,
   TOKEN_PROGRAM_ID,
 } from "../../../common/test/helpers/env.ts";
 import { seededKeypair } from "../../../common/test/helpers/keys.ts";
 import {
-  ataOf,
   idlAccounts,
   idlJson,
   ixDiscriminator,
@@ -37,13 +35,9 @@ import {
 const coder = createCoder(loadIdl(IDL_PATH, PROGRAM_ID));
 const payer = Keypair.generate().publicKey;
 const market = pdas.market(5n)[0];
-const usdcMint = Keypair.generate().publicKey;
-const ALLOWED_PROGRAMS = [
-  PROGRAM_ID,
-  ED25519_PROGRAM_ID,
-  COMPUTE_BUDGET_PROGRAM_ID,
-  ATA_PROGRAM_ID,
-].map((p) => p.toBase58());
+const ALLOWED_PROGRAMS = [PROGRAM_ID, ED25519_PROGRAM_ID, COMPUTE_BUDGET_PROGRAM_ID].map((p) =>
+  p.toBase58(),
+);
 const ALLOWED = ["finalize", "void_market", "void_stale_dispute", "propose_resolution"];
 const FORBIDDEN = idlJson.instructions.map((i) => i.name).filter((n) => !ALLOWED.includes(n));
 
@@ -61,8 +55,6 @@ function assertAllowlisted(ixs: TransactionInstruction[]): void {
       `program ${ix.programId.toBase58()} not allowed`,
     );
     if (ix.programId.equals(PROGRAM_ID)) assert.ok(ALLOWED.includes(powIxName(ix)), powIxName(ix));
-    if (ix.programId.equals(ATA_PROGRAM_ID))
-      assert.deepEqual([...ix.data], [1], "ATA: CreateIdempotent only");
   }
   // S1: no account other than the payer signs.
   for (const ix of ixs)
@@ -136,39 +128,24 @@ describe("void_market", () => {
 });
 
 describe("void_stale_dispute", () => {
-  for (const [label, disputer] of [
-    ["on-curve disputer", Keypair.generate().publicKey],
-    ["off-curve (PDA) disputer", pdas.market(99n)[0]],
-  ] as const) {
-    it(`[CreateIdempotent(ATA of disputer, payer = keeper), void_stale_dispute] — ${label}`, () => {
-      const ixs = buildVoidStaleDisputeIxs({ coder, payer }, { market, disputer, usdcMint });
-      assertAllowlisted(ixs);
-      assert.equal(ixs.length, 2);
-      const [ata, vsd] = ixs as [TransactionInstruction, TransactionInstruction];
-      const expectedAta = ataOf(disputer, usdcMint);
-      assert.ok(ata.programId.equals(ATA_PROGRAM_ID));
-      assert.deepEqual([...ata.data], [1]);
-      assert.deepEqual(
-        ata.keys.map((k) => [k.pubkey.toBase58(), k.isSigner, k.isWritable]),
-        [
-          [payer.toBase58(), true, true],
-          [expectedAta.toBase58(), false, true],
-          [disputer.toBase58(), false, false],
-          [usdcMint.toBase58(), false, false],
-          [SYSTEM_PROGRAM_ID.toBase58(), false, false],
-          [TOKEN_PROGRAM_ID.toBase58(), false, false],
-        ],
-      );
-      assertIdlAccounts(vsd, "void_stale_dispute", [
-        payer,
-        pdas.config()[0],
-        market,
-        pdas.bond(market)[0],
-        expectedAta,
-        TOKEN_PROGRAM_ID,
-      ]);
-    });
-  }
+  it("[void_stale_dispute] only: caller = keeper, bond escrow → fee vault, no ATA instruction", () => {
+    const ixs = buildVoidStaleDisputeIxs({ coder, payer }, market);
+    assertAllowlisted(ixs);
+    assert.equal(ixs.length, 1);
+    assert.ok(
+      ixs.every((ix) => !ix.programId.equals(ATA_PROGRAM_ID)),
+      "no ATA instruction",
+    );
+    assertIdlAccounts(ixs[0]!, "void_stale_dispute", [
+      payer,
+      pdas.config()[0],
+      market,
+      pdas.bond(market)[0],
+      pdas.feeVault()[0],
+      TOKEN_PROGRAM_ID,
+    ]);
+    assert.equal(ixs[0]!.data.length, 8, "no arguments");
+  });
 });
 
 describe("propose_resolution", () => {
@@ -224,11 +201,7 @@ describe("Compute Budget only when KEEPER_CU_PRICE_MICROLAMPORTS > 0", () => {
     ],
     [
       "void_stale_dispute",
-      (c: number) =>
-        buildVoidStaleDisputeIxs(
-          { coder, payer, cuPriceMicroLamports: c },
-          { market, disputer: Keypair.generate().publicKey, usdcMint },
-        ),
+      (c: number) => buildVoidStaleDisputeIxs({ coder, payer, cuPriceMicroLamports: c }, market),
     ],
     [
       "propose_resolution",

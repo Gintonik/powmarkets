@@ -7,6 +7,7 @@ import { regionEmptyState, regionFilterModel, type Region } from "../lib/regions
 import { useDisplayNow, useMarkets, useRegions } from "../client/data.ts";
 import { namesOf } from "../client/market.ts";
 import { pickFeatured } from "../lib/featured.ts";
+import { sortMeasuringFirst } from "../lib/market-order.ts";
 import { FeaturedMarket, NoMarkets, Onboarding } from "../components/Featured.tsx";
 import { MarketCard, MiniCard } from "../components/MarketCards.tsx";
 import { StormHero } from "../components/StormHero.tsx";
@@ -30,9 +31,13 @@ export default function MarketsPage() {
   const selected = sel === null ? null : (regions.find((r) => r.code === sel) ?? null);
 
   const all = markets.data?.markets ?? [];
-  const open = useMemo(() => all.filter((m) => m.phase === "open" || m.phase === "paused"), [all]);
+  // measuring first, then starting soonest (lib/market-order.ts), the featured card the same way
+  const open = useMemo(
+    () => sortMeasuringFirst(all.filter((m) => m.phase === "open" || m.phase === "paused"), now),
+    [all, now],
+  );
   const done = useMemo(() => all.filter((m) => m.phase !== "open" && m.phase !== "paused" && m.phase !== "opening"), [all]);
-  const featured = useMemo(() => pickFeatured(open), [open]);
+  const featured = useMemo(() => pickFeatured(open, now), [open, now]);
   const shownOpen = model.settledOnly ? [] : open.filter((m) => inRegion(m, selected));
   // The featured market is already at the top; the grid shows the rest.
   const gridOpen = shownOpen.filter((m) => m.market_id !== featured?.market_id);

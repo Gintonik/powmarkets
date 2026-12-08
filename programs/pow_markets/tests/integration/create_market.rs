@@ -843,7 +843,7 @@ fn create_market_before_init_config_fails() {
 #[test]
 fn test_rules_text_is_the_spec_6_2_v2_template() {
     // Written out by hand from §6.2 for the default market (id 0, Cervinia, 300 mm, source 1,
-    // window NOW - 1 d .. NOW + 4 d, NOW = 2027-01-15T08:00:00Z, zone Etc/UTC, 12 h, 5 USDC).
+    // window NOW - 1 d .. NOW + 4 d, NOW = 2027-01-15T08:00:00Z, zone Etc/UTC, 12 h, 50 USDC).
     let expected = "pow.markets rules v2\n\
 market_id: 0\n\
 question: Will Cervinia get at least 30.0 cm of new snow between 2027-01-14 08:00 and 2027-01-19 08:00 (Etc/UTC)?\n\
@@ -857,7 +857,7 @@ rounding: each daily value is converted to whole millimetres, rounding down; YES
 early_yes: the market resolves YES as soon as the values published for the window reach the threshold\n\
 finality: otherwise it resolves only after the source has published every day of the window; the first complete publication counts and later corrections are ignored\n\
 void: if the source has not published the whole window within 72 hours after the window end, the market is VOID and each YES and each NO pays 0.5 USDC\n\
-disputes: anyone may dispute a proposed result within 43200 seconds by posting 5000000 USDC base units; the admin then decides; if the admin has not decided within 604800 seconds after the dispute, anyone can make the market VOID and the deposit is returned\n";
+disputes: anyone may dispute a proposed result within 43200 seconds by posting 50000000 USDC base units; the admin then decides; if the admin has not decided within 604800 seconds after the dispute, anyone can make the market VOID and the deposit is returned\n";
     let args = default_market_args(0);
     let text = placeholder_rules_text(&args);
     assert_eq!(text, expected);

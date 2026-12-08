@@ -170,15 +170,15 @@ describe("planCreateMarket: plans (O21)", () => {
     );
     assert.equal(p.rulesVersion, "v2");
     assert.equal(p.settlement, "manual"); // §19.7a item 3: the G1 source is a manual fixture source
-    assert.equal(p.rulesText, G1.text());
-    assert.equal(Buffer.from(p.rulesHash).toString("hex"), G1.hash());
+    assert.equal(p.rulesText, G1.textStands());
+    assert.equal(Buffer.from(p.rulesHash).toString("hex"), G1.hashStands());
     assert.deepEqual(p.warnings, []);
   });
   it("G2: --backup 8 gives the v3 golden", () => {
     const p = planned(planCreateMarket(inputs({ backup: 8 }), chain()));
     assert.equal(p.rulesVersion, "v3");
-    assert.equal(p.rulesText, G1.textV3());
-    assert.equal(Buffer.from(p.rulesHash).toString("hex"), G1.hashV3());
+    assert.equal(p.rulesText, G1.textV3Stands());
+    assert.equal(Buffer.from(p.rulesHash).toString("hex"), G1.hashV3Stands());
   });
   it("the rules text uses the on-chain dispute window and bond, not a local value", () => {
     const p = planned(
@@ -191,7 +191,7 @@ describe("planCreateMarket: plans (O21)", () => {
   });
   it("the rules text uses the entry's resort text (§4.6), never the --resort display name", () => {
     const p = planned(planCreateMarket(inputs({ resort: "Zermatt Matterhorn" }), chain()));
-    assert.equal(p.rulesText, G1.text());
+    assert.equal(p.rulesText, G1.textStands());
   });
   it("a manual source (D38) is accepted and reported as manual", () => {
     const p = planned(
@@ -348,7 +348,7 @@ describe("planCreateMarket step 5: region and season (§20.12: warnings only, wa
       planCreateMarket(inputs({}, { regions: REGIONS.filter((r) => r.name !== "Alps") }), chain()),
     );
     assert.deepEqual(seasonWarnings(p), []);
-    assert.equal(p.rulesText, G1.text(), "the rules text does not change (§20.12)");
+    assert.equal(p.rulesText, G1.textStands(), "the rules text does not change (§20.12)");
   });
 });
 
@@ -801,9 +801,9 @@ describe("runCreateMarket: dry run, prompt, sends (§18.3, O20)", () => {
     assert.equal(e.chain.sends.length, 0);
     assert.equal(r.prompts, 0);
     assert.equal(existsSync(e.rec), false, "no records dir");
-    for (const line of G1.text().trimEnd().split("\n"))
+    for (const line of G1.textStands().trimEnd().split("\n"))
       assert.ok(r.out.includes(line) || r.all.includes(line), line);
-    assert.ok(r.all.includes(G1.hash()), "rules SHA-256 printed");
+    assert.ok(r.all.includes(G1.hashStands()), "rules SHA-256 printed");
     assert.ok(r.all.includes(pdas.market(123n)[0].toBase58()), "market address printed");
     assert.ok(r.all.includes("Zermatt"), "display name printed");
     assert.ok(!r.all.includes("refused:"));
@@ -832,7 +832,7 @@ describe("runCreateMarket: dry run, prompt, sends (§18.3, O20)", () => {
     assert.equal((rs["txs"] as Record<string, unknown>)["create_market"], c!.signature);
     const m = e.chain.getMarket(pdas.market(123n)[0]);
     assert.equal(m.status, "Trading");
-    assert.equal(Buffer.from(m.rules_hash).toString("hex"), G1.hash());
+    assert.equal(Buffer.from(m.rules_hash).toString("hex"), G1.hashStands());
   });
   it("the seeded record has every §18.6 field", async () => {
     const e = env();
@@ -868,8 +868,8 @@ describe("runCreateMarket: dry run, prompt, sends (§18.3, O20)", () => {
       dispute_bond: "5000000",
     });
     assert.equal(rec["rules_version"], "v2");
-    assert.equal(rec["rules_text"], G1.text());
-    assert.equal(rec["rules_hash"], G1.hash());
+    assert.equal(rec["rules_text"], G1.textStands());
+    assert.equal(rec["rules_hash"], G1.hashStands());
     assert.deepEqual(rec["txs"], {
       create_market: e.chain.sends[0]!.signature,
       seed_liquidity: e.chain.sends[1]!.signature,
@@ -887,7 +887,7 @@ describe("runCreateMarket: dry run, prompt, sends (§18.3, O20)", () => {
     const rec = readJson(recordPath(e));
     assert.equal((rec["inputs"] as Record<string, unknown>)["backup_source_id"], 8);
     assert.equal(rec["rules_version"], "v3");
-    assert.equal(rec["rules_hash"], G1.hashV3());
+    assert.equal(rec["rules_hash"], G1.hashV3Stands());
   });
   for (const answer of ["no", "YES", "yes ", " yes", "y", "", "yes please", null]) {
     it(`answer ${JSON.stringify(answer)} cancels: exit 1, nothing sent or written`, async () => {

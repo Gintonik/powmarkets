@@ -19,6 +19,8 @@ Folder: [`oracle/src/admin/`](../../oracle/src/admin); wrappers in [`scripts/`](
 - [`set-opening-price.ts`](../../oracle/src/admin/set-opening-price.ts) / [`devnet-set-opening-price.sh`](../../scripts/devnet-set-opening-price.sh): one exact trade on an untouched pool for an approved price outside 30–70%.
 - [`settle-manual.ts`](../../oracle/src/admin/settle-manual.ts) / [`devnet-settle-manual.sh`](../../scripts/devnet-settle-manual.sh): builds, signs (2 of 3) and proposes the result from typed values and saved evidence.
 - [`admin-resolve.ts`](../../oracle/src/admin/admin-resolve.ts) / [`devnet-admin-resolve.sh`](../../scripts/devnet-admin-resolve.sh): the ruling (YES, NO or VOID) on a disputed market.
+- [`set-dispute-window.ts`](../../oracle/src/admin/set-dispute-window.ts) / [`devnet-set-dispute-window.sh`](../../scripts/devnet-set-dispute-window.sh): changes the challenge window that new markets copy.
+- [`set-dispute-bond.ts`](../../oracle/src/admin/set-dispute-bond.ts) / [`devnet-set-dispute-bond.sh`](../../scripts/devnet-set-dispute-bond.sh): changes the dispute bond (USDC base units) that new markets copy.
 - [`depth-anchors.ts`](../../oracle/src/admin/depth-anchors.ts) / [`devnet-depth-anchors.sh`](../../scripts/devnet-depth-anchors.sh): offline; prints each depth anchor from saved station files.
 - [`shared.ts`](../../oracle/src/admin/shared.ts): flags, typed `yes`, chain reads, key loading with role checks, atomic record writes.
 - [`oracle/src/inbox/cli.ts`](../../oracle/src/inbox/cli.ts), [`oracle/src/stations-cli.ts`](../../oracle/src/stations-cli.ts), [`services/web/src/cli.ts`](../../services/web/src/cli.ts): the inbox CLI, `station-setup`, and pow-web's `nick hide|unhide` and `rebuild-index`.
@@ -35,7 +37,7 @@ Folder: [`oracle/src/admin/`](../../oracle/src/admin); wrappers in [`scripts/`](
 Talks to:
 - [anchor-program.md](anchor-program.md): every transaction goes to the `pow_markets` program on devnet.
 - [settlement-tools.md](settlement-tools.md): the computation `settle-manual` uses; [pricing.md](pricing.md): line and opening price.
-- [keeper.md](keeper.md): finalizes after the challenge window (2 h; earlier markets 12 h), or voids at 72 h or after an unruled dispute.
+- [keeper.md](keeper.md): finalizes after the challenge window (2 h; earlier markets 12 h), voids at 72 h, or makes the proposed result final after an unruled dispute.
 - [display-recorder.md](display-recorder.md): reads the market records after `sync-records`; also [powscout-inbox.md](powscout-inbox.md), [pow-web.md](pow-web.md).
 
 ## Run and test

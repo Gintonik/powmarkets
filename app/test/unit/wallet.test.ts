@@ -251,10 +251,22 @@ describe("static guards", () => {
     assert.match(read("pages/_app.tsx"), /styles\/wallet-adapter\.css/);
   });
   it("transactions are only signed, never sent by the wallet", () => {
+    // one exception (2026-12-07): the program's upgrade authority approving an update on /approve-update/ (pow-web's
+    // /api/rpc relays this site's own program only). The wallet's send lives in lib/standard-sign.ts (standardSender)
+    // and only that page calls session.signAndSend.
+    const SEND_OK = ["/pages/approve-update/index.tsx", "/client/session.tsx", "/client/WalletRoot.tsx"];
     for (const f of files.filter((x) => /\.tsx?$/.test(x))) {
       const s = readFileSync(f, "utf8").replace(/\/\/.*$/gm, "");
+      if (f.endsWith("/lib/standard-sign.ts")) {
+        // exactly one wallet send, inside standardSender
+        assert.equal(s.match(/\.signAndSendTransaction\(/g)?.length, 1);
+        assert.match(s, /export function standardSender\([\s\S]*\.signAndSendTransaction\(\{[\s\S]*export function fromStandard/);
+        continue;
+      }
       assert.ok(!/signAndSendTransaction|sendTransaction\s*\(/.test(s), f);
+      if (/\bsignAndSend\b/.test(s)) assert.ok(SEND_OK.some((ok) => f.endsWith(ok)), f);
     }
+    assert.doesNotMatch(read("pages/approve-update/index.tsx").replace(/\/\/.*$/gm, ""), /\{[^}]*\bsignAndSend\b[^}]*\}\s*=/);
   });
   it("no hand-rolled Wallet Standard layer; the adapter packages are pinned exactly", () => {
     for (const f of files) assert.ok(!/@wallet-standard\/app|getWallets\s*\(/.test(readFileSync(f, "utf8")), f);

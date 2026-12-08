@@ -2,9 +2,10 @@
 // reached) and T0 + 40 s (crossed during the test, waiting on the chain clock). Config.paused =
 // true for the whole file (§2.1 "Pause": the keeper never reads it and keeps working).
 // Covers: each action once when crossed and not before; a Created market voided; void_stale_dispute
-// with and without the disputer's ATA (bond refunded once; the keeper pays the ATA rent only when
-// the ATA was missing, §2.6); second run sends nothing; alerts (dispute_new, dispute_day5,
-// low_sol); S1 on every transaction; holders can redeem after the keeper acted.
+// (v0.13) with and without the disputer's ATA (the proposed result stands, the bond goes to the fee
+// vault once, the disputer's ATA is never created or paid, the keeper pays only fees); second run
+// sends nothing; alerts (dispute_new, dispute_day5, low_sol); S1 on every transaction; holders can
+// redeem after the keeper acted.
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { join } from "node:path";
@@ -31,7 +32,6 @@ import {
   safely,
 } from "../../../common/test/helpers/misc.ts";
 import { ixRedeem, testCoder } from "../../../common/test/helpers/program.ts";
-import { rentExempt } from "../../../common/test/fixtures/builder.ts";
 import { World, holderAccounts, type MarketHandle } from "../../../common/test/fixtures/world.ts";
 import type { CycleSummary, Keeper } from "../../src/keeper.ts";
 import {
@@ -215,25 +215,22 @@ describe("keeper deadlines (paused = true)", () => {
     assert.deepEqual(await status(m.createdPassed!), { status: "finalized", outcome: "void" });
     assert.deepEqual(await status(m.tradingPassed!), { status: "finalized", outcome: "void" });
     assert.deepEqual(await status(m.proposedPassed!), { status: "finalized", outcome: "yes" });
-    assert.deepEqual(await status(m.disputedPassedAta!), { status: "finalized", outcome: "void" });
-    assert.deepEqual(await status(m.disputedPassedNoAta!), {
-      status: "finalized",
-      outcome: "void",
-    });
+    // void_stale_dispute (v0.13): the proposed result (NO) stands.
+    assert.deepEqual(await status(m.disputedPassedAta!), { status: "finalized", outcome: "no" });
+    assert.deepEqual(await status(m.disputedPassedNoAta!), { status: "finalized", outcome: "no" });
   });
 
-  it("void_stale_dispute: bond refunded once to the disputer's ATA; ATA created by the keeper when missing", async () => {
-    for (const h of [m.disputedPassedAta!, m.disputedPassedNoAta!]) {
-      assert.equal(await tokenBalance(v.connection, h.disputerUsdc), world.disputeBond);
+  it("void_stale_dispute: bond → fee vault once per market; the disputer gets nothing, no ATA created", async () => {
+    for (const h of [m.disputedPassedAta!, m.disputedPassedNoAta!])
       assert.equal(await tokenBalance(v.connection, h.bondEscrow), 0n);
-    }
+    assert.equal(await tokenBalance(v.connection, world.feeVault), 2n * world.disputeBond);
+    assert.equal(await tokenBalance(v.connection, m.disputedPassedAta!.disputerUsdc), 0n);
     const ata = await v.connection.getAccountInfo(m.disputedPassedNoAta!.disputerUsdc);
-    assert.ok(ata, "the keeper created the disputer's ATA");
+    assert.equal(ata, null, "the keeper does not create the disputer's ATA");
   });
 
-  it("S1 + rent: every transaction is allowlisted and keeper-signed; the keeper paid ATA rent only for the missing ATA", async () => {
+  it("S1 + rent: every transaction is allowlisted and keeper-signed; the keeper paid only fees (no ATA rent)", async () => {
     assert.equal(proxy.sent.length, 5);
-    let rentPaid = 0;
     let fees = 0;
     for (const sent of proxy.sent) {
       const names = assertKeeperTransaction(sent.tx, payer.publicKey);
@@ -243,29 +240,14 @@ describe("keeper deadlines (paused = true)", () => {
       });
       assert.ok(t?.meta && !t.meta.err, `transaction ${sent.signature} landed`);
       fees += t.meta.fee;
-      const idx = t.transaction.message.staticAccountKeys.findIndex((k) =>
-        k.equals(payer.publicKey),
-      );
+      const keys = t.transaction.message.staticAccountKeys;
+      const idx = keys.findIndex((k) => k.equals(payer.publicKey));
       const spent = t.meta.preBalances[idx]! - t.meta.postBalances[idx]!;
-      rentPaid += spent - t.meta.fee;
-      if (names[0] === "void_stale_dispute") {
-        const disputerAta = t.transaction.message.staticAccountKeys.some((k) =>
-          k.equals(m.disputedPassedNoAta!.disputerUsdc),
-        );
-        assert.equal(
-          spent - t.meta.fee,
-          disputerAta ? rentExempt(165) : 0,
-          "rent only when the ATA was missing",
-        );
-      } else {
-        assert.equal(spent, t.meta.fee, `${names[0]} costs only the fee`);
-      }
+      assert.equal(spent, t.meta.fee, `${names[0]} costs only the fee`);
+      for (const h of [m.disputedPassedAta!, m.disputedPassedNoAta!])
+        assert.ok(!keys.some((k) => k.equals(h.disputerUsdc)), "no disputer account in any tx");
     }
-    assert.equal(rentPaid, rentExempt(165));
-    assert.equal(
-      await lamports(v.connection, payer.publicKey),
-      PAYER_LAMPORTS - fees - rentExempt(165),
-    );
+    assert.equal(await lamports(v.connection, payer.publicKey), PAYER_LAMPORTS - fees);
   });
 
   it("cycle 2 right after: nothing is sent again (S3), no errors", async () => {
@@ -370,6 +352,9 @@ describe("keeper deadlines (paused = true)", () => {
     assert.deepEqual(resultsFor(s, m.tradingCross!.address), ["void_market:ok"]);
     assert.deepEqual(resultsFor(s, m.proposedCross!.address), ["finalize:ok"]);
     assert.deepEqual(resultsFor(s, m.disputedCross!.address), ["void_stale_dispute:ok"]);
+    assert.deepEqual(await status(m.disputedCross!), { status: "finalized", outcome: "no" });
+    assert.equal(await tokenBalance(v.connection, world.feeVault), 3n * world.disputeBond);
+    assert.equal(await tokenBalance(v.connection, m.disputedCross!.disputerUsdc), 0n);
     for (const k of [
       "createdLater",
       "tradingLater",

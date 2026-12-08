@@ -9,7 +9,7 @@ import type { Parser, RawResponse } from "./adapter.ts";
 import { bodyPath, openArchive } from "./archive.ts";
 import type { Archive, FetchRow } from "./archive.ts";
 import { windowDays } from "./days.ts";
-import { dayRise } from "./depth.ts";
+import { anchorValue, ANCHOR_WINDOW_MS, dayRise } from "./depth.ts";
 import type { DepthReading } from "./depth.ts";
 import {
   avalancheCanadaDepth,
@@ -19,6 +19,7 @@ import {
   lwdBayernDepth,
   lwdSmetDepthGz,
   lwdSmetServiceOfUrl,
+  meteofranceObsDepth,
   nwacDepth,
   slfImisDepth,
   snotelHourlyCsv,
@@ -44,6 +45,7 @@ import {
   suedtirolRoundUrl,
   swobHourId,
   swobRoundUrls,
+  JMA_ROUND_BACKS,
 } from "./depth-snapshots.ts";
 import type { SnapshotFile } from "./depth-snapshots.ts";
 import { effectiveEntry } from "./display-parsers.ts";
@@ -68,6 +70,7 @@ import { isSlotCapped, learnUpdateWindow, nextSlot } from "./schedule.ts";
 import { normalizeHost } from "./text.ts";
 import type { UpdateWindow } from "./schedule.ts";
 import { isSwobNetwork, type SourceEntry } from "./sources.ts";
+import { DEPTH_SLOT_EVERY_MS, otherRequestsPerHour } from "./host-budget.ts";
 
 type StationSetFetch = StationSet["fetchDue"];
 
@@ -124,7 +127,7 @@ const isoDay = (ms: number): string => new Date(ms).toISOString().slice(0, 10);
 
 // ---------------------------------------------------------------- depth sources (§13.3b)
 
-const HALF_HOUR_MS = 1_800_000;
+const HALF_HOUR_MS = DEPTH_SLOT_EVERY_MS;
 const DEPTH_KEEP_MS = 14 * DAY_MS;
 const JST_MS = 9 * 3_600_000;
 
@@ -133,7 +136,7 @@ function nwacSlot(nowMs: number): number {
   return Math.floor((nowMs - 7 * 60_000) / 3_600_000) * 3_600_000 + 7 * 60_000;
 }
 
-/** §20.19: an SLF IMIS source is fetched hourly (one request per station), at :07 UTC like NWAC. */
+/** §20.19, §20.22: an SLF IMIS or Meteo-France source is fetched hourly (one request per station), at :07 UTC like NWAC. */
 const hourlySlot = nwacSlot;
 /** §20.20: a GeoSphere TAWES source is fetched hourly (one request per station), at :07 UTC like NWAC. */
 const tawesSlot = nwacSlot;
@@ -227,6 +230,8 @@ function parseDepthBody(
     if (hour === null) throw new Error("the URL is not a SWOB-ML hourly file");
     return swobBcTranDepth(text, { stationId, hour });
   }
+  // §20.22: the recorder's call has no `date` (the newest record), so any validity_time is the reading's time
+  if (network === "meteofrance-obs") return meteofranceObsDepth(text, { stationId, date: null });
   if (network === "eccc-swob") {
     const hour = swobHourId(url);
     if (hour === null) throw new Error("the URL is not a SWOB-ML hourly file");
@@ -251,6 +256,7 @@ const fileNameOf = (src: SourceEntry, url: string): string => {
   if (src.station?.network === "avalanche-canada")
     return `avalanche-canada-${src.station.station_id}.json`;
   if (src.station?.network === "bc-asws") return `bc-asws-${src.station.station_id}.csv`;
+  if (src.station?.network === "meteofrance-obs") return "meteofrance-obs.json";
   if (isSwobNetwork(src.station?.network)) {
     const hour = swobHourId(url);
     if (hour === null) throw new Error("the URL is not a SWOB-ML hourly file");
@@ -295,18 +301,20 @@ export function createRecorder(deps: RecorderDeps): Recorder {
       ? null
       : createStationSet({
           ...deps.stations,
-          // the recorder's own depth sources on a host (2 requests an hour each, plus 1 spare) come first
-          hostReserve: (host: string): number => {
-            let n = 0;
-            for (const src of deps.sources.values())
-              if (
-                src.metric === "DEPTH_GAIN" &&
-                src.status === "enabled" &&
-                src.allowed_hosts.includes(host)
-              )
-                n++;
-            return n === 0 ? 0 : 2 * n + 1;
-          },
+          // the most requests an hour the recorder's own depth and manual sources can make to a host (host-budget.ts)
+          hostReserve: (host: string): number =>
+            otherRequestsPerHour(
+              host,
+              deps.sources.values(),
+              states.map((st) => ({
+                src: st.src,
+                requests: st.parser.requests(
+                  st.e,
+                  isoDay(deps.now() - 14 * DAY_MS),
+                  isoDay(deps.now()),
+                ).length,
+              })),
+            ),
           archive,
           feedDir: deps.feedDir,
           stateDir: deps.stateDir,
@@ -349,17 +357,20 @@ export function createRecorder(deps: RecorderDeps): Recorder {
   for (const dst of depthStates) {
     // §20.18, §20.24, §20.25: a consent-network source seeds its next fetch from the last recorded ATTEMPT, not the last good body
     if (isSlotCapped(dst.src)) dst.lastAttempt = archive.lastAttemptMs(dst.id) ?? dst.lastAttempt;
-    // §20.19/§20.21: an slf-imis or suedtirol-meteo source (no attempt log) seeds it from its newest archived fetch, so a restart does not
-    // fetch again before the next hourly slot
-    if (
-      dst.src.station?.network === "slf-imis" ||
-      dst.src.station?.network === "suedtirol-meteo" ||
-      dst.src.station?.network === "bc-asws"
-    ) {
+    // §20.19/§20.21: a source without an attempt log seeds it from its newest archived fetch, so a restart does not
+    // fetch again before the next slot (every depth network: a restart must not add a round inside a slot, host-budget.ts)
+    {
       let newest: number | null = null;
       for (const row of archive.listFetches(dst.id))
         if (newest === null || row.fetched_at_ms > newest) newest = row.fetched_at_ms;
-      dst.lastAttempt = newest ?? dst.lastAttempt;
+      if (newest !== null && (dst.lastAttempt === null || newest > dst.lastAttempt))
+        dst.lastAttempt = newest;
+    }
+    // §20.22 round 3: a Meteo-France call that failed leaves no archived body, so the newest ATTEMPT (written before
+    // every send) is what a restart reads: the hourly slot is not asked again inside the hour
+    if (dst.src.station?.network === "meteofrance-obs") {
+      const la = archive.lastAttemptMs(dst.id);
+      if (la !== null && (dst.lastAttempt === null || la > dst.lastAttempt)) dst.lastAttempt = la;
     }
     // SWOB-ML: a round counts only whole. A slot with a missing, deleted, non-200 or unreadable body, or the same
     // hour twice, is dropped entirely (never a snapshot from the files that happen to remain).
@@ -554,7 +565,7 @@ export function createRecorder(deps: RecorderDeps): Recorder {
         log(`display-recorder: depth source ${dst.id}: endpoint has no YYYYMMDD_HH`);
         return { source_id: dst.id, fetch_id: null, ok: false };
       }
-      for (const back of [1, 0])
+      for (const back of JMA_ROUND_BACKS)
         urls.push(dst.src.endpoint.replace("YYYYMMDD_HH", jmaBlock(nowMs, back)));
     } else if (network === "bc-asws") {
       urls.push(dst.src.endpoint); // §20.26: one shared body per tick
@@ -598,6 +609,17 @@ export function createRecorder(deps: RecorderDeps): Recorder {
         return { source_id: dst.id, fetch_id: null, ok: false };
       }
       urls.push(one);
+    } else if (network === "meteofrance-obs") {
+      // §20.22: one call WITHOUT `date` (the newest reading): the endpoint template minus its date parameter
+      const one = dst.src.endpoint.endsWith("&date=DATE_ISO")
+        ? dst.src.endpoint.slice(0, -"&date=DATE_ISO".length)
+        : null;
+      if (one === null) {
+        dst.lastFetchFailure = { at_ms: nowMs, fetch_error: "network" };
+        log(`display-recorder: depth source ${dst.id}: endpoint has no DATE_ISO`);
+        return { source_id: dst.id, fetch_id: null, ok: false };
+      }
+      urls.push(one);
     } else urls.push(dst.src.endpoint); // snotel, slf-imis, lwd-bayern, arpav, lwd-smet, bc-asws: the fixed endpoint (avalanche-canada: its window above)
     let captured = Math.floor(nowMs / 1000) * 1000;
     let stamp = captureStampOf(captured);
@@ -626,6 +648,27 @@ export function createRecorder(deps: RecorderDeps): Recorder {
           log(
             `display-recorder: depth source ${dst.id}: rate_cap (${network ?? ""}), nothing sent`,
           );
+          failed = true;
+          continue;
+        }
+      }
+      if (network === "meteofrance-obs") {
+        // §20.22 round 3: the attempt is written BEFORE the send (2 in a rolling hour at most): a restart loop cannot
+        // ask the API again for the slot, whether or not the call leaves a body
+        let ok = false;
+        let unwritable = false;
+        try {
+          ok = archive.tryAttempt(dst.id, captured, nowMs, 3_600_000, 2, { url });
+        } catch (e) {
+          unwritable = true;
+          log(
+            `display-recorder: depth source ${dst.id}: archive_unwritable (${network}), attempt not recorded, nothing sent: ${e instanceof Error ? e.message : String(e)}`,
+          );
+        }
+        if (!ok) {
+          // our own cap or our own unwritable log, not a provider failure: no last_failure (as the consent networks)
+          if (!unwritable)
+            log(`display-recorder: depth source ${dst.id}: rate_cap (${network}), nothing sent`);
           failed = true;
           continue;
         }
@@ -661,7 +704,10 @@ export function createRecorder(deps: RecorderDeps): Recorder {
         continue;
       }
       try {
-        if (network === "slf-imis" && out.response.final_url !== url)
+        if (
+          (network === "slf-imis" || network === "meteofrance-obs") &&
+          out.response.final_url !== url
+        )
           throw new Error("the response is not from the endpoint asked for (final_url differs)");
         if (
           (network === "suedtirol-meteo" ||
@@ -725,7 +771,26 @@ export function createRecorder(deps: RecorderDeps): Recorder {
     const openStarts = new Map<string, number>(); // market -> start anchor of the open day (ms)
     const brokenNotes = new Map<string, string[]>(); // market -> "<day>: depth data looks broken"
     let newest: { day: DepthDay; endMs: number } | null = null;
+    // §20.22 ruling 13: the recorder holds ONE no-date reading per hourly capture, so a Meteo-France day's anchor is
+    // resolved from that day's hourly captures together: every reading of the window, reaching anchor + 120 min
+    const mfAnchorMm = (ms: number): number | null => {
+      const rows = new Map<number, number>();
+      let through = Number.NEGATIVE_INFINITY;
+      for (const sn of set.snapshots) {
+        for (const [t, v] of sn.rows) if (!rows.has(t)) rows.set(t, v.mm);
+        for (const t of sn.times) through = Math.max(through, t);
+      }
+      if (through < ms + ANCHOR_WINDOW_MS) return null;
+      const r = anchorValue(
+        [...rows.entries()].map(([at_ms, mm]) => ({ at_ms, mm })),
+        ms,
+        dst.maxHs,
+      );
+      return "mm" in r ? r.mm : null;
+    };
     const anchorMm = (ms: number): number | null =>
+      dst.src.station?.network === "meteofrance-obs" ? mfAnchorMm(ms) : anchorMmOf(ms);
+    const anchorMmOf = (ms: number): number | null =>
       resolveAnchor(set.snapshots, ms, dst.maxHs, {
         jmaBlocks: dst.src.station?.network === "jma-amedas",
         swobHours: isSwobNetwork(dst.src.station?.network),
@@ -1034,7 +1099,10 @@ export function createRecorder(deps: RecorderDeps): Recorder {
         const slot =
           net === "bc-asws"
             ? bcAswsSlot(nowMs)
-            : isSlotCapped(dst.src) || net === "slf-imis" || net === "suedtirol-meteo"
+            : isSlotCapped(dst.src) ||
+                net === "slf-imis" ||
+                net === "suedtirol-meteo" ||
+                net === "meteofrance-obs"
               ? hourlySlot(nowMs)
               : net === "geosphere-tawes"
                 ? tawesSlot(nowMs)

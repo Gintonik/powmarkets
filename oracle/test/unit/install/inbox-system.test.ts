@@ -673,6 +673,9 @@ describe("install: a healthy first install", () => {
     assert.ok(runs.length > 0, "no sandbox probe");
     for (const c of runs) {
       const props = sdrunProperties(c.args);
+      // a failed probe must not stay behind as a failed transient unit
+      if (c.args.includes("--wait"))
+        assert.ok(c.args.includes("--collect"), `probe without --collect: ${c.args.join(" ")}`);
       for (const l of block) assert.ok(props.includes(l), `probe lacks ${l}: ${c.args.join(" ")}`);
     }
   });

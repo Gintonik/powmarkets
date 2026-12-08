@@ -2,11 +2,11 @@
 // services exist. It checks the validator lifecycle, the T0 clock rule, rent, and that preloaded
 // fixtures are accepted by the real program in every status: the program's own instructions
 // (void_market, finalize, void_stale_dispute, dispute, redeem, merge_set, remove_liquidity) run
-// against them and keep the SPEC §8 balances.
+// against them and keep the SPEC §8 balances. void_stale_dispute (v0.13): the proposed result
+// stands and the bond goes to the fee vault; the disputer gets nothing back.
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { Keypair, PublicKey } from "@solana/web3.js";
-import { createAssociatedTokenAccountIdempotentInstruction } from "@solana/spl-token";
 import {
   DISPUTE_DAY5,
   LAMPORTS_PER_SOL,
@@ -176,15 +176,7 @@ describe("harness: validator + fixtures", () => {
     const h = m.disputedDay5!;
     const e = await trySend(
       v.connection,
-      [
-        createAssociatedTokenAccountIdempotentInstruction(
-          payer.publicKey,
-          h.disputerUsdc,
-          h.disputer,
-          world.usdcMint,
-        ),
-        ixVoidStaleDispute(payer.publicKey, h.address, h.disputerUsdc),
-      ],
+      [ixVoidStaleDispute(payer.publicKey, h.address)],
       [payer],
     );
     assert.equal(customCode(e), errorCode("RulingTimeoutNotReached"));
@@ -212,23 +204,29 @@ describe("harness: validator + fixtures", () => {
     await send(v.connection, [ixFinalize(m.proposedPast!.address)], [payer]);
   });
 
-  it("void_stale_dispute works on the passed Disputed fixture and refunds the bond once", async () => {
+  it("void_stale_dispute on the passed Disputed fixture: proposal stands, bond → fee vault once", async () => {
     const h = m.disputedPast!;
-    const before = await tokenBalance(v.connection, h.disputerUsdc);
-    assert.equal(before, 0n);
-    await send(
-      v.connection,
-      [ixVoidStaleDispute(payer.publicKey, h.address, h.disputerUsdc)],
-      [payer],
-    );
-    assert.equal(await tokenBalance(v.connection, h.disputerUsdc), world.disputeBond);
+    assert.equal(await tokenBalance(v.connection, h.disputerUsdc), 0n);
+    const feeBefore = (await tokenBalance(v.connection, world.feeVault))!;
+    await send(v.connection, [ixVoidStaleDispute(payer.publicKey, h.address)], [payer]);
+    const d = testCoder.accounts.decode<{
+      status: Record<string, unknown>;
+      outcome: Record<string, unknown> | null;
+      report_outcome: Record<string, unknown> | null;
+    }>("Market", (await v.connection.getAccountInfo(h.address))!.data);
+    assert.deepEqual(Object.keys(d.status), ["Finalized"]);
+    assert.deepEqual(Object.keys(d.outcome ?? {}), ["No"], "the proposed result (NO) stands");
+    assert.deepEqual(Object.keys(d.outcome ?? {}), Object.keys(d.report_outcome ?? {}));
     assert.equal(await tokenBalance(v.connection, h.bondEscrow), 0n);
+    assert.equal(await tokenBalance(v.connection, world.feeVault), feeBefore + world.disputeBond);
+    assert.equal(await tokenBalance(v.connection, h.disputerUsdc), 0n, "no refund to the disputer");
     const again = await trySend(
       v.connection,
-      [ixVoidStaleDispute(payer.publicKey, h.address, h.disputerUsdc)],
+      [ixVoidStaleDispute(payer.publicKey, h.address)],
       [payer],
     );
     assert.equal(customCode(again), errorCode("InvalidState"));
+    assert.equal(await tokenBalance(v.connection, world.feeVault), feeBefore + world.disputeBond);
   });
 
   it("dispute works on the not-yet-final Proposed fixture", async () => {
@@ -264,6 +262,16 @@ describe("harness: validator + fixtures", () => {
       [h.holder],
     );
     assert.equal(await tokenBalance(v.connection, h.holderUsdc), yes);
+    // NO (void_stale_dispute of a NO proposal): NO pays 1:1, YES nothing.
+    const s = m.disputedPast!;
+    const sno = (await tokenBalance(v.connection, s.holderNo))!;
+    await send(
+      v.connection,
+      [ixRedeem(s.holder.publicKey, s.address, holderAccounts(s), 0n, sno)],
+      [s.holder],
+    );
+    assert.equal(await tokenBalance(v.connection, s.holderUsdc), sno);
+    assert.equal(await tokenBalance(v.connection, s.vault), s.sets - sno);
   });
 
   it("merge_set works on a Trading fixture and remove_liquidity on a Finalized one", async () => {

@@ -104,6 +104,39 @@ describe("createCoder", () => {
     );
   });
 
+  it("void_stale_dispute (v0.13): no args; caller, config, market, bond_escrow, fee_vault, token_program", () => {
+    const ix = idlJson.instructions.find((i) => i.name === "void_stale_dispute")!;
+    assert.deepEqual(ix.args, []);
+    assert.deepEqual(
+      ix.accounts.map((a) => [a.name, a.signer ?? false, a.writable ?? false]),
+      [
+        ["caller", true, false],
+        ["config", false, false],
+        ["market", false, true],
+        ["bond_escrow", false, true],
+        ["fee_vault", false, true],
+        ["token_program", false, false],
+      ],
+    );
+  });
+
+  it("set_dispute_bond(amount: u64) is in the IDL (admin signer, config writable)", () => {
+    const ix = idlJson.instructions.find((i) => i.name === "set_dispute_bond");
+    assert.ok(ix, "set_dispute_bond missing from the IDL");
+    assert.deepEqual(ix.args, [{ name: "amount", type: "u64" }]);
+    assert.deepEqual(
+      ix.accounts.map((a) => [a.name, a.signer ?? false, a.writable ?? false]),
+      [
+        ["admin", true, false],
+        ["config", false, true],
+      ],
+    );
+    assert.deepEqual(
+      Buffer.from(coder.instructionDiscriminator("set_dispute_bond")),
+      ixDiscriminator("set_dispute_bond"),
+    );
+  });
+
   it("encodes argument-less instructions as their 8-byte discriminator", () => {
     assert.deepEqual(
       Buffer.from(coder.encodeInstruction("finalize", {})),

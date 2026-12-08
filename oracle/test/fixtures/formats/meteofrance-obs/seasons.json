@@ -1,0 +1,74 @@
+[
+  {
+    "body": "body-74056405-20261204T0600Z.json",
+    "content_type": "application/json; charset=UTF-8",
+    "fetched_at": "2026-12-04T12:20:00Z",
+    "label": "real response of the DPObs v2 station/horaire API (recorded 2026-12-04, no key in it); requested with date=2026-12-04T06:00:00Z",
+    "result": {
+      "ok": true,
+      "days": [
+        {
+          "day": "2026-12-04",
+          "mm": 410,
+          "final": true,
+          "stamp": "2026-12-04T06:00:00Z"
+        }
+      ],
+      "stamp": "2026-12-04T06:00:00Z"
+    }
+  },
+  {
+    "body": "body-74056405-20261204T0700Z.json",
+    "content_type": "application/json; charset=UTF-8",
+    "fetched_at": "2026-12-04T12:20:00Z",
+    "label": "real response of the DPObs v2 station/horaire API (recorded 2026-12-04, no key in it); requested with date=2026-12-04T07:00:00Z",
+    "result": {
+      "ok": true,
+      "days": [
+        {
+          "day": "2026-12-04",
+          "mm": 410,
+          "final": true,
+          "stamp": "2026-12-04T07:00:00Z"
+        }
+      ],
+      "stamp": "2026-12-04T07:00:00Z"
+    }
+  },
+  {
+    "body": "body-74056405-20261204T0800Z.json",
+    "content_type": "application/json; charset=UTF-8",
+    "fetched_at": "2026-12-04T12:20:00Z",
+    "label": "real response of the DPObs v2 station/horaire API (recorded 2026-12-04, no key in it); requested with date=2026-12-04T08:00:00Z",
+    "result": {
+      "ok": true,
+      "days": [
+        {
+          "day": "2026-12-04",
+          "mm": 400,
+          "final": true,
+          "stamp": "2026-12-04T08:00:00Z"
+        }
+      ],
+      "stamp": "2026-12-04T08:00:00Z"
+    }
+  },
+  {
+    "body": "body-74056405-latest-20261204T1200Z.json",
+    "content_type": "application/json; charset=UTF-8",
+    "fetched_at": "2026-12-04T12:20:00Z",
+    "label": "real response of the DPObs v2 station/horaire API (recorded 2026-12-04, no key in it); the no-date call",
+    "result": {
+      "ok": true,
+      "days": [
+        {
+          "day": "2026-12-04",
+          "mm": 400,
+          "final": true,
+          "stamp": "2026-12-04T12:00:00Z"
+        }
+      ],
+      "stamp": "2026-12-04T12:00:00Z"
+    }
+  }
+]

@@ -12,6 +12,13 @@ export function rulesResort(entry: SourceEntry): string {
   return entry.resort;
 }
 
+/**
+ * The two `disputes` lines a market's rules text may carry (SPEC §6.2, v0.13): "stands" for markets created
+ * from v0.13 on, "void" for older ones. Matching tries both, new first; creation uses "stands".
+ */
+export const DISPUTE_RULES = ["stands", "void"] as const;
+export type DisputeRule = (typeof DISPUTE_RULES)[number];
+
 /** The RulesInput of a market of `entry` (and `backup`) with the values the market copied. */
 export function rulesInputFor(o: {
   marketId: bigint;
@@ -22,6 +29,8 @@ export function rulesInputFor(o: {
   windowEnd: bigint;
   disputeWindow: bigint;
   disputeBond: bigint;
+  /** Absent = "stands" (a new market); "void" rebuilds the text of a market created before v0.13. */
+  disputeRule?: DisputeRule;
 }): RulesInput {
   const input: RulesInput = {
     marketId: o.marketId,
@@ -36,6 +45,7 @@ export function rulesInputFor(o: {
     disputeWindowS: o.disputeWindow,
     disputeBond: o.disputeBond,
   };
+  if ((o.disputeRule ?? "stands") === "stands") input.disputeRule = "stands";
   if (o.entry.metric === "DEPTH_GAIN") {
     input.depth = { dayBoundary: o.entry.day.ends_at };
     // §20.17: only a 10 mm floor changes the text; absent or 20 is v4 byte for byte
@@ -58,7 +68,7 @@ export interface RulesMatch {
 
 /**
  * Exactly one of the v2 text (no backup) and the v3 text (the entry's named backup) must hash to the market's
- * `rules_hash` (§4.6). null = rules mismatch.
+ * `rules_hash` (§4.6), each with either `disputes` line (DISPUTE_RULES, v0.13). null = rules mismatch.
  */
 export function matchRules(
   market: {
@@ -82,23 +92,26 @@ export function matchRules(
   if (entry.metric !== "DEPTH_GAIN" && backup !== null) candidates.push({ version: "v3", backup });
   const want = Buffer.from(market.rules_hash).toString("hex");
   for (const c of candidates) {
-    try {
-      const text = buildRulesText(
-        rulesInputFor({
-          marketId: market.market_id,
-          entry,
-          backup: c.backup,
-          thresholdMm: market.threshold_mm,
-          windowStart: market.window_start,
-          windowEnd: market.window_end,
-          disputeWindow: market.dispute_window,
-          disputeBond: market.dispute_bond,
-        }),
-      );
-      if (Buffer.from(rulesHash(text)).toString("hex") === want)
-        return { version: c.version, text, backup: c.backup };
-    } catch {
-      // this candidate cannot be built: it does not match
+    for (const disputeRule of DISPUTE_RULES) {
+      try {
+        const text = buildRulesText(
+          rulesInputFor({
+            marketId: market.market_id,
+            entry,
+            backup: c.backup,
+            thresholdMm: market.threshold_mm,
+            windowStart: market.window_start,
+            windowEnd: market.window_end,
+            disputeWindow: market.dispute_window,
+            disputeBond: market.dispute_bond,
+            disputeRule,
+          }),
+        );
+        if (Buffer.from(rulesHash(text)).toString("hex") === want)
+          return { version: c.version, text, backup: c.backup };
+      } catch {
+        // this candidate cannot be built: it does not match
+      }
     }
   }
   return null;

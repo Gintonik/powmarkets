@@ -56,9 +56,11 @@ export interface StationSetDeps {
   robots: RobotsCache;
   /** Request times per host of EVERY non-robots request of the recorder (shared with the manual sources). */
   hostLog: Map<string, number[]>;
+  /** Times of the answers that were a redirect (3xx) per host, of every request of the recorder (bookmarks' too). */
+  redirectLog?: Map<string, number[]>;
   /**
-   * Requests per hour the recorder's own depth sources make to `host` (2 per source: its :07 and :37 slots).
-   * The station fetches leave at least this much (never less than HOST_RESERVE) of the 120 per host.
+   * The most requests per rolling hour the recorder's own depth and manual sources can make to `host` (host-budget.ts
+   * otherRequestsPerHour). The station fetches of one host never take more than the limit less this and the spare.
    */
   hostReserve?: (host: string) => number;
   now: () => number;
@@ -118,6 +120,49 @@ const hostLimit = (host: string): number =>
   HOST_HOUR_LIMITS.get(host.toLowerCase()) ?? MAX_REQUESTS_PER_HOST_HOUR;
 /** Headroom a station fetch leaves per host for the recorder's other sources (the 120 is all requests). */
 const HOST_RESERVE = 5;
+/**
+ * Whether a bookmark fetch of up to `size` requests fits on a host without taking a rolling hour over `limit`.
+ *
+ * `log` holds the times of every request of the recorder to the host, `own` those of the bookmark fetches
+ * themselves (a subset of `log`, kept across a restart), `others` the most requests per rolling hour the recorder's
+ * other sources (depth and manual) can make to the host (`hostReserve`, host-budget.ts).
+ *
+ * Guarantee. A bookmark fetch starts only when, counting the requests of the bookmark fetches in the rolling hour
+ * that ends now, this fetch's `size`, `others` and HOST_RESERVE together stay within `limit`. Take any rolling hour W
+ * and the last bookmark request b in it: the bookmark requests in W are among those in the hour ending at b, so they
+ * were at most limit - HOST_RESERVE - others - size when that fetch was allowed, and with at most `others` requests of
+ * the other sources the hour holds at most limit - HOST_RESERVE. Nothing depends on when or how the depth and manual
+ * rounds run (on time, late, spread over ticks): only on their per-hour bound, which host-budget.ts derives from the
+ * schedules. The recorder's own request log is also checked, so requests the bound did not foresee (a source made
+ * more than its share) take room from the bookmarks first.
+ *
+ * Time. Requests are logged when they are made, which is later in a tick than the tick's start: every request in the
+ * hour counts, future-dated ones included, and the caller asks with the clock at the moment of the check.
+ *
+ * Not covered, on purpose: a restart does not forget the bookmark requests (the set keeps its own times in stateDir,
+ * fails closed for an hour if that file is unreadable), and the recorder seeds the last try of its depth sources from
+ * its archive, but a depth source with nothing archived still runs a round at once; redirect hops of the other sources
+ * are not in `others` (the set stops bookmarks on a host for an hour after one); a forward jump of the clock makes
+ * requests look older than they are; the checkers' own requests and other processes share the host's own limits, not
+ * this one; a transport failure, or a JMA round dropped for the tick budget, records no fetch row, so a restart in
+ * the same slot can repeat that one round (HOST_RESERVE absorbs it).
+ */
+export function hostHasRoom(
+  log: readonly number[],
+  own: readonly number[],
+  nowMs: number,
+  limit: number,
+  others: number,
+  size = 1,
+): boolean {
+  const count = (xs: readonly number[]): number => {
+    let c = 0;
+    for (const t of xs) if (t > nowMs - HOUR) c++;
+    return c;
+  };
+  if (count(own) + size + others + HOST_RESERVE > limit) return false;
+  return count(log) + size + HOST_RESERVE <= limit;
+}
 const GEN = /^gen-[0-9]{8}T[0-9]{6}Z-[0-9]+$/;
 const FILE = /^9[0-9]{5}\.json$/;
 const MANIFEST_MAX = 64 * 1024;
@@ -210,6 +255,118 @@ export function createStationSet(deps: StationSetDeps): StationSet {
     deps.log(m);
   };
   const hostLog = deps.hostLog;
+  /** Times of this set's own bookmark requests per host (a subset of hostLog), for hostHasRoom. */
+  const ownLog = new Map<string, number[]>();
+  // ... and kept across a restart (atomic small JSON), so a fresh process still counts what the last one spent
+  const ownFile = join(deps.stateDir, "stations-requests.json");
+  let lastOwn = "";
+  /** No bookmark fetch on any host before this (the request file was unreadable: fail closed for an hour). */
+  let blockedUntil = 0;
+  let writeFailed = false;
+  const codeOf = (e: unknown): string => {
+    const c = (e as { code?: unknown } | null)?.code;
+    return typeof c === "string" ? c : "error";
+  };
+  const hourOf = (ms: number): string => isoZ(Math.floor(ms / HOUR) * HOUR);
+  try {
+    let raw: string | null = null;
+    try {
+      raw = readFileSync(ownFile, "utf8");
+    } catch (e) {
+      if ((e as { code?: unknown }).code !== "ENOENT") throw e;
+    }
+    if (raw !== null) {
+      const j = JSON.parse(raw) as { v?: unknown; hosts?: unknown };
+      const hosts = j.hosts;
+      if (
+        j.v !== 1 ||
+        typeof hosts !== "object" ||
+        hosts === null ||
+        Array.isArray(hosts) ||
+        Object.values(hosts).some(
+          (times) => !Array.isArray(times) || times.some((t) => !Number.isSafeInteger(t)),
+        )
+      )
+        throw new Error("not the expected shape");
+      for (const [host, times] of Object.entries(hosts as Record<string, number[]>))
+        ownLog.set(
+          normalizeHost(host),
+          times.filter((t) => t > deps.now() - HOUR),
+        );
+      lastOwn = raw;
+    }
+  } catch (e) {
+    blockedUntil = deps.now() + HOUR;
+    warn(
+      `display-recorder: stations: cannot read the request times (${msgOf(e)}): no station fetches until ${isoZ(blockedUntil)}`,
+    );
+  }
+  /** Writes the request times; false when the write failed (no station fetch until one succeeds). */
+  function saveOwn(nowMs: number): boolean {
+    const hosts: Record<string, number[]> = {};
+    for (const [host, times] of [...ownLog.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
+      const recent = times.filter((t) => t > nowMs - HOUR);
+      ownLog.set(host, recent);
+      if (recent.length > 0) hosts[host] = recent;
+    }
+    const text = JSON.stringify({ v: 1, hosts });
+    if (text === lastOwn && !writeFailed) return true;
+    try {
+      writeAtomic(deps.stateDir, "stations-requests.json", text, 0o600);
+      lastOwn = text;
+      writeFailed = false;
+      return true;
+    } catch (e) {
+      writeFailed = true;
+      warn(
+        `display-recorder: stations: cannot save the request times in the hour from ${hourOf(nowMs)} (${codeOf(e)}): no station fetches until it can`,
+      );
+      return false;
+    }
+  }
+  /** Answers that were a redirect, of the recorder's depth and manual requests (every request less the set's own). */
+  const ownRedirects = new Map<string, number[]>();
+  const otherRedirects = (host: string, nowMs: number): number => {
+    const n = (xs: readonly number[] | undefined): number =>
+      (xs ?? []).filter((t) => t > nowMs - HOUR).length;
+    return n(deps.redirectLog?.get(host)) - n(ownRedirects.get(host));
+  };
+  // what the other sources can ask of a host in an hour: worked out once per host and tick (it walks every source)
+  let othersAt = -1;
+  const othersCache = new Map<string, number>();
+  const othersOf = (host: string, nowMs: number): number => {
+    if (nowMs !== othersAt) {
+      othersAt = nowMs;
+      othersCache.clear();
+    }
+    let n = othersCache.get(host);
+    if (n === undefined) {
+      n = deps.hostReserve?.(host) ?? 0;
+      othersCache.set(host, n);
+    }
+    return n;
+  };
+  /** Whether a bookmark fetch of `size` requests fits on `host` now (the clock of the moment, not of the tick start). */
+  const room = (host: string, tickMs: number, size: number): boolean => {
+    const now = Math.max(deps.now(), tickMs);
+    const ok =
+      now >= blockedUntil &&
+      !writeFailed &&
+      otherRedirects(host, now) <= 0 &&
+      hostHasRoom(
+        hostLog.get(host) ?? [],
+        ownLog.get(host) ?? [],
+        now,
+        hostLimit(host),
+        othersOf(host, tickMs),
+        size,
+      );
+    if (!ok)
+      warn(
+        `display-recorder: stations: no room on ${host} for station fetches in the hour from ${hourOf(now)}`,
+      );
+    return ok;
+  };
   const hostCount = (host: string, nowMs: number): number => {
     const l = (hostLog.get(host) ?? []).filter((t) => t > nowMs - HOUR);
     hostLog.set(host, l);
@@ -544,8 +701,30 @@ export function createStationSet(deps: StationSetDeps): StationSet {
           new Error(`host ${u.hostname}: ${String(hostLimit(u.hostname))} requests per hour used`),
         );
       }
+      // every request of the fetch, redirect hops and other hosts included, counts against its own host (this one is
+      // in `own` already once it was made, so the room for one more is asked)
+      if (!room(normalizeHost(u.hostname), nowMs, 1)) {
+        refusal.local = true;
+        return Promise.reject(
+          new Error(`host ${u.hostname}: no room left in this hour for a station fetch`),
+        );
+      }
       used++;
-      return deps.baseFetch(url, init); // the recorder's wrapper records it in the shared host log
+      const key = normalizeHost(u.hostname);
+      const at = deps.now();
+      const before = ownLog.get(key) ?? [];
+      ownLog.set(key, [...before.filter((t) => t > at - HOUR), at]);
+      // written before the request is made: a crash after it still counts it
+      if (!saveOwn(at)) {
+        ownLog.set(key, before);
+        refusal.local = true;
+        return Promise.reject(new Error("cannot save the request times"));
+      }
+      return deps.baseFetch(url, init).then((res) => {
+        if (res.status >= 300 && res.status < 400)
+          ownRedirects.set(key, [...(ownRedirects.get(key) ?? []), deps.now()]);
+        return res;
+      }); // the recorder's wrapper records it in the shared host log
     };
     const fetcher = createFetcher({
       fetch: counted,
@@ -630,6 +809,7 @@ export function createStationSet(deps: StationSetDeps): StationSet {
     gate?: FetchGate,
   ): Promise<{ source_id: number; fetch_id: number | null; ok: boolean }[]> {
     const out: { source_id: number; fetch_id: number | null; ok: boolean }[] = [];
+    if (writeFailed) saveOwn(deps.now()); // a failed write is tried again before anything is fetched
     const hostsOf = (st: St): { urls: string[]; hosts: string[] } => {
       const urls = requestUrls(st.fmt, st.bm.station_id, nowMs);
       const hosts: string[] = [];
@@ -669,11 +849,13 @@ export function createStationSet(deps: StationSetDeps): StationSet {
     );
     for (const st of order) {
       if (gate?.limit !== undefined && out.length >= gate.limit) break;
-      const host = st.fmt.hosts[0] ?? "";
-      const reserve = Math.max(HOST_RESERVE, deps.hostReserve?.(host) ?? 0);
-      if (hostCount(host, nowMs) + reserve > hostLimit(host)) continue; // waits for the next tick
-      // a host that did not answer, or a spent tick budget: leave the bookmark untouched and due (no attempt)
+      const host = normalizeHost(st.fmt.hosts[0] ?? "");
+      hostCount(host, nowMs); // drops what left the rolling hour
       const { urls, hosts } = plans.get(st) as { urls: string[]; hosts: string[] };
+      // the whole fetch must fit, on every host its requests go to (the most requests a fetch of this format makes)
+      const size = usesHour(st.fmt.data_url) ? MAX_REQUESTS_PER_HOUR_ROUND : MAX_REQUESTS_PER_FETCH;
+      if (![host, ...hosts].every((h) => room(h, nowMs, size))) continue; // waits for the next tick
+      // a host that did not answer, or a spent tick budget: leave the bookmark untouched and due (no attempt)
       if (gate?.canStart !== undefined && !gate.canStart(hosts)) continue;
       try {
         out.push(await fetchOne(st, nowMs, gate, urls));
@@ -681,6 +863,7 @@ export function createStationSet(deps: StationSetDeps): StationSet {
         failBookmark(st, e);
       }
     }
+    saveOwn(nowMs);
     return out;
   }
 

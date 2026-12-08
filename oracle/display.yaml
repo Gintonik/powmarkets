@@ -1154,3 +1154,113 @@ sources:
     elevation_m: 174
     units_hint: metric
     station_note: "Official weather station in Furano town (174 m), 4.9 km east of the lifts, below the base. Daily readings at 08:00 local."
+  520:
+    name: "NRCS SNOTEL Palisades Tahoe (784)"
+    url: "https://wcc.sc.egov.usda.gov/nwcc/site?sitenum=784"
+    field_label: "Snow depth (daily rise at 08:00)"
+    place: "Palisades Tahoe, California"
+    region: "California"
+    lat: 39.18986
+    lon: -120.26576
+    elevation_m: 2441
+    units_hint: us
+    station_note: "Measured at the Palisades Tahoe SNOTEL station (2441 m), at the resort, upper mountain. Daily readings at 08:00 local."
+  521:
+    name: "NRCS SNOTEL Carson Pass (1067)"
+    url: "https://wcc.sc.egov.usda.gov/nwcc/site?sitenum=1067"
+    field_label: "Snow depth (daily rise at 08:00)"
+    place: "Kirkwood, California"
+    region: "California"
+    lat: 38.6927
+    lon: -120.0022
+    elevation_m: 2548
+    units_hint: us
+    station_note: "Measured at the Carson Pass SNOTEL station (2548 m), 5.8 km east, mid-mountain height. Daily readings at 08:00 local."
+  522:
+    name: "NRCS SNOTEL Lone Mountain (590)"
+    url: "https://wcc.sc.egov.usda.gov/nwcc/site?sitenum=590"
+    field_label: "Snow depth (daily rise at 08:00)"
+    place: "Big Sky, Montana"
+    region: "Rockies"
+    lat: 45.27412
+    lon: -111.42692
+    elevation_m: 2688
+    units_hint: us
+    station_note: "Measured at the Lone Mountain SNOTEL station (2688 m), at the resort, mid-mountain height. Daily readings at 08:00 local."
+  523:
+    name: "NRCS SNOTEL Taos Powderhorn (1168)"
+    url: "https://wcc.sc.egov.usda.gov/nwcc/site?sitenum=1168"
+    field_label: "Snow depth (daily rise at 08:00)"
+    place: "Taos, New Mexico"
+    region: "Rockies"
+    lat: 36.58195
+    lon: -105.45617
+    elevation_m: 3359
+    units_hint: us
+    station_note: "Measured at the Taos Powderhorn SNOTEL station (3359 m), at the resort, upper mountain. Daily readings at 08:00 local."
+  524:
+    name: "NRCS SNOTEL CSS Lab (428)"
+    url: "https://wcc.sc.egov.usda.gov/nwcc/site?sitenum=428"
+    field_label: "Snow depth (daily rise at 08:00)"
+    place: "Sugar Bowl, California"
+    region: "California"
+    lat: 39.32565
+    lon: -120.36807
+    elevation_m: 2100
+    units_hint: us
+    station_note: "Measured at the CSS Lab SNOTEL station (2100 m), 4.2 km north-west, below the base. Daily readings at 08:00 local."
+  525:
+    name: "NRCS SNOTEL Mt Rose Ski Area (652)"
+    url: "https://wcc.sc.egov.usda.gov/nwcc/site?sitenum=652"
+    field_label: "Snow depth (daily rise at 08:00)"
+    place: "Mt Rose, Nevada"
+    region: "California"
+    lat: 39.31573
+    lon: -119.89473
+    elevation_m: 2685
+    units_hint: us
+    station_note: "Measured at the Mt Rose Ski Area SNOTEL station (2685 m), at the resort, mid-mountain height. Daily readings at 08:00 local."
+  526:
+    name: "NRCS SNOTEL Grizzly Peak (505)"
+    url: "https://wcc.sc.egov.usda.gov/nwcc/site?sitenum=505"
+    field_label: "Snow depth (daily rise at 08:00)"
+    place: "Arapahoe Basin, Colorado"
+    region: "Rockies"
+    lat: 39.64646
+    lon: -105.8694
+    elevation_m: 3386
+    units_hint: us
+    station_note: "Measured at the Grizzly Peak SNOTEL station (3386 m), at the resort, lower mountain. Daily readings at 08:00 local."
+  527:
+    name: "NRCS SNOTEL Dry Lake (457)"
+    url: "https://wcc.sc.egov.usda.gov/nwcc/site?sitenum=457"
+    field_label: "Snow depth (daily rise at 08:00)"
+    place: "Steamboat, Colorado"
+    region: "Rockies"
+    lat: 40.5337
+    lon: -106.7814
+    elevation_m: 2512
+    units_hint: us
+    station_note: "Measured at the Dry Lake SNOTEL station (2512 m), 8.7 km north, mid-mountain height. Daily readings at 08:00 local."
+  529:
+    name: "NRCS SNOTEL Bogus Basin (978)"
+    url: "https://wcc.sc.egov.usda.gov/nwcc/site?sitenum=978"
+    field_label: "Snow depth (daily rise at 08:00)"
+    place: "Bogus Basin, Idaho"
+    region: "Rockies"
+    lat: 43.76377
+    lon: -116.09685
+    elevation_m: 1942
+    units_hint: us
+    station_note: "Measured at the Bogus Basin SNOTEL station (1942 m), at the resort, mid-mountain height. Daily readings at 08:00 local."
+  530:
+    name: "NRCS SNOTEL Grand Targhee (1082)"
+    url: "https://wcc.sc.egov.usda.gov/nwcc/site?sitenum=1082"
+    field_label: "Snow depth (daily rise at 08:00)"
+    place: "Grand Targhee, Wyoming"
+    region: "Rockies"
+    lat: 43.77933
+    lon: -110.92783
+    elevation_m: 2822
+    units_hint: us
+    station_note: "Measured at the Grand Targhee SNOTEL station (2822 m), at the resort, upper mountain. Daily readings at 08:00 local."

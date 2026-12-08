@@ -461,7 +461,7 @@ fn status_cases() -> Vec<(&'static str, Env, MarketKeys, Vec<Address>)> {
 
     let (mut env, mk, w) = Env::resolution_market();
     env.propose_yes_now(&mk);
-    let d = env.new_wallet(&mk, 20 * USDC);
+    let d = env.new_wallet(&mk, 70 * USDC);
     env.dispute_ok(&d, &mk);
     out.push(("Disputed", env, mk, vec![w.yes, w.no, w.lp, d.usdc]));
 
@@ -478,7 +478,7 @@ fn status_cases() -> Vec<(&'static str, Env, MarketKeys, Vec<Address>)> {
 
     let (mut env, mk, w) = Env::resolution_market();
     env.propose_yes_now(&mk);
-    let d = env.new_wallet(&mk, 20 * USDC);
+    let d = env.new_wallet(&mk, 70 * USDC);
     env.dispute_ok(&d, &mk);
     env.admin_resolve_ok(&mk, Outcome::Void, d.usdc);
     out.push((
@@ -496,7 +496,7 @@ fn status_cases() -> Vec<(&'static str, Env, MarketKeys, Vec<Address>)> {
 
     let (mut env, mk, w) = Env::resolution_market();
     env.propose_yes_now(&mk);
-    let d = env.new_wallet(&mk, 20 * USDC);
+    let d = env.new_wallet(&mk, 70 * USDC);
     env.dispute_ok(&d, &mk);
     let t = env.ruling_deadline(&mk) + 1;
     env.warp_to(t);

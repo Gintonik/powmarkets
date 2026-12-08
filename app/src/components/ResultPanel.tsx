@@ -130,8 +130,8 @@ export function ChallengeModal({
         you&apos;re right, your {formatUsd(bond, "ceil")} deposit is returned.
       </p>
       <p className="fine">
-        If there is no ruling within 7 days, the market is called off (it resolves 50/50, each share pays 50¢)
-        and your {formatUsd(bond, "ceil")} deposit is returned.
+        If there is no ruling within 7 days, the posted result stands and your {formatUsd(bond, "ceil")} deposit is
+        kept.
       </p>
       {noUsd && (
         <p role="alert">You need {formatUsd(bond, "ceil")} in your balance to challenge.</p>
@@ -262,7 +262,7 @@ export function ResultPanel({
             {m.dispute
               ? ` by ${dayLabel(m.dispute.ruling_deadline, n.tz)} ${timeLabel(m.dispute.ruling_deadline, n.tz)}`
               : ""}
-            . If there is no ruling by then, the market is called off.
+            . If there is no ruling by then, the posted result stands.
           </p>
           {mine && betLine}
         </section>

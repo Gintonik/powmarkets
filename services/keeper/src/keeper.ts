@@ -222,7 +222,7 @@ export function createKeeper(deps: KeeperDeps): Keeper {
         ruling_deadline: rulingDeadline,
         text:
           kind === "dispute_new"
-            ? `Market ${m.market_id} (${m.resort}) was disputed. The admin must rule before the ruling deadline (${rulingDeadline}), or the market is voided.`
+            ? `Market ${m.market_id} (${m.resort}) was disputed. The admin must rule before the ruling deadline (${rulingDeadline}), or the proposed result stands and the bond goes to the treasury.`
             : `Reminder: market ${m.market_id} (${m.resort}) has been disputed for 5 days. The ruling deadline is ${rulingDeadline}.`,
       });
     }
@@ -301,14 +301,7 @@ export function createKeeper(deps: KeeperDeps): Keeper {
       case "void_market":
         return { name: "void_market", ixs: buildVoidMarketIxs(txCtx, address) };
       case "void_stale_dispute":
-        return {
-          name: "void_stale_dispute",
-          ixs: buildVoidStaleDisputeIxs(txCtx, {
-            market: address,
-            disputer: m.disputer,
-            usdcMint: cfg.usdc_mint,
-          }),
-        };
+        return { name: "void_stale_dispute", ixs: buildVoidStaleDisputeIxs(txCtx, address) };
       case "try_propose": {
         const obs = await deps.observationSource.get({
           address,

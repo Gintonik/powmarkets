@@ -184,6 +184,45 @@
    ]
   },
   {
+   "name": "set_dispute_bond",
+   "discriminator": [
+    167,
+    93,
+    198,
+    90,
+    238,
+    229,
+    255,
+    144
+   ]
+  },
+  {
+   "name": "set_dispute_window",
+   "discriminator": [
+    125,
+    232,
+    78,
+    47,
+    233,
+    47,
+    47,
+    237
+   ]
+  },
+  {
+   "name": "set_market_token_metadata",
+   "discriminator": [
+    88,
+    83,
+    149,
+    134,
+    7,
+    173,
+    203,
+    203
+   ]
+  },
+  {
    "name": "set_paused",
    "discriminator": [
     91,
@@ -384,6 +423,10 @@
   {
    "code": 6036,
    "name": "RulingTimeoutPassed"
+  },
+  {
+   "code": 6037,
+   "name": "InvalidTokenMetadata"
   }
  ]
 }

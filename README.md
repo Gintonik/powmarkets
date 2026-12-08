@@ -19,6 +19,11 @@
 </p>
 
 <p align="center">
+  <a href="https://youtu.be/sb-wDUlWkzI"><img src="https://img.youtube.com/vi/sb-wDUlWkzI/maxresdefault.jpg" alt="Watch the 3-min pitch on YouTube" width="640" /></a><br/>
+  <a href="https://youtu.be/sb-wDUlWkzI"><b>▶ Watch the 3-min pitch</b></a>
+</p>
+
+<p align="center">
   <a href="https://pow.markets/m/?id=3"><img src="docs/images/market.png" alt="A live market on pow.markets: Will Stevens Pass get 8.5 in by Thu, Dec 10?" width="900" /></a>
 </p>
 
@@ -62,7 +67,7 @@ Backpack, Jupiter or Ledger), press **Get $100** for free test powUSD, and bet. 
 
 | | Typical prediction market | POW Markets |
 |---|---|---|
-| **Who settles** | An admin, a vote, or a single price feed | **Snow sensors, read by 3 independent checkers; 2 of 3 must sign the same result**, verified on-chain with Solana's ed25519 precompile, then a 2-hour public challenge window with a $5 bond ([how](docs/components/checkers-and-key-holders.md)) |
+| **Who settles** | An admin, a vote, or a single price feed | **Snow sensors, read by 3 independent checkers; 2 of 3 must sign the same result**, verified on-chain with Solana's ed25519 precompile, then a 2-hour public challenge window with a 50 powUSD bond ([how](docs/components/checkers-and-key-holders.md)) |
 | **What markets exist** | A fixed list, made by hand | **A new market per storm**: a scout flags storms every 4 hours, days out, and the [opening-odds tool](docs/components/pricing.md) sets the line and price from four weather models calibrated against station history |
 | **Rules** | Text on a web page | **Locked on Solana**: the SHA-256 of the full rules text is stored at creation, and a result can only be proposed under that hash ([SPEC §6.2](SPEC.md#62-canonical-rules-text-and-rules_hash)) |
 | **Signing in** | Install a wallet, buy SOL | **Email or Google** through an embedded wallet (Privy), or any Solana wallet |
@@ -94,7 +99,7 @@ flowchart LR
     U["Players<br/>email, Google or wallet"] -->|"gasless via fee relay"| TRADE
     SENSOR["Snow-depth sensor<br/>near the resort"] --> C1["Checker A"] & C2["Checker B"] & C3["Checker C"]
     C1 & C2 & C3 -->|"2 of 3 signatures"| KEEPER["Keeper"]
-    KEEPER -->|"propose_resolution<br/>ed25519 verified"| CHALLENGE["2 h challenge window<br/>$5 bond"]
+    KEEPER -->|"propose_resolution<br/>ed25519 verified"| CHALLENGE["2 h challenge window<br/>50 powUSD bond"]
     TRADE --> CHALLENGE
     CHALLENGE --> PAY["Finalized: redeem<br/>$1 per winning share"]
 ```
@@ -195,7 +200,7 @@ key rules on disputes and holds the upgrade authority. Report problems as descri
 | Faucet wallet / powUSD mint authority | `DCAptuwv8j1bS3bxvuvxAr1vT7SDAgTwim5HCUwYRqCL` / `6UjqLW94s7JDqfDoLgFamQmGvghPUAADkmraRMhH7sHH` |
 
 All public addresses are in [`config/devnet.json`](config/devnet.json). Devnet parameters: 2% fee (a quarter to
-the treasury), 2-hour challenge window, $5 dispute bond, VOID if no data 72 h after the window, 7-day ruling timeout.
+the treasury), 2-hour challenge window, 50 powUSD dispute bond (markets opened before Dec 8, 2026 keep $5), VOID if no data 72 h after the window, 7-day ruling timeout (the proposed result then stands).
 
 ---
 
@@ -230,9 +235,9 @@ stateDiagram-v2
     Created --> Trading: seed_liquidity
     Trading --> Proposed: propose_resolution (2-of-3 signed report)
     Proposed --> Finalized: finalize (after the 2 h window, no challenge)
-    Proposed --> Disputed: dispute ($5 bond)
+    Proposed --> Disputed: dispute (50 powUSD bond)
     Disputed --> Finalized: admin_resolve (YES / NO / VOID)
-    Disputed --> Finalized: void_stale_dispute (no ruling in 7 days → VOID)
+    Disputed --> Finalized: void_stale_dispute (no ruling in 7 days → proposed result stands)
     Created --> Finalized: void_market (no data 72 h after window → VOID)
     Trading --> Finalized: void_market
     Finalized --> [*]: redeem
@@ -257,10 +262,10 @@ so anyone can recompute it.
 
 1. **Propose.** A fixed 175-byte report (market, source, rules hash, outcome, value, observation time, raw-data
    hash, nonce) signed by at least **2 of 3 oracle keys**, verified on-chain ([SPEC §5.1](SPEC.md#51-oracle-signers-and-the-report)).
-2. **Challenge.** For **2 hours** anyone can dispute with a **$5 bond**. If the ruling differs from the proposal
+2. **Challenge.** For **2 hours** anyone can dispute with a **50 powUSD bond** (markets opened before Dec 8, 2026 keep $5). If the ruling differs from the proposal
    the bond goes back to the challenger; if it matches, it goes to the treasury.
-3. **Finalize.** With no challenge, the keeper finalizes. A dispute with no ruling within 7 days becomes VOID.
-4. **VOID** (no data 72 h after the window, a ruling, or a stale dispute): the market **resolves 50/50, each YES
+3. **Finalize.** With no challenge, the keeper finalizes. If a dispute gets no ruling within 7 days, the proposed result stands and the bond goes to the treasury.
+4. **VOID** (no data 72 h after the window, or a ruling): the market **resolves 50/50, each YES
    and each NO share pays 50¢**.
 
 ### Pricing

@@ -176,7 +176,7 @@ fn redeem_before_finalized_fails_invalid_state() {
     env.warp_to(NOW);
     env.propose_yes_now(&mk);
     check(&mut env, "Proposed");
-    let d = env.new_wallet(&mk, 10 * USDC);
+    let d = env.new_wallet(&mk, 60 * USDC);
     env.dispute_ok(&d, &mk);
     check(&mut env, "Disputed");
     env.admin_resolve_ok(&mk, Outcome::Yes, d.usdc);

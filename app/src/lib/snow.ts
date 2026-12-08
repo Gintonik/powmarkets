@@ -69,7 +69,7 @@ export function calledOffText(
   missingDay: string | null,
 ): string {
   if (m.dispute !== null)
-    return "The challenge wasn't decided in time, so the market was called off. Called off: resolves 50/50. Each YES and NO share pays 50¢.";
+    return "After a challenge, the market was called off. Called off: resolves 50/50. Each YES and NO share pays 50¢.";
   const day = missingDay ? dayText(missingDay) : "every day";
   return `${sourceName} never reported ${day}, so nobody can say what the total was. Called off: resolves 50/50. Each YES and NO share pays 50¢.`;
 }

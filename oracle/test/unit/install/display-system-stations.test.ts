@@ -232,6 +232,11 @@ describe("sync-stations: a normal run", () => {
       sdrunCommand(c.args).join(" ").includes("/var/lib/pow-display-stations/.staging-"),
     );
     assert.equal(runs.length, 1, `expected one validator run\n${show(r)}`);
+    // round 9: a failed validator leaves no failed transient unit behind
+    assert.ok(
+      runs[0]!.args.includes("--collect"),
+      `validator probe without --collect: ${runs[0]!.args.join(" ")}`,
+    );
     const props = sdrunProperties(runs[0]!.args);
     assert.ok(props.includes("User=pow-display"), props.join(" "));
     assert.ok(!props.includes("DynamicUser=yes"));

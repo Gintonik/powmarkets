@@ -165,11 +165,23 @@ describe("keeper idempotency, concurrency and alert durability (paused = false)"
     );
   });
 
-  it("chain effects happened exactly once (bond refunded once, statuses final)", async () => {
+  it("chain effects happened exactly once (bond → fee vault once, proposal stands, statuses final)", async () => {
     for (const h of [m.staleAta!, m.staleNoAta!]) {
-      assert.equal(await tokenBalance(v.connection, h.disputerUsdc), world.disputeBond);
       assert.equal(await tokenBalance(v.connection, h.bondEscrow), 0n);
+      const d = testCoder.accounts.decode<{ outcome: Record<string, unknown> | null }>(
+        "Market",
+        (await v.connection.getAccountInfo(h.address, "confirmed"))!.data,
+      );
+      assert.deepEqual(Object.keys(d.outcome ?? {}), ["No"], "the proposed result stands");
     }
+    // Two stale markets settled, the broken one never: exactly two bonds in the treasury.
+    assert.equal(await tokenBalance(v.connection, world.feeVault), 2n * world.disputeBond);
+    assert.equal(await tokenBalance(v.connection, m.staleAta!.disputerUsdc), 0n, "no refund");
+    assert.equal(
+      await v.connection.getAccountInfo(m.staleNoAta!.disputerUsdc),
+      null,
+      "no ATA made",
+    );
     for (const h of due) {
       const d = testCoder.accounts.decode<{ status: Record<string, unknown> }>(
         "Market",

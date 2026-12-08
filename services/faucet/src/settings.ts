@@ -16,6 +16,8 @@ export interface FaucetSettings {
   port: number;
   trustProxy: boolean;
   allowedOrigin?: string;
+  /** FAUCET_DAILY_CAP: claims per rolling 24 h across everyone (2026-12-07: raised to 200 for the launch). */
+  dailyCap?: number;
 }
 
 function nonEmpty(v: string | undefined): string | undefined {
@@ -50,6 +52,12 @@ export function parseFaucetEnv(env: Record<string, string | undefined>): FaucetS
     port: Number(portRaw),
     trustProxy: trust === "1",
   };
+  const cap = nonEmpty(env.FAUCET_DAILY_CAP);
+  if (cap !== undefined) {
+    if (!/^[0-9]+$/.test(cap) || Number(cap) < 1 || Number(cap) > 10_000)
+      throw new RefusalError("env", "FAUCET_DAILY_CAP must be an integer 1..10000");
+    out.dailyCap = Number(cap);
+  }
   const origin = nonEmpty(env.FAUCET_ALLOWED_ORIGIN);
   if (origin !== undefined) out.allowedOrigin = origin;
   return out;

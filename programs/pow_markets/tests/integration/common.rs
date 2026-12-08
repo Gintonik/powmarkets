@@ -53,9 +53,10 @@
 //!   - void_market:      caller, market
 //!   - redeem:           user, market, yes_mint, no_mint, vault, user_yes, user_no, user_usdc, token_program
 //!   - withdraw_treasury: admin, config, fee_vault, destination, token_program
-//!   - void_stale_dispute (v0.6 §7.5, no arguments): caller, config, market, bond_escrow, disputer_usdc,
-//!     token_program
+//!   - void_stale_dispute (v0.13 §7.5, no arguments): caller, config, market, bond_escrow, fee_vault,
+//!     token_program (v0.6 passed `disputer_usdc` where `fee_vault` now is: the bond is forfeited)
 //!   - set_dispute_window (v0.12 §7.7, `seconds: i64`): admin (signer, read-only), config
+//!   - set_dispute_bond (v0.13 §7.8, `amount: u64`): admin (signer, read-only), config
 //! * No other accounts (no rent sysvar, no associated-token program). Every non-program account is passed
 //!   writable (passing an account writable when the program only reads it is always accepted); `program`,
 //!   `program_data`, `token_program`, `system_program` and the instructions sysvar are passed read-only.
@@ -116,9 +117,11 @@ pub const NO_DATA_TIMEOUT: i64 = 259_200;
 pub const BOND_ESCROW_SEED: &[u8] = b"bond";
 /// SPEC v0.6 §7.5: the admin must rule by `disputed_at + RULING_TIMEOUT` (7 days, inclusive).
 pub const RULING_TIMEOUT: i64 = 604_800;
-/// Devnet values used by `default_init_args` (§5.3): 12 h window, 5 USDC bond.
+/// Devnet values used by `default_init_args` (§5.3): 12 h window, 50 USDC bond (v0.13; 5 USDC before).
 pub const DISPUTE_WINDOW: i64 = 43_200;
-pub const DISPUTE_BOND: u64 = 5_000_000;
+pub const DISPUTE_BOND: u64 = 50_000_000;
+/// The devnet bond before v0.13 (markets created under it keep it, §7.8).
+pub const OLD_DISPUTE_BOND: u64 = 5_000_000;
 /// Deploy value of `protocol_fee_share_bps` (§7.1).
 pub const DEFAULT_PROTOCOL_SHARE_BPS: u16 = 2_500;
 pub const MIN_OPENING_P_BPS: u16 = 3_000;
@@ -715,7 +718,7 @@ pub fn signer_keys(count: usize) -> Vec<[u8; 32]> {
 }
 
 /// Devnet-like defaults: fee 2%, protocol share 25% (v0.5 deploy value), 2-of-3 oracle with the
-/// deterministic `oracle_keypair(0..3)`, 12 h dispute window, 5 USDC bond.
+/// deterministic `oracle_keypair(0..3)`, 12 h dispute window, 50 USDC bond.
 pub fn default_init_args() -> InitConfigArgs {
     InitConfigArgs {
         fee_bps: 200,
@@ -804,7 +807,7 @@ pub fn rules_text_v2(args: &CreateMarketArgs, dispute_window: i64, dispute_bond:
 }
 
 /// The rules text the default test markets hash: §6.2 rules v2 with the default deployment's
-/// dispute parameters (12 h, 5 USDC).
+/// dispute parameters (12 h, 50 USDC).
 pub fn placeholder_rules_text(args: &CreateMarketArgs) -> String {
     rules_text_v2(args, DISPUTE_WINDOW, DISPUTE_BOND)
 }
@@ -1455,10 +1458,24 @@ impl Env {
             .get_account(&config_pda().0)
             .filter(|a| a.owner == PROGRAM_ID && a.data.len() >= CONFIG_DISPUTE_WINDOW_RANGE.end)
             .map(|a| i64::from_le_bytes(a.data[CONFIG_DISPUTE_WINDOW_RANGE].try_into().unwrap()));
+        let config_bond = self
+            .svm
+            .get_account(&config_pda().0)
+            .filter(|a| a.owner == PROGRAM_ID && a.data.len() > 8)
+            .and_then(|a| ConfigState::deserialize(&mut &a.data[8..]).ok())
+            .map(|c| c.dispute_bond);
         let r = self.send(&[ix], signers);
         if r.is_ok() {
             let mk = MarketKeys::derive(args.market_id);
             if mk.market == accounts.market && !self.markets.contains(&mk) {
+                // §7.8 (v0.13): the market copies the Config bond of its creation time; a later
+                // `set_dispute_bond` never changes it (§8.11 keeps it byte-identical afterwards).
+                assert_eq!(
+                    Some(self.market(&mk).dispute_bond),
+                    config_bond,
+                    "§7.8 market {}: dispute_bond must be Config.dispute_bond at creation",
+                    mk.id
+                );
                 // §8 invariant 16 (v0.12): the market copies the Config window of its creation time.
                 assert_eq!(
                     Some(self.market(&mk).dispute_window),
@@ -1704,7 +1721,8 @@ impl Env {
                 );
             }
             MarketStatus::Finalized => {
-                // Assumes admin_resolve, void_stale_dispute and finalize never touch proposed_at or dispute_deadline.
+                // Assumes admin_resolve, void_stale_dispute and finalize never touch proposed_at or
+                // dispute_deadline.
                 if m.report_outcome.is_some() {
                     // §8 invariant 16 (v0.12): whenever a market has a proposal.
                     assert_eq!(
@@ -1763,8 +1781,8 @@ impl Env {
     }
 
     /// §8.13: the bond escrow exists only after `dispute`; while `Disputed` it holds exactly
-    /// `Market.dispute_bond` (`>=` with donations); after `admin_resolve` it holds 0 (or only
-    /// donations).
+    /// `Market.dispute_bond` (`>=` with donations); after `admin_resolve` or `void_stale_dispute`
+    /// it holds 0 (or only donations): the bond left exactly once, to the treasury or the disputer.
     pub fn check_bond_escrow(&self, mk: &MarketKeys, m: &MarketState, strict: bool) {
         let id = mk.id;
         let disputed = m.disputer != [0u8; 32];
@@ -3527,8 +3545,9 @@ pub fn void_market_ix(caller: Address, caller_signs: bool, market: Address) -> I
     )
 }
 
-/// SPEC v0.6 §7.5 `void_stale_dispute()`: accounts in the spec's order (same as `admin_resolve`
-/// without `fee_vault`).
+/// SPEC v0.13 §7.5 `void_stale_dispute()`: accounts in the spec's order (same as `admin_resolve`
+/// without `disputer_usdc`): caller, config, market, bond_escrow, fee_vault, token_program. The
+/// forfeited bond goes to the treasury `["fees"]`.
 #[derive(Clone, Debug)]
 pub struct VoidStaleAccounts {
     pub caller: Address,
@@ -3536,19 +3555,19 @@ pub struct VoidStaleAccounts {
     pub config: Address,
     pub market: Address,
     pub bond_escrow: Address,
-    pub disputer_usdc: Address,
+    pub fee_vault: Address,
     pub token_program: Address,
 }
 
 impl VoidStaleAccounts {
-    pub fn new(caller: Address, keys: &MarketKeys, disputer_usdc: Address) -> Self {
+    pub fn new(caller: Address, keys: &MarketKeys) -> Self {
         Self {
             caller,
             caller_signs: true,
             config: config_pda().0,
             market: keys.market,
             bond_escrow: keys.bond_escrow,
-            disputer_usdc,
+            fee_vault: fee_vault_pda().0,
             token_program: TOKEN_PROGRAM_ID,
         }
     }
@@ -3563,7 +3582,7 @@ pub fn void_stale_dispute_ix(a: &VoidStaleAccounts) -> Instruction {
             w(a.config),
             w(a.market),
             w(a.bond_escrow),
-            w(a.disputer_usdc),
+            w(a.fee_vault),
             ro(a.token_program),
         ],
     )
@@ -3940,14 +3959,9 @@ impl Env {
         self.check_after_step();
     }
 
-    /// `void_stale_dispute` (v0.6 §7.5) sent and signed by `caller`.
-    pub fn try_void_stale(
-        &mut self,
-        mk: &MarketKeys,
-        caller: &Keypair,
-        disputer_usdc: Address,
-    ) -> TransactionResult {
-        let a = VoidStaleAccounts::new(caller.pubkey(), mk, disputer_usdc);
+    /// `void_stale_dispute` (v0.13 §7.5) sent and signed by `caller`, canonical accounts.
+    pub fn try_void_stale(&mut self, mk: &MarketKeys, caller: &Keypair) -> TransactionResult {
+        let a = VoidStaleAccounts::new(caller.pubkey(), mk);
         self.send(&[void_stale_dispute_ix(&a)], &[caller])
     }
 
@@ -3956,29 +3970,28 @@ impl Env {
         self.market(mk).disputed_at + RULING_TIMEOUT
     }
 
-    /// `void_stale_dispute` by `caller`, checking every §7.5 effect: the bond goes back to
-    /// `disputer_usdc` in full, the escrow keeps only donations, the fee vault, vault, pools,
-    /// supplies and Config are unchanged, and only `outcome = Some(Void)` / `status = Finalized`
-    /// change in the Market (report fields, disputer, disputed_at kept).
+    /// `void_stale_dispute` by `caller`, checking every v0.13 §7.5 effect: exactly
+    /// `Market.dispute_bond` moves from the escrow to the fee vault (the escrow keeps only
+    /// donations and stays open), `disputer_usdc` (the disputer's USDC account, any account the
+    /// test wants to watch) gets nothing back, the vault, pools, supplies and Config are unchanged,
+    /// and in the Market only `outcome = report_outcome` (the proposal stands) and
+    /// `status = Finalized` change (report fields, disputer, disputed_at kept).
     #[track_caller]
     pub fn void_stale_ok_by(&mut self, mk: &MarketKeys, caller: &Keypair, disputer_usdc: Address) {
         let before = self.pool_snap(mk);
-        let du = self.balance(&disputer_usdc);
         let esc = self.balance(&mk.bond_escrow);
         let bond = before.market.dispute_bond;
-        assert_ok(
-            &self.try_void_stale(mk, caller, disputer_usdc),
-            "void_stale_dispute",
+        let proposal = before.market.report_outcome;
+        assert!(
+            matches!(proposal, Some(Outcome::Yes | Outcome::No)),
+            "void_stale_ok_by: a disputed market carries a YES / NO proposal"
         );
-        assert_eq!(
-            self.balance(&disputer_usdc),
-            du + bond,
-            "void_stale_dispute: bond returned to the disputer in full"
-        );
+        let du = self.balance(&disputer_usdc);
+        assert_ok(&self.try_void_stale(mk, caller), "void_stale_dispute");
         assert_eq!(
             self.balance(&mk.bond_escrow),
             esc - bond,
-            "void_stale_dispute: exactly the bond leaves the escrow"
+            "void_stale_dispute: exactly Market.dispute_bond leaves the escrow"
         );
         let t = self.token_info(&mk.bond_escrow);
         assert_eq!(
@@ -3986,21 +3999,32 @@ impl Env {
             (self.usdc_mint, mk.market),
             "void_stale_dispute: escrow stays open (not closed, §7.5)"
         );
+        assert_eq!(
+            self.balance(&disputer_usdc),
+            du,
+            "void_stale_dispute: the disputer gets nothing back"
+        );
+        let after = self.pool_snap(mk);
+        assert_eq!(
+            after.fee_vault,
+            before.fee_vault + bond,
+            "void_stale_dispute: the bond is forfeited to the fee vault"
+        );
         let mut expected = before.market.clone();
-        expected.outcome = Some(Outcome::Void);
+        expected.outcome = proposal;
         expected.status = MarketStatus::Finalized;
         let mut b = before.clone();
         b.market = expected;
+        b.fee_vault = before.fee_vault + bond;
         assert_eq!(
-            self.pool_snap(mk),
-            b,
-            "void_stale_dispute: only outcome and status change; vault, pools, supplies, fee vault, \
-             Config unchanged"
+            after, b,
+            "void_stale_dispute: only outcome (= proposal) and status change; vault, pools, \
+             supplies, Config unchanged; fee vault + bond"
         );
         self.check_after_step();
     }
 
-    /// `void_stale_dispute` by a fresh third-party wallet.
+    /// `void_stale_dispute` by a fresh third-party wallet; `disputer_usdc` is checked unchanged.
     #[track_caller]
     pub fn void_stale_ok(&mut self, mk: &MarketKeys, disputer_usdc: Address) {
         let caller = self.funded_keypair();
@@ -4105,7 +4129,7 @@ impl Env {
 
 impl Env {
     /// The v0.5 default deployment (fee 200, protocol share 2_500, 2-of-3 oracle, 12 h window,
-    /// 5 USDC bond) with one market (id 0, p = 50%, window NOW + 1 d .. NOW + 4 d, threshold 300 mm)
+    /// 50 USDC bond) with one market (id 0, p = 50%, window NOW + 1 d .. NOW + 4 d, threshold 300 mm)
     /// seeded with 100 USDC by the admin.
     pub fn resolution_market() -> (Self, MarketKeys, Wallet) {
         let mut env = Self::ready();
@@ -4984,5 +5008,92 @@ impl Env {
         keys.into_iter()
             .map(|k| (k, self.svm.get_account(&k)))
             .collect()
+    }
+}
+
+// =============================================================================================
+// SPEC v0.13 §7.8: `set_dispute_bond(amount: u64)` and the `DisputeBondSet` event
+// =============================================================================================
+//
+// ASSUMPTIONS (from the v0.13 change, modelled on §7.7):
+// * Instruction data = `sha256("global:set_dispute_bond")[..8]` ‖ `amount` (u64 LE).
+// * Accounts, in this order: `admin` (signer, read-only), `config` (writable). Nothing else.
+// * Event wire form: one log line `Program data: <base64(data)>`, `data` =
+//   `sha256("event:DisputeBondSet")[..8]` ‖ `old_amount` u64 LE ‖ `new_amount` u64 LE ‖
+//   `admin` 32 bytes (56 bytes).
+
+/// Byte range of `Config.dispute_bond` in the raw `Config` account data (right after
+/// `dispute_window`, §7.1 layout table).
+pub const CONFIG_DISPUTE_BOND_RANGE: std::ops::Range<usize> =
+    CONFIG_DISPUTE_WINDOW_RANGE.end..CONFIG_DISPUTE_WINDOW_RANGE.end + 8;
+
+/// Length of the `DisputeBondSet` event data (8 + 8 + 8 + 32).
+pub const DISPUTE_BOND_SET_EVENT_LEN: usize = 56;
+
+/// The expected `DisputeBondSet` event bytes.
+pub fn dispute_bond_set_event(old_amount: u64, new_amount: u64, admin: &Address) -> Vec<u8> {
+    let mut v = event_discriminator("DisputeBondSet").to_vec();
+    v.extend_from_slice(&old_amount.to_le_bytes());
+    v.extend_from_slice(&new_amount.to_le_bytes());
+    v.extend_from_slice(admin.as_ref());
+    assert_eq!(v.len(), DISPUTE_BOND_SET_EVENT_LEN);
+    v
+}
+
+/// `set_dispute_bond(amount)` (SPEC §7.8). `admin` is passed read-only; `admin_signs = false`
+/// leaves the signer flag off.
+pub fn set_dispute_bond_ix(
+    admin: Address,
+    admin_signs: bool,
+    config: Address,
+    amount: u64,
+) -> Instruction {
+    anchor_ix(
+        "set_dispute_bond",
+        &amount,
+        vec![AccountMeta::new_readonly(admin, admin_signs), w(config)],
+    )
+}
+
+impl Env {
+    /// `set_dispute_bond(amount)` signed and paid by the admin, canonical `config`.
+    pub fn try_set_dispute_bond(&mut self, amount: u64) -> TransactionResult {
+        let admin = self.admin.insecure_clone();
+        let ix = set_dispute_bond_ix(admin.pubkey(), true, config_pda().0, amount);
+        self.send(&[ix], &[&admin])
+    }
+
+    /// `set_dispute_bond(amount)` by the admin; asserts success, the §7.8 effect on `Config` (only
+    /// the 8 `dispute_bond` bytes change), no market account changes, the event, and the
+    /// invariants.
+    #[track_caller]
+    pub fn set_dispute_bond(&mut self, amount: u64) {
+        let before = self.raw_data(&config_pda().0);
+        let world = self.world_snapshot();
+        let old = self.config().dispute_bond;
+        let r = self.try_set_dispute_bond(amount);
+        assert_ok(&r, &format!("set_dispute_bond({amount})"));
+        let mut expected = before.clone();
+        expected[CONFIG_DISPUTE_BOND_RANGE].copy_from_slice(&amount.to_le_bytes());
+        assert_eq!(
+            self.raw_data(&config_pda().0),
+            expected,
+            "set_dispute_bond({amount}): only Config.dispute_bond changes"
+        );
+        assert_eq!(self.config().dispute_bond, amount);
+        assert_eq!(
+            self.world_snapshot(),
+            world,
+            "set_dispute_bond({amount}): no market account, fee vault or mint changes"
+        );
+        let lines = program_data_lines(&r);
+        assert_eq!(lines.len(), 1, "exactly one Program data line: {lines:?}");
+        let admin = self.admin.pubkey();
+        assert_eq!(
+            base64_decode(&lines[0]),
+            Some(dispute_bond_set_event(old, amount, &admin)),
+            "DisputeBondSet event bytes"
+        );
+        self.check_invariants();
     }
 }

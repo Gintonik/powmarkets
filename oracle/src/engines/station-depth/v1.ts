@@ -23,6 +23,7 @@ import {
   lwdBayernDepth,
   lwdSmetDepthGz,
   lwdSmetServiceOfUrl,
+  meteofranceObsDepth,
   nwacDepth,
   slfImisDepth,
   snotelHourlyCsv,
@@ -55,6 +56,7 @@ export const ARPAV_ENGINE = "depth-arpav@1" as const;
 export const LWD_SMET_ENGINE = "depth-lwd-smet@1" as const;
 export const SWOB_BC_TRAN_ENGINE = "depth-swob-bc-tran@1" as const; // §20.27
 export const AVALANCHE_CANADA_ENGINE = "depth-avalanche-canada@1" as const; // §20.30
+export const METEOFRANCE_OBS_ENGINE = "depth-meteofrance-obs@1" as const;
 const FIELD: Record<string, string> = {
   [SNOTEL_ENGINE]: "SNWD",
   [JMA_ENGINE]: "snow",
@@ -68,6 +70,7 @@ const FIELD: Record<string, string> = {
   [LWD_SMET_ENGINE]: "HS",
   [SWOB_BC_TRAN_ENGINE]: "snw_dpth",
   [AVALANCHE_CANADA_ENGINE]: "snowHeight",
+  [METEOFRANCE_OBS_ENGINE]: "sss",
 };
 
 type Failure = { ok: false; error: ParseErrorKind; detail: string };
@@ -106,7 +109,7 @@ export function depthSeries(
             ? ["text/csv", "text/plain"]
             : engine === SWOB_ENGINE || engine === SWOB_BC_TRAN_ENGINE
               ? ["application/xml", "text/xml", "text/plain"]
-              : ["application/json", "text/plain"]; // JMA, NWAC, SLF IMIS, South Tyrol, Lawinenwarndienst Bayern and ARPAV
+              : ["application/json", "text/plain"]; // JMA, NWAC, SLF IMIS, South Tyrol, Lawinenwarndienst Bayern, ARPAV and Meteo-France
     if (!okTypes.includes(ct)) return fail("schema", `content-type is ${JSON.stringify(ct)}`);
     if (raw.body.length === 0) return fail("empty", "empty body");
     let text = "";
@@ -193,6 +196,13 @@ export function depthSeries(
         if (hoursSeen.has(hour)) return fail("format", `hour ${hour} appears twice in one round`);
         hoursSeen.add(hour);
         p = swobBcTranDepth(text, { stationId, hour });
+      } else if (engine === METEOFRANCE_OBS_ENGINE) {
+        // §20.22: the recorder's call has no `date` (the newest record); the answer is from the URL asked for
+        if (raw.final_url !== raw.url)
+          return fail("format", "the response is not from the URL asked for (final_url differs)");
+        if (src.units !== "m")
+          return fail("units", `entry units are ${src.units}, the series is in metres`);
+        p = meteofranceObsDepth(text, { stationId, date: null });
       } else if (engine === SWOB_ENGINE) {
         if (src.units !== "cm")
           return fail("units", `entry units are ${src.units}, the file is in cm`);
@@ -291,6 +301,7 @@ export const STATION_DEPTH_ENGINES: ReadonlyMap<string, EngineDef> = new Map([
   [LWD_SMET_ENGINE, def(LWD_SMET_ENGINE)],
   [SWOB_BC_TRAN_ENGINE, def(SWOB_BC_TRAN_ENGINE)],
   [AVALANCHE_CANADA_ENGINE, def(AVALANCHE_CANADA_ENGINE)],
+  [METEOFRANCE_OBS_ENGINE, def(METEOFRANCE_OBS_ENGINE)],
 ]);
 
 /**

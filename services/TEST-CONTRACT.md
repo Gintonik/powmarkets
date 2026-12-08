@@ -318,7 +318,7 @@ export function buildFinalizeIxs(ctx: TxContext, market: PublicKey): Transaction
 export function buildVoidMarketIxs(ctx: TxContext, market: PublicKey): TransactionInstruction[];
 export function buildVoidStaleDisputeIxs(
   ctx: TxContext,
-  a: { market: PublicKey; disputer: PublicKey; usdcMint: PublicKey },
+  market: PublicKey,
 ): TransactionInstruction[];
 export function buildProposeIxs(
   ctx: TxContext,
@@ -331,8 +331,8 @@ export function buildProposeIxs(
 ```
 
 Returned in transaction order: `[SetComputeUnitPrice]` only when `cuPriceMicroLamports > 0`, then
-for void_stale_dispute `CreateIdempotent(payer, ATA(disputer, usdcMint, allowOwnerOffCurve),
-disputer, usdcMint)`, for propose the one ed25519 instruction, then the program instruction last.
+for propose the one ed25519 instruction, then the program instruction last. No ATA instruction is
+ever built (v0.13: void_stale_dispute moves the bond to the fee vault, the proposed result stands).
 Program-instruction accounts follow the IDL order and signer/writable flags exactly (`caller` /
 `proposer` = payer). `buildProposeIxs` throws on a report that is not 175 bytes or whose outcome
 byte (offset 122) is not 0/1. The module must not export or encode anything for another program

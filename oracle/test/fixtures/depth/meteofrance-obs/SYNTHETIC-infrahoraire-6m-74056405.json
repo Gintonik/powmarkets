@@ -1,0 +1,29 @@
+[
+  {
+    "lat": 45.986333,
+    "lon": 6.896833,
+    "geo_id_insee": "74056405",
+    "reference_time": "2026-12-04T10:30:07Z",
+    "insert_time": "2026-12-04T10:25:03Z",
+    "validity_time": "2026-12-04T10:24:00Z",
+    "t": 266.15,
+    "td": 263.55,
+    "u": 82,
+    "dd": 290,
+    "ff": 6.1,
+    "dxi10": 280,
+    "fxi10": 9.8,
+    "rr_per": null,
+    "t_10": null,
+    "t_20": null,
+    "t_50": null,
+    "t_100": null,
+    "vv": null,
+    "etat_sol": null,
+    "sss": 0.88,
+    "insolh": null,
+    "ray_glo01": null,
+    "pres": null,
+    "pmer": null
+  }
+]

@@ -307,6 +307,7 @@ describe("§4 no pow_markets admin or keeper instruction (each → not_allowed)"
       },
     ],
     ["set_paused", { paused: true }],
+    ["set_dispute_bond", { amount: 50_000_000n }],
     [
       "create_market",
       {

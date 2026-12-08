@@ -1,6 +1,7 @@
 // Regression, docs/webapp.md §13 ruling 3 (§3.7, §5.5). In phase `called_off` the result value is never shown.
-// No proposal ever made (void_market): "{source} never reported {day}" (or "every day"). After an unruled
-// challenge (void_stale_dispute): "The challenge wasn't decided in time, so the market was called off."
+// No proposal ever made (void_market): "{source} never reported {day}" (or "every day"). After a challenge ruled
+// called off (admin_resolve VOID; since SPEC v0.13 an unruled challenge keeps the posted result instead): "After a
+// challenge, the market was called off."
 // Both: every share pays 50¢.
 //
 // NEW CONTRACT HOOKS (src/lib/snow.ts):
@@ -46,7 +47,7 @@ describe("R3: calledOffText", () => {
   });
   it("void_stale_dispute: the exact challenge sentence, 50¢, and never the proposed value", () => {
     const t = sn.calledOffText({ report, dispute }, SRC, "2026-11-25");
-    assert.ok(t.includes("The challenge wasn't decided in time, so the market was called off."), t);
+    assert.ok(t.includes("After a challenge, the market was called off."), t);
     assert.ok(t.includes("50¢"), t);
     assert.ok(!t.includes("41") && !NO_RESULT.test(t), t);
     assert.ok(!t.includes("never reported"), t);

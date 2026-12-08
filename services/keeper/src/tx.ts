@@ -5,11 +5,7 @@ import {
   TransactionInstruction,
   type AccountMeta,
 } from "@solana/web3.js";
-import {
-  TOKEN_PROGRAM_ID,
-  createAssociatedTokenAccountIdempotentInstruction,
-  getAssociatedTokenAddressSync,
-} from "@solana/spl-token";
+import { TOKEN_PROGRAM_ID } from "@solana/spl-token";
 import type { PowCoder } from "../../common/src/idl.ts";
 import { buildEd25519Instruction } from "./ed25519.ts";
 import { REPORT_LEN } from "./report.ts";
@@ -46,6 +42,10 @@ function configPda(programId: PublicKey): PublicKey {
   return PublicKey.findProgramAddressSync([Buffer.from("config")], programId)[0];
 }
 
+function feeVaultPda(programId: PublicKey): PublicKey {
+  return PublicKey.findProgramAddressSync([Buffer.from("fees")], programId)[0];
+}
+
 function bondPda(programId: PublicKey, market: PublicKey): PublicKey {
   return PublicKey.findProgramAddressSync([Buffer.from("bond"), market.toBuffer()], programId)[0];
 }
@@ -74,21 +74,23 @@ export function buildVoidMarketIxs(ctx: TxContext, market: PublicKey): Transacti
   ];
 }
 
+/**
+ * SPEC §7.5 (v0.13): the ruling timeout passed with no ruling, so the proposed result stands and the
+ * bond goes to the treasury (fee vault). No disputer account and no ATA creation any more.
+ */
 export function buildVoidStaleDisputeIxs(
   ctx: TxContext,
-  a: { market: PublicKey; disputer: PublicKey; usdcMint: PublicKey },
+  market: PublicKey,
 ): TransactionInstruction[] {
   const programId = programIdOf(ctx);
-  const ata = getAssociatedTokenAddressSync(a.usdcMint, a.disputer, true);
   return [
     ...prefix(ctx),
-    createAssociatedTokenAccountIdempotentInstruction(ctx.payer, ata, a.disputer, a.usdcMint),
     ix(ctx, "void_stale_dispute", [
       meta(ctx.payer, true, false),
       meta(configPda(programId), false, false),
-      meta(a.market, false, true),
-      meta(bondPda(programId, a.market), false, true),
-      meta(ata, false, true),
+      meta(market, false, true),
+      meta(bondPda(programId, market), false, true),
+      meta(feeVaultPda(programId), false, true),
       meta(TOKEN_PROGRAM_ID, false, false),
     ]),
   ];

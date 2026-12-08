@@ -21,6 +21,7 @@ export type DepthNetwork = Extract<
   | "bc-asws"
   | "swob-bc-tran"
   | "avalanche-canada"
+  | "meteofrance-obs"
 >;
 
 export interface NetworkPlan {
@@ -53,6 +54,7 @@ export const LWD_TIROL_HOST = "wiski.tirol.gv.at";
 export const LWD_LAWINEN_HOST = "lawinen.at";
 export const BC_ASWS_HOST = "www.env.gov.bc.ca";
 export const AVALANCHE_CANADA_HOST = "weather.prod.avalanche.ca";
+export const METEOFRANCE_OBS_HOST = "public-api.meteofrance.fr";
 
 /** The key pattern the three earlier networks have always had. */
 const EARLIER_KEY = /^[A-Za-z0-9:]{1,40}$/;
@@ -133,6 +135,14 @@ export const NETWORK_PLANS: Readonly<Record<string, NetworkPlan>> = Object.freez
     units: ["cm"],
     check: "round",
     consent: true,
+  }),
+  // docs/oracle.md §20.22: Meteo-France DPObs (keyed API, series in metres). The pricing tool reads no keyed API and
+  // has no metre grid: `units` is empty, so `price` refuses an entry of this network (network/units not supported)
+  "meteofrance-obs": plan({
+    host: METEOFRANCE_OBS_HOST,
+    keyRe: /^[0-9]{8}$/,
+    units: [],
+    check: "round",
   }),
 } satisfies Record<DepthNetwork, NetworkPlan>);
 

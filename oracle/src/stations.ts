@@ -40,7 +40,7 @@ export interface StationFormat {
   page_url: string | null;
   page_hosts: string[];
   metadata: { url: string; engine: string; extract: Obj } | null;
-  units: "cm" | "mm" | "in";
+  units: "cm" | "mm" | "in" | "m";
   decimal_comma: boolean;
   encoding: string;
   markers: { zero: string[]; trace: string[]; missing: string[]; not_final: string[] };
@@ -141,6 +141,7 @@ const NETWORK_OF: Record<string, Network> = {
   "depth-lwd-smet@1": "lwd-smet",
   "depth-swob-bc-tran@1": "swob-bc-tran",
   "depth-avalanche-canada@1": "avalanche-canada",
+  "depth-meteofrance-obs@1": "meteofrance-obs",
 };
 const engineKnown = (id: string): boolean => ENGINES.has(id) || STATION_DEPTH_ENGINES.has(id);
 
@@ -813,7 +814,11 @@ function parseFormat(file: string, text: string): StationFormat {
     metadata = { url: m["url"] as string, engine: "json-path@1", extract: m["extract"] as Obj };
   }
   const units = d["units"];
-  if (units !== "cm" && units !== "mm" && units !== "in") bad("units must be cm, mm or in");
+  if (units !== "cm" && units !== "mm" && units !== "in" && units !== "m")
+    bad("units must be cm, mm, in or m");
+  // §20.22: m (metres) only for the Meteo-France observation format, whose `sss` is in metres
+  if (units === "m" && d["engine"] !== "depth-meteofrance-obs@1")
+    bad("units m is only for the depth-meteofrance-obs@1 engine");
   const dc = (d["decimal_comma"] ?? false) as unknown;
   if (typeof dc !== "boolean") bad("decimal_comma must be a boolean");
   const enc = d["encoding"] ?? "utf-8";
@@ -949,7 +954,7 @@ function parseFormat(file: string, text: string): StationFormat {
     page_url: pageUrl,
     page_hosts: pageHosts,
     metadata,
-    units: units as "cm" | "mm" | "in",
+    units: units as "cm" | "mm" | "in" | "m",
     decimal_comma: dc as boolean,
     encoding: enc === "latin1" ? "latin1" : "utf8",
     markers,

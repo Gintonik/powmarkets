@@ -171,8 +171,11 @@ show_prop() { # show_prop <unit> <Prop>
   case "$p" in
     MainPID) if [ "$k" = keeper ] || [ "$k" = other ]; then d=4242; elif [ "$st" = active ]; then d="$(u_mainpid "$u")"; else d=0; fi ;;
     ActiveState) d="$st" ;;
-    SubState) case "$st" in active) [[ $u == *.socket ]] && d=listening || d=running ;; failed) d=failed ;; *) d=dead ;; esac ;;
-    LoadState) if ! is_oracle "$u" || loaded "$u"; then d=loaded; else d=not-found; fi ;;
+    SubState) case "$st" in active) [[ $u == *.socket ]] && d=listening || d=running ;; failed) d=failed ;; activating) d=auto-restart ;; *) d=dead ;; esac ;;
+    LoadState)
+      if is_oracle "$u"; then loaded "$u" && d=loaded || d=not-found; elif [ -f "$(unit_file "$u")" ]; then d=loaded; else d=not-found; fi
+      # STUB_LOADSTATE_<key>=bad-setting|masked|error|...: what systemd says instead
+      d="$(knob "STUB_LOADSTATE_$k" "$d")" ;;
     Result) [ "$st" = failed ] && d=exit-code || d=success ;;
     NRestarts) if is_oracle "$u"; then d="$(seq_pick "$(knob "STUB_NRESTARTS_SEQ_$k" 0)")"; else d=0; fi ;;
     DropInPaths)
@@ -217,6 +220,10 @@ case "$sub" in
     done
     exit "$rc" ;;
   show)
+    # STUB_SHOW_FAIL=<unit>: `systemctl show` of that unit fails with no output
+    for u in "${units[@]}"; do
+      [ "$u" = "$(norm_unit "$(knob STUB_SHOW_FAIL none)")" ] && exit 1
+    done
     [ "${#props[@]}" -gt 0 ] || props=(Id ActiveState SubState MainPID NRestarts LoadState)
     n=0
     for u in "${units[@]}"; do
@@ -228,6 +235,10 @@ case "$sub" in
     done
     exit 0 ;;
   cat)
+    # STUB_CAT_FAIL=<unit>: `systemctl cat` of that unit fails (rc 1, no output)
+    for u in "${units[@]}"; do
+      [ "$u" = "$(norm_unit "$(knob STUB_CAT_FAIL none)")" ] && exit 1
+    done
     for u in "${units[@]}"; do
       f="$(unit_file "$u")"
       [ -f "$f" ] || { echo "No files found for $u." >&2; exit 1; }

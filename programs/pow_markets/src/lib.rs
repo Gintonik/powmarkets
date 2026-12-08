@@ -126,8 +126,9 @@ pub mod pow_markets {
         instructions::withdraw_treasury::process_withdraw_treasury(ctx, amount)
     }
 
-    /// SPEC §5.3, §7.5 (v0.6): anyone voids a disputed market the admin did not rule on within
-    /// `RULING_TIMEOUT`; the bond goes back to the disputer. Not blocked by pause.
+    /// SPEC §5.3, §7.5 (v0.13): anyone settles a disputed market the admin did not rule on within
+    /// `RULING_TIMEOUT`: the proposed result stands and the bond goes to the treasury. The name is
+    /// historical (v0.6 voided the market). Not blocked by pause.
     pub fn void_stale_dispute(ctx: Context<VoidStaleDispute>) -> Result<()> {
         instructions::void_stale_dispute::process_void_stale_dispute(ctx)
     }
@@ -147,11 +148,17 @@ pub mod pow_markets {
         instructions::set_dispute_window::process_set_dispute_window(ctx, seconds)
     }
 
+    /// SPEC §7.8 (v0.13): the admin sets `Config.dispute_bond` (USDC base units, > 0) for markets
+    /// created afterwards; emits `DisputeBondSet`. Not blocked by pause.
+    pub fn set_dispute_bond(ctx: Context<SetDisputeBond>, amount: u64) -> Result<()> {
+        instructions::set_dispute_bond::process_set_dispute_bond(ctx, amount)
+    }
+
     // Instructions are added one step at a time through the SPEC → tests → implementation gates
     // (docs/how-its-built.md). Done: init_config, set_paused, create_market, mint_set, merge_set (SPEC §7.1);
     // seed_liquidity, add_liquidity, remove_liquidity, buy, sell (SPEC §7.3); propose_resolution,
     // dispute, admin_resolve, finalize, void_market, redeem, withdraw_treasury (SPEC §7.4);
     // void_stale_dispute (SPEC §7.5); set_market_token_metadata (SPEC §7.6);
-    // set_dispute_window (SPEC §7.7).
+    // set_dispute_window (SPEC §7.7); set_dispute_bond (SPEC §7.8).
     // Planned (SPEC §7.2, not yet specified): fee / admin / oracle-signer updates, rent recovery.
 }

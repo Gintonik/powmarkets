@@ -1,0 +1,48 @@
+# Meteo-France observation API (DPObs v2, hourly), keyed (docs/oracle.md section 20.22, 21.1): the automatic
+# snow-depth stations (Nivose and ski-area posts) of the French Alps and Pyrenees. Licence Ouverte / Etalab 2.0:
+# every place that shows the data credits "Source : Meteo-France" with the observation time; the key is personal
+# and is never shown, logged or stored (src/meteofrance-key.ts, src/fetch.ts). Station setup holds NO key, so a
+# bookmark of this format fails closed; the display recorder and the checkers hold it only as the systemd credential
+# meteofrance-apikey. One request per station per hour, WITHOUT `date` (the newest record); the checkers' dated
+# calls are settlement only. Field sss (snow depth, metres; the body is one record or []), read from the raw JSON
+# token text by depth-readers.ts meteofranceObsDepth with the geo_id_insee check, the same reader settlement uses.
+# Unit conversion: mm = |m| x 1000 cut toward zero on the digits, then the sign (0.87 m -> 870 mm, 1.2345 m -> 1234
+# mm). A null sss or an empty body is missing, never 0.
+version: 1
+name: meteofrance-obs
+rev: 1
+title: Meteo-France observation API (DPObs), hourly snow depth
+networks:
+  - Meteo-France
+  - Meteo-France DPObs
+  - Meteo-France Nivose
+measures: depth
+engine: depth-meteofrance-obs@1
+extract:
+  field: sss
+station_id:
+  pattern: "^[0-9]{8}$"
+  max_len: 8
+hosts:
+  - public-api.meteofrance.fr
+data_url: "https://public-api.meteofrance.fr/public/DPObs/v2/station/horaire?id_station={id}&format=json"
+page_url: null
+page_hosts:
+  - meteo.data.gouv.fr
+metadata: null
+units: m
+decimal_comma: false
+encoding: utf8
+markers:
+  zero: []
+  trace: []
+  missing: []
+  not_final: []
+max_mm: 8000
+time:
+  payload: utc
+anchor_tz:
+  - Europe/Paris
+schedule:
+  every_min: 60
+settle_ok: false

@@ -1,4 +1,4 @@
-//! One module per instruction (SPEC §7.1, §7.3, §7.4, §7.5, §7.6, §7.7).
+//! One module per instruction (SPEC §7.1, §7.3, §7.4, §7.5, §7.6, §7.7, §7.8).
 
 use anchor_lang::prelude::*;
 use anchor_spl::token::{self, MintTo};
@@ -20,6 +20,7 @@ pub mod redeem;
 pub mod remove_liquidity;
 pub mod seed_liquidity;
 pub mod sell;
+pub mod set_dispute_bond;
 pub mod set_dispute_window;
 pub mod set_market_token_metadata;
 pub mod set_paused;
@@ -41,6 +42,7 @@ pub use redeem::*;
 pub use remove_liquidity::*;
 pub use seed_liquidity::*;
 pub use sell::*;
+pub use set_dispute_bond::*;
 pub use set_dispute_window::*;
 pub use set_market_token_metadata::*;
 pub use set_paused::*;

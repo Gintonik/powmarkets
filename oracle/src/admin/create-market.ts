@@ -48,6 +48,7 @@ import {
   priorityIxs,
   refusal,
   rpcHost,
+  DISPUTE_RULES,
   rulesInputFor,
   stormRegionCode,
   utcStamp,
@@ -281,23 +282,27 @@ function isSameCreation(
     acc.low_confidence !== a.lowConfidence
   )
     return false;
-  try {
-    const text = buildRulesText(
-      rulesInputFor({
-        marketId: acc.market_id,
-        entry,
-        backup,
-        thresholdMm: a.thresholdMm,
-        windowStart: ws,
-        windowEnd: we,
-        disputeWindow: acc.dispute_window,
-        disputeBond: acc.dispute_bond,
-      }),
-    );
-    return hex(rulesHash(text)) === hex(acc.rules_hash);
-  } catch {
-    return false;
-  }
+  // either `disputes` line (v0.13): a market created before it carries the older one
+  return DISPUTE_RULES.some((disputeRule) => {
+    try {
+      const text = buildRulesText(
+        rulesInputFor({
+          marketId: acc.market_id,
+          entry,
+          backup,
+          thresholdMm: a.thresholdMm,
+          windowStart: ws,
+          windowEnd: we,
+          disputeWindow: acc.dispute_window,
+          disputeBond: acc.dispute_bond,
+          disputeRule,
+        }),
+      );
+      return hex(rulesHash(text)) === hex(acc.rules_hash);
+    } catch {
+      return false;
+    }
+  });
 }
 
 /** The market in `markets` that is this very creation (same source, overlapping window, same parameters). */
@@ -424,18 +429,29 @@ export function planCreateMarket(i: CreateInputs, c: CreateChainState): CreatePl
   const disputeBond = resume?.account.dispute_bond ?? c.config.dispute_bond;
   let rulesText: string;
   try {
-    rulesText = buildRulesText(
-      rulesInputFor({
-        marketId,
-        entry,
-        backup,
-        thresholdMm: a.thresholdMm,
-        windowStart: ws,
-        windowEnd: we,
-        disputeWindow,
-        disputeBond,
-      }),
+    // a new market states the v0.13 `disputes` line; a resume keeps the line its own rules_hash carries
+    const texts = (resume === null ? (["stands"] as const) : DISPUTE_RULES).map((disputeRule) =>
+      buildRulesText(
+        rulesInputFor({
+          marketId,
+          entry,
+          backup,
+          thresholdMm: a.thresholdMm,
+          windowStart: ws,
+          windowEnd: we,
+          disputeWindow,
+          disputeBond,
+          disputeRule,
+        }),
+      ),
     );
+    const own =
+      resume === null
+        ? undefined
+        : texts.find((t) => hex(rulesHash(t)) === hex(resume.account.rules_hash));
+    const first = texts[0];
+    if (first === undefined) throw new Error("no rules text");
+    rulesText = own ?? first;
   } catch (e) {
     return refusal("rules", `rules: ${message(e)}`);
   }
@@ -761,7 +777,7 @@ async function runCreateMarketLocked(
       const ok = args.disputeWindowOk ?? null;
       if (ok === null)
         return refuseLine(
-          `refused: Config.dispute_window on chain is ${onChain.toString()} s but the config file says disputeWindow ${approved.toString()} s. If ${onChain.toString()} s is intended, add --dispute-window-ok ${onChain.toString()} (or record it with ${record}); otherwise find out who changed it`,
+          `refused: Config.dispute_window on chain is ${onChain.toString()} s but the config file says disputeWindow ${approved.toString()} s. If ${onChain.toString()} s is what the project wants, add --dispute-window-ok ${onChain.toString()} (or record it with ${record}); otherwise find out who changed it`,
         );
       if (ok !== onChain)
         return refuseLine(

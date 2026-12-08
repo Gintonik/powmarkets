@@ -74,6 +74,8 @@ export interface FaucetDeps {
   now?: () => number;
   trustProxy?: boolean;
   allowedOrigin?: string;
+  /** Claims per rolling 24 h across everyone (FAUCET_DAILY_CAP); default GLOBAL_DAILY_CAP. */
+  dailyCap?: number;
   logger?: Logger;
   confirmTimeoutMs?: number;
   sweepIntervalMs?: number;
@@ -117,6 +119,7 @@ export function createServer(deps: FaucetDeps): FaucetServer {
   const now = deps.now ?? Date.now;
   const logger = deps.logger ?? silentLogger;
   const trustProxy = deps.trustProxy ?? false;
+  const dailyCap = deps.dailyCap ?? GLOBAL_DAILY_CAP;
   const confirmTimeoutMs = deps.confirmTimeoutMs ?? 30_000;
   const sweepIntervalMs = deps.sweepIntervalMs ?? 30_000;
   const mint = config.powusdMint;
@@ -230,12 +233,12 @@ export function createServer(deps: FaucetDeps): FaucetServer {
         );
 
       const all = windowClaims(null, "", nowMs);
-      if (all.length >= GLOBAL_DAILY_CAP)
+      if (all.length >= dailyCap)
         throw new HttpError(
           503,
           "daily_cap",
           "The faucet reached its daily limit. Try again later.",
-          retryAfter((all[all.length - GLOBAL_DAILY_CAP] as number) + DAY_S, nowMs),
+          retryAfter((all[all.length - dailyCap] as number) + DAY_S, nowMs),
         );
 
       const r = d
@@ -578,7 +581,7 @@ export function createServer(deps: FaucetDeps): FaucetServer {
         faucet_wallet: faucetWallet.publicKey.toBase58(),
         faucet_wallet_lamports: lamports,
         claims_24h: countedSince(now()),
-        daily_cap: GLOBAL_DAILY_CAP,
+        daily_cap: dailyCap,
       },
     };
   }
@@ -817,6 +820,7 @@ export async function startFaucet(
     now: overrides.now,
     trustProxy: s.trustProxy,
     allowedOrigin: s.allowedOrigin,
+    dailyCap: s.dailyCap,
     logger,
     confirmTimeoutMs: overrides.confirmTimeoutMs,
     sweepIntervalMs: overrides.sweepIntervalMs,

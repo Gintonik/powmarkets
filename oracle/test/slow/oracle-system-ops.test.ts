@@ -840,6 +840,366 @@ describe("verify", () => {
     }
   });
 
+  // ---- rounds 7 and 8 (behaviour through cmd_verify, the stubs model systemd 259.9). Every refusal names its reason.
+  describe("rounds 7 and 8: optional units, runtime credentials, foreign users of our keys", () => {
+    const REC = "pow-display-recorder.service";
+    const KEEPER = "pow-keeper.service";
+    const recState = () => `${repo.log}.state.other.${REC}`;
+    const keeperState = () => `${repo.log}.state.other.${KEEPER}`;
+    const recUnit = () => join(repo.sys.units, REC);
+    const failsWith = (env: Record<string, string>, re: RegExp): void => {
+      const r = fails(env);
+      assert.match(r.output, re, `refused for another reason:\n${r.output.slice(-1500)}`);
+    };
+    /** Runs `fn` with the recorder's unit file removed (not installed), or replaced by `text`, then restores it. */
+    const withRecorder = (text: string | null, fn: () => void): void => {
+      const had = existsSync(recUnit()) ? readFileSync(recUnit()) : null;
+      if (text === null) rmSync(recUnit(), { force: true });
+      else writeFileSync(recUnit(), text);
+      try {
+        fn();
+      } finally {
+        rmSync(recState(), { force: true });
+        if (had === null) rmSync(recUnit(), { force: true });
+        else writeFileSync(recUnit(), had);
+      }
+    };
+    const SERVICE_TEXT = "[Service]\nExecStart=/bin/true\n";
+    const credDir = (unit: string) => repo.S(`/run/credentials/${unit}`);
+    /** Adds one file to a unit's runtime credential directory for the length of `fn`. */
+    const withRuntimeFile = (unit: string, name: string, fn: () => void): void => {
+      const f = join(credDir(unit), name);
+      writeFileSync(f, "x");
+      try {
+        fn();
+      } finally {
+        rmSync(f, { force: true });
+      }
+    };
+
+    it("the recorder not installed and inactive (not-found, inactive) is skipped: the install passes", () => {
+      withRecorder(null, () => {
+        assertOk(run(repo, ["verify"]));
+      });
+    });
+    it("the recorder not-found but ACTIVE fails (a unit systemd cannot load is running)", () => {
+      withRecorder(null, () => {
+        writeFileSync(recState(), "active");
+        const r = fails();
+        assert.match(
+          r.output,
+          /pow-display-recorder\.service: systemd cannot load it \(not-found\) but it is active/,
+        );
+      });
+    });
+    it("`systemctl show` failing for pow-keeper fails (empty output is not a skip)", () => {
+      failsWith(
+        { STUB_SHOW_FAIL: KEEPER },
+        /pow-keeper\.service: systemctl show gave no LoadState/,
+      );
+    });
+    it("the keeper with LoadState bad-setting fails", () => {
+      failsWith(
+        { STUB_LOADSTATE_keeper: "bad-setting" },
+        /pow-keeper\.service: LoadState is bad-setting/,
+      );
+    });
+    it("the keeper masked fails", () => {
+      failsWith({ STUB_LOADSTATE_keeper: "masked" }, /pow-keeper\.service: LoadState is masked/);
+    });
+    it("the keeper whose `systemctl cat` fails fails", () => {
+      failsWith({ STUB_CAT_FAIL: KEEPER }, /pow-keeper\.service: systemctl cat failed/);
+    });
+    it("a checker whose `systemctl cat` fails ends in `verify FAILED` with that reason (no silent exit under set -e)", () => {
+      const r = fails({ STUB_CAT_FAIL: "pow-oracle-signer@a.service" });
+      assert.match(r.output, /pow-oracle-signer@a\.service: systemctl cat failed/);
+      assert.match(r.output, /verify FAILED/);
+      const k = fails({ STUB_CAT_FAIL: "pow-oracle-key@b.service" });
+      assert.match(k.output, /pow-oracle-key@b\.service: systemctl cat failed/);
+      assert.match(k.output, /verify FAILED/);
+    });
+    it("an installed but INACTIVE recorder passes (LoadUnit, not GetUnit, which fails for an inactive unit)", () => {
+      withRecorder(SERVICE_TEXT, () => {
+        writeFileSync(recState(), "inactive");
+        assertOk(run(repo, ["verify"]));
+      });
+    });
+    it("an installed ACTIVE recorder with a credential in its runtime directory that its unit does not name fails", () => {
+      const dir = credDir(REC);
+      withRecorder(SERVICE_TEXT, () => {
+        mkdirSync(dir, { recursive: true });
+        writeFileSync(join(dir, "oracle-signer-a-key"), "x");
+        try {
+          const r = fails();
+          assert.match(
+            r.output,
+            /pow-display-recorder\.service: its running process holds credentials its unit does not name: oracle-signer-a-key/,
+          );
+        } finally {
+          rmSync(dir, { recursive: true, force: true });
+        }
+      });
+    });
+    it("a checker whose runtime credential directory holds a name its rendered unit does not (a removed drop-in) fails", () => {
+      withRuntimeFile("pow-oracle-signer@a.service", "keeper-key", () => {
+        const r = fails();
+        assert.match(
+          r.output,
+          /pow-oracle-signer@a\.service: its running process holds credentials its unit does not name: keeper-key/,
+        );
+      });
+    });
+    it("a dot-name (`.k`) in the runtime directory fails (ls without -A would not show it)", () => {
+      withRuntimeFile("pow-oracle-signer@a.service", ".k", () => {
+        const r = fails();
+        assert.match(r.output, /holds credentials its unit does not name: \.k/);
+      });
+    });
+    it("a runtime credential name with a space fails", () => {
+      withRuntimeFile("pow-oracle-signer@a.service", "a b", () => {
+        const r = fails();
+        assert.match(
+          r.output,
+          /pow-oracle-signer@a\.service: a runtime credential has a name outside \[A-Za-z0-9_\.-\]/,
+        );
+      });
+    });
+    it("a DEACTIVATING keeper with an extra runtime credential fails (not only `active` is checked)", () => {
+      const dir = credDir(KEEPER);
+      mkdirSync(dir, { recursive: true });
+      writeFileSync(join(dir, "keeper-key"), "x");
+      writeFileSync(join(dir, "extra"), "x");
+      writeFileSync(keeperState(), "deactivating");
+      try {
+        const r = fails();
+        assert.match(
+          r.output,
+          /pow-keeper\.service: its running process holds credentials its unit does not name: extra/,
+        );
+      } finally {
+        rmSync(keeperState(), { force: true });
+        rmSync(dir, { recursive: true, force: true });
+      }
+    });
+    it("a checker whose runtime directory lacks a credential its unit names fails, pointing at the credstore", () => {
+      const f = repo.S("/run/credentials/pow-oracle-key@b.service/oracle-signer-b-key");
+      const keep = readFileSync(f);
+      rmSync(f);
+      try {
+        const r = fails();
+        assert.match(
+          r.output,
+          /pow-oracle-key@b\.service: its running process lacks credentials its unit names: oracle-signer-b-key \(is the file in \/etc\/credstore\?/,
+        );
+        assert.doesNotMatch(r.output, /lacks credentials[^\n]*a removed drop-in/);
+      } finally {
+        writeFileSync(f, keep);
+      }
+    });
+    it("a failed listing of a runtime credential directory fails", () => {
+      failsWith(
+        { STUB_CRED_LS_FAIL: "1" },
+        /pow-oracle-signer@a\.service: its runtime credentials cannot be listed/,
+      );
+    });
+
+    // the scan of the other units on the host: a configuration check against setup mistakes, not a defence against root
+    const foreign = (entry: string, re: RegExp): void => {
+      failsWith({ STUB_EXTRA_UNITS: entry }, re);
+    };
+    it("an unrelated ACTIVE unit that loads meteofrance-apikey fails", () => {
+      foreign(
+        "other.service|||load:meteofrance-apikey",
+        /a unit outside this system loads one of its credentials: other\.service \(meteofrance-apikey\)/,
+      );
+    });
+    it("an unrelated unit that loads an oracle token, an oracle key or keeper-key fails", () => {
+      for (const id of ["oracle-ipc-token-b", "oracle-signer-c-key", "keeper-key"])
+        foreign(`other.service|||load:${id}`, new RegExp(`other\\.service \\(${id}\\)`));
+    });
+    it("an ACTIVE unit described `[systemd-run] ...` holding meteofrance-apikey fails (a transient unit has no file)", () => {
+      foreign(
+        "run-p7.service|[systemd-run] probe|active|load:meteofrance-apikey",
+        /run-p7\.service \(meteofrance-apikey\)/,
+      );
+    });
+    it("a path into the credstore at our ids fails: x:/etc/credstore/meteofrance-apikey", () => {
+      foreign(
+        "x.service|||load:x:/etc/credstore/meteofrance-apikey",
+        /x\.service \(path \/etc\/credstore\/meteofrance-apikey\)/,
+      );
+    });
+    it("a bare /etc/credstore directory path fails: x:/etc/credstore", () => {
+      foreign("x.service|||load:x:/etc/credstore", /x\.service \(path \/etc\/credstore\)/);
+    });
+    it("an ImportCredential glob that matches our ids fails: meteofrance-*", () => {
+      foreign("x.service|||import:meteofrance-*", /x\.service \(ImportCredential meteofrance-\*\)/);
+    });
+    it("an ImportCredentialEx glob that matches our ids fails: oracle-*", () => {
+      foreign("x.service|||importex:oracle-*", /x\.service \(ImportCredentialEx oracle-\*\)/);
+    });
+    it("a .mount unit with keeper-key fails (every loaded unit type is read)", () => {
+      foreign("data.mount|||load:keeper-key", /data\.mount \(keeper-key\)/);
+    });
+    it("an unrelated unit with some other credential, or an unrelated glob, passes", () => {
+      assertOk(
+        run(repo, ["verify"], {
+          STUB_EXTRA_UNITS: "other.service|||load:its-own-secret,glob.service|||import:other-*",
+        }),
+      );
+    });
+    // ---- round 9
+    const r9ok = (extra: string): void => {
+      assertOk(run(repo, ["verify"], { STUB_EXTRA_UNITS: extra }));
+    };
+    it("r9: an INACTIVE unit (a timer or socket starts it later) that names the key fails", () => {
+      foreign(
+        "foo.service||inactive|load:meteofrance-apikey",
+        /foo\.service \(meteofrance-apikey\)/,
+      );
+    });
+    it("r9: a FAILED `[systemd-run]` unit that names the key fails (every ActiveState is scanned)", () => {
+      foreign(
+        "run-p9.service|[systemd-run] y|failed|load:meteofrance-apikey",
+        /run-p9\.service \(meteofrance-apikey\)/,
+      );
+    });
+    it("r9: a non-absolute LoadCredential path is a credential NAME looked up in the stores: (MF_KEY, meteofrance-apikey) fails", () => {
+      foreign(
+        "x.service|||load:MF_KEY:meteofrance-apikey",
+        /x\.service \(path meteofrance-apikey\)/,
+      );
+    });
+    it("r9: a path with `..` segments that resolves into the store fails", () => {
+      foreign(
+        "x.service|||load:x:/etc/foo/../credstore/./keeper-key",
+        /x\.service \(path \/etc\/foo\/\.\.\/credstore\/\.\/keeper-key\)/,
+      );
+    });
+    it("r9: a path into /usr/lib/credstore, /run/credstore or /run/credentials fails", () => {
+      for (const root of ["/usr/lib/credstore", "/run/credstore", "/run/credentials/foo.service"])
+        foreign(
+          `x.service|||load:x:${root}/anything`,
+          new RegExp(`x\\.service \\(path ${root.replace(/\//g, "\\/")}\\/anything\\)`),
+        );
+    });
+    it("r9: a path that is a PARENT of a credential store fails (/etc)", () => {
+      foreign(
+        "x.service|||load:x:/etc",
+        /x\.service \(path \/etc \(a parent of \/etc\/credstore\)\)/,
+      );
+    });
+    it("r9: a LoadCredentialEncrypted of our id, or of a path into the encrypted store, fails", () => {
+      foreign("y.service|||loadenc:meteofrance-apikey", /y\.service \(meteofrance-apikey\)/);
+      foreign(
+        "y.service|||loadenc:z:/etc/credstore.encrypted/z",
+        /y\.service \(path \/etc\/credstore\.encrypted\/z\)/,
+      );
+    });
+    it("r9: other paths pass: a sibling of the store, an unrelated file", () => {
+      r9ok("x.service|||load:y:/etc/credstore-other/y,z.service|||load:z:/var/lib/z");
+    });
+    it("r9: ImportCredential globs `*`, `?eeper-key` and `[jk]eeper-key` match keeper-key and fail; `keeper` matches nothing", () => {
+      for (const g of ["*", "?eeper-key", "[jk]eeper-key"])
+        foreign(
+          `x.service|||import:${g}`,
+          new RegExp(`x\\.service \\(ImportCredential ${g.replace(/[*?[\]]/g, "\\$&")}\\)`),
+        );
+      r9ok("x.service|||import:keeper");
+    });
+    it("r9: the foreign scan fails closed in its OWN words: an unreadable unit list, an unreadable property", () => {
+      failsWith(
+        { STUB_LISTUNITS_FAIL: "1" },
+        /a unit outside this system loads one of its credentials: \(the unit list could not be read\)/,
+      );
+      failsWith(
+        { STUB_PROP_FAIL_UNIT: "x.service", STUB_EXTRA_UNITS: "x.service|||load:y" },
+        /a unit outside this system loads one of its credentials: x\.service \(LoadCredential could not be read\)/,
+      );
+    });
+    it("r9: one of our credentials in the runtime directory of a unit outside the system fails (names only)", () => {
+      const dir = credDir("bar.service");
+      mkdirSync(dir, { recursive: true });
+      writeFileSync(join(dir, "meteofrance-apikey"), "x");
+      try {
+        failsWith(
+          {},
+          /a unit outside this system holds one of its credentials at runtime: bar\.service \(runtime credential meteofrance-apikey\)/,
+        );
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    });
+    it("r9: a foreign runtime directory with a credential of its own passes", () => {
+      const dir = credDir("bar.service");
+      mkdirSync(dir, { recursive: true });
+      writeFileSync(join(dir, "its-own-secret"), "x");
+      try {
+        assertOk(run(repo, ["verify"]));
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    });
+    it("r9: an ACTIVE recorder that names no credential, whose existing runtime directory cannot be listed, fails", () => {
+      withRecorder(SERVICE_TEXT, () => {
+        mkdirSync(credDir(REC), { recursive: true });
+        try {
+          failsWith(
+            { STUB_CRED_LS_FAIL: "1" },
+            /pow-display-recorder\.service: its runtime credentials cannot be listed/,
+          );
+        } finally {
+          rmSync(credDir(REC), { recursive: true, force: true });
+        }
+      });
+    });
+    it("r9: an ACTIVATING keeper with no runtime directory says so with its SubState, not `check /etc/credstore`", () => {
+      writeFileSync(keeperState(), "activating");
+      try {
+        const r = fails();
+        assert.match(
+          r.output,
+          /pow-keeper\.service: its runtime credential directory does not exist \(ActiveState activating, SubState auto-restart\)/,
+        );
+        assert.doesNotMatch(r.output, /pow-keeper\.service: [^\n]*is the file in \/etc\/credstore/);
+      } finally {
+        rmSync(keeperState(), { force: true });
+      }
+    });
+    it("r9: an ACTIVE checker whose runtime directory is gone says it lacks its credential, with the states", () => {
+      const dir = credDir("pow-oracle-key@b.service");
+      const f = join(dir, "oracle-signer-b-key");
+      const keep = readFileSync(f);
+      rmSync(dir, { recursive: true });
+      try {
+        failsWith(
+          {},
+          /pow-oracle-key@b\.service: its running process lacks credentials its unit names: oracle-signer-b-key \(ActiveState active, SubState running; its runtime directory does not exist/,
+        );
+      } finally {
+        mkdirSync(dir, { recursive: true });
+        writeFileSync(f, keep);
+      }
+    });
+    it("busctl unavailable fails (fail closed)", () => {
+      failsWith({ STUB_BUSCTL_FAIL: "1" }, /busctl failed|could not be read/);
+    });
+    it("an indented, spaced `ImportCredential = x` line in an installed unit is refused (the normalised text is checked)", () => {
+      const f = unit("pow-oracle-signer@.service");
+      withEdit(f, addToService("  ImportCredential = foo"), () => {
+        repo.stub("systemctl", ["daemon-reload"]);
+        const r = fails();
+        assert.match(
+          r.output,
+          /has an ImportCredential=, LoadCredentialEncrypted=, SetCredential=/,
+        );
+      });
+      repo.stub("systemctl", ["daemon-reload"]);
+      repo.stub("systemctl", ["restart", "pow-oracle-signer@a.service"]);
+      writeHealth(repo, "a");
+    });
+  });
+
   it("verify --market 7 prints each signer's cached observation (display only)", () => {
     const r = run(repo, ["verify", "--market", "7"]);
     assertOk(r);

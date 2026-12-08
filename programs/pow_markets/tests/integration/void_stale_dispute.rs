@@ -1,10 +1,13 @@
-//! SPEC v0.6 §4, §5.3, §5.4, §7.5 `void_stale_dispute()`, the ruling timeout of a disputed market,
+//! SPEC v0.13 §4, §5.3, §5.4, §7.5 `void_stale_dispute()`, the ruling timeout of a disputed market,
 //! and §8 invariants 1, 4, 6, 12, 13 and 14 around it.
 //!
-//! Written from the spec only. `void_stale_dispute` (anyone, status `Disputed`,
-//! `now > disputed_at + RULING_TIMEOUT`): the bond goes back to `Market.disputer` in full, the
-//! market becomes `Finalized` with outcome VOID, nothing else moves. `admin_resolve` works up to
-//! and including `disputed_at + RULING_TIMEOUT` and fails with `RulingTimeoutPassed` after it.
+//! Written from the spec (v0.13 decision) only. `void_stale_dispute` (anyone,
+//! status `Disputed`, `now > disputed_at + RULING_TIMEOUT`, not blocked by pause): the proposed
+//! result stands (`outcome = report_outcome`, YES or NO), the market becomes `Finalized`, and
+//! exactly `Market.dispute_bond` moves from the bond escrow to the treasury (`fee_vault`, PDA
+//! `["fees"]`); the disputer gets nothing back, the escrow stays open, nothing else moves.
+//! `admin_resolve` works up to and including `disputed_at + RULING_TIMEOUT` and fails with
+//! `RulingTimeoutPassed` after it. (v0.6 voided the market and returned the bond; the name is kept.)
 
 use crate::common::*;
 use borsh::BorshDeserialize;
@@ -12,6 +15,9 @@ use litesvm::types::TransactionResult;
 use solana_address::Address;
 use solana_keypair::Keypair;
 use solana_signer::Signer;
+
+/// What every disputer in this module starts with (the bond is 50 USDC).
+const D0: u64 = 70 * USDC;
 
 fn ctx(s: &str) -> String {
     format!("void_stale_dispute: {s}")
@@ -24,11 +30,11 @@ struct S {
     d: Wallet,
 }
 
-/// Seeded market, early-YES proposal at NOW, disputed by `d` (20 USDC) at NOW.
+/// Seeded market, early-YES proposal at NOW, disputed by `d` (70 USDC) at NOW.
 fn disputed_yes() -> S {
     let (mut env, mk, _) = Env::resolution_market();
     env.propose_yes_now(&mk);
-    let d = env.new_wallet(&mk, 20 * USDC);
+    let d = env.new_wallet(&mk, D0);
     env.dispute_ok(&d, &mk);
     S { env, mk, d }
 }
@@ -37,7 +43,7 @@ fn disputed_yes() -> S {
 fn disputed_no() -> S {
     let (mut env, mk, _) = Env::resolution_market();
     env.propose_no_at_end(&mk);
-    let d = env.new_wallet(&mk, 20 * USDC);
+    let d = env.new_wallet(&mk, D0);
     env.dispute_ok(&d, &mk);
     S { env, mk, d }
 }
@@ -48,7 +54,7 @@ impl S {
     }
 
     fn accounts(&self, caller: Address) -> VoidStaleAccounts {
-        VoidStaleAccounts::new(caller, &self.mk, self.d.usdc)
+        VoidStaleAccounts::new(caller, &self.mk)
     }
 
     fn send(&mut self, a: &VoidStaleAccounts, signers: &[&Keypair]) -> TransactionResult {
@@ -73,7 +79,7 @@ impl S {
         assert_eq!(
             &self.env.pool_snap(&self.mk),
             before,
-            "{name}: nothing changed"
+            "{name}: nothing changed (incl. the fee vault)"
         );
         assert_eq!(
             self.env.balance(&self.mk.bond_escrow),
@@ -96,13 +102,12 @@ impl S {
 fn void_stale_dispute_ix_layout_follows_the_spec() {
     let mk = MarketKeys::derive(7);
     let caller = Keypair::new().pubkey();
-    let du = Keypair::new().pubkey();
-    let ix = void_stale_dispute_ix(&VoidStaleAccounts::new(caller, &mk, du));
+    let ix = void_stale_dispute_ix(&VoidStaleAccounts::new(caller, &mk));
     assert_eq!(ix.program_id, PROGRAM_ID);
     assert_eq!(
         ix.data,
         ix_discriminator("void_stale_dispute").to_vec(),
-        "no arguments"
+        "no arguments; the name (and so the discriminator) is unchanged"
     );
     let keys: Vec<Address> = ix.accounts.iter().map(|m| m.pubkey).collect();
     assert_eq!(
@@ -112,13 +117,18 @@ fn void_stale_dispute_ix_layout_follows_the_spec() {
             config_pda().0,
             mk.market,
             bond_escrow_pda(&mk.market).0,
-            du,
+            fee_vault_pda().0,
             TOKEN_PROGRAM_ID
-        ]
+        ],
+        "v0.13: caller, config, market, bond_escrow, fee_vault, token_program"
     );
     assert!(ix.accounts[0].is_signer);
+    assert!(ix.accounts[2].is_writable, "market writable");
+    assert!(ix.accounts[3].is_writable, "bond_escrow writable");
+    assert!(ix.accounts[4].is_writable, "fee_vault writable");
     assert!(!ix.accounts[5].is_writable);
     assert_eq!(RULING_TIMEOUT, 7 * DAY);
+    assert_eq!(DISPUTE_BOND, 50_000_000, "devnet bond 50 powUSD (v0.13)");
 }
 
 // ---- check 2: clock boundary ----
@@ -156,22 +166,34 @@ fn at_and_before_the_ruling_deadline_fails_ruling_timeout_not_reached() {
 }
 
 #[test]
-fn one_second_after_the_ruling_deadline_voids_and_finalizes() {
-    for (name, setup) in [
-        ("disputed early YES", disputed_yes as fn() -> S),
-        ("disputed NO", disputed_no),
+fn one_second_after_the_ruling_deadline_the_proposal_stands_and_the_bond_is_forfeited() {
+    for (name, setup, proposal) in [
+        (
+            "disputed early YES",
+            disputed_yes as fn() -> S,
+            Outcome::Yes,
+        ),
+        ("disputed NO at window end", disputed_no, Outcome::No),
     ] {
         let mut s = setup();
         let before = s.env.market(&s.mk);
+        assert_eq!(before.report_outcome, Some(proposal), "{name}");
         let ruling = s.ruling();
         s.env.warp_to(ruling + 1);
         let du0 = s.env.balance(&s.d.usdc);
+        assert_eq!(du0, D0 - DISPUTE_BOND, "{name}: the bond left the disputer");
         let fv0 = s.env.fee_vault_balance();
+        let vault0 = s.env.balance(&s.mk.vault);
         let (mk, du) = (s.mk, s.d.usdc);
         s.env.void_stale_ok(&mk, du);
         let m = s.env.market(&mk);
         assert_eq!(m.status, MarketStatus::Finalized, "{name}");
-        assert_eq!(m.outcome, Some(Outcome::Void), "{name}");
+        assert_eq!(m.outcome, Some(proposal), "{name}: the proposal stands");
+        assert_ne!(
+            m.outcome,
+            Some(Outcome::Void),
+            "{name}: not VOID (v0.6 rule gone)"
+        );
         // Report fields, disputer, disputed_at stay as they are (history).
         assert_eq!(m.report_outcome, before.report_outcome, "{name}");
         assert_eq!(m.report_value_mm, before.report_value_mm, "{name}");
@@ -187,19 +209,36 @@ fn one_second_after_the_ruling_deadline_voids_and_finalizes() {
             "{name}: disputed_at kept"
         );
         assert_eq!(
+            m.dispute_bond, before.dispute_bond,
+            "{name}: bond field kept"
+        );
+        assert_eq!(
             (m.y, m.n, m.total_shares),
             (before.y, before.n, before.total_shares)
         );
-        // Bond back in full, never to the treasury (§8.12, §8.13).
-        assert_eq!(s.env.balance(&du), du0 + DISPUTE_BOND, "{name}");
+        // The bond goes to the treasury, nothing back to the disputer (§8.12, §8.13).
+        assert_eq!(
+            s.env.fee_vault_balance(),
+            fv0 + DISPUTE_BOND,
+            "{name}: treasury + bond"
+        );
+        assert_eq!(
+            s.env.balance(&du),
+            du0,
+            "{name}: disputer gets nothing back"
+        );
         assert_eq!(
             s.env.balance(&s.d.usdc),
-            20 * USDC,
-            "{name}: disputer whole again"
+            D0 - DISPUTE_BOND,
+            "{name}: the disputer lost exactly the bond"
         );
         assert_eq!(s.env.balance(&mk.bond_escrow), 0, "{name}: escrow empty");
         assert!(s.env.exists(&mk.bond_escrow), "{name}: escrow not closed");
-        assert_eq!(s.env.fee_vault_balance(), fv0, "{name}: treasury untouched");
+        assert_eq!(
+            s.env.balance(&mk.vault),
+            vault0,
+            "{name}: no vault USDC moves"
+        );
         s.env.check_invariants();
     }
 }
@@ -211,6 +250,7 @@ fn long_after_the_ruling_deadline_still_works() {
     s.env.warp_to(ruling + 365 * DAY);
     let (mk, du) = (s.mk, s.d.usdc);
     s.env.void_stale_ok(&mk, du);
+    assert_eq!(s.env.market(&mk).outcome, Some(Outcome::Yes));
 }
 
 // ---- interplay with admin_resolve (§4: exactly one way out at every moment, §8.14) ----
@@ -222,29 +262,35 @@ fn admin_resolve_after_void_stale_dispute_fails_invalid_state() {
     s.env.warp_to(ruling + 1);
     let (mk, du) = (s.mk, s.d.usdc);
     s.env.void_stale_ok(&mk, du);
-    let paid = s.env.balance(&du);
+    let disputer_after = s.env.balance(&du);
+    let fv = s.env.fee_vault_balance();
     for t in [ruling + 1, ruling + 30 * DAY] {
         s.env.warp_to(t);
         for o in [Outcome::Yes, Outcome::No, Outcome::Void] {
             let before = s.env.pool_snap(&mk);
             let r = s.env.try_admin_resolve(&mk, o, du);
-            // §7.5: "After it, admin_resolve fails with InvalidState (status is no longer
-            // Disputed)" (§7.4 check 2 comes before check 3).
+            // "After it, admin_resolve fails with InvalidState (status is no longer Disputed)"
+            // (§7.4 check 2 comes before check 3).
             assert_err(
                 &r,
                 "InvalidState",
                 &ctx(&format!(
-                    "admin_resolve({o:?}) after the void at +{}",
+                    "admin_resolve({o:?}) after the stale settlement at +{}",
                     t - ruling
                 )),
             );
             assert_eq!(s.env.pool_snap(&mk), before);
         }
     }
-    assert_eq!(s.env.balance(&du), paid, "bond paid out exactly once");
+    assert_eq!(
+        s.env.balance(&du),
+        disputer_after,
+        "the disputer gets nothing later"
+    );
+    assert_eq!(s.env.fee_vault_balance(), fv, "bond counted once");
     assert_eq!(
         s.env.market(&mk).outcome,
-        Some(Outcome::Void),
+        Some(Outcome::Yes),
         "outcome never changes"
     );
     s.env.check_invariants();
@@ -257,12 +303,13 @@ fn void_stale_dispute_twice_fails_invalid_state() {
     s.env.warp_to(ruling + 1);
     let (mk, du) = (s.mk, s.d.usdc);
     s.env.void_stale_ok(&mk, du);
-    let paid = s.env.balance(&du);
+    let fv = s.env.fee_vault_balance();
+    let disputer_after = s.env.balance(&du);
     for t in [ruling + 1, ruling + 2, ruling + 30 * DAY] {
         s.env.warp_to(t);
         let caller = s.env.funded_keypair();
         let before = s.env.pool_snap(&mk);
-        let r = s.env.try_void_stale(&mk, &caller, du);
+        let r = s.env.try_void_stale(&mk, &caller);
         assert_err(
             &r,
             "InvalidState",
@@ -270,12 +317,14 @@ fn void_stale_dispute_twice_fails_invalid_state() {
         );
         assert_eq!(s.env.pool_snap(&mk), before);
     }
-    assert_eq!(s.env.balance(&du), paid, "bond paid out exactly once");
+    assert_eq!(s.env.fee_vault_balance(), fv, "bond forfeited exactly once");
+    assert_eq!(s.env.balance(&du), disputer_after);
+    assert_eq!(s.env.market(&mk).outcome, Some(Outcome::No));
     s.env.check_invariants();
 }
 
 #[test]
-fn admin_resolve_one_second_after_the_ruling_deadline_fails_then_anyone_voids() {
+fn admin_resolve_one_second_after_the_ruling_deadline_fails_then_anyone_settles() {
     for o in [Outcome::Yes, Outcome::No, Outcome::Void] {
         let mut s = disputed_yes();
         let ruling = s.ruling();
@@ -292,6 +341,14 @@ fn admin_resolve_one_second_after_the_ruling_deadline_fails_then_anyone_voids() 
         assert_eq!(s.env.balance(&mk.bond_escrow), DISPUTE_BOND);
         s.env.check_invariants();
         s.env.void_stale_ok(&mk, du);
+        assert_eq!(s.env.market(&mk).outcome, Some(Outcome::Yes));
+        // Still refused afterwards (now only the status rule... and the timeout: either error).
+        let r = s.env.try_admin_resolve(&mk, o, du);
+        assert_err_any(
+            &r,
+            &["InvalidState", "RulingTimeoutPassed"],
+            &ctx(&format!("admin_resolve({o:?}) after the settlement")),
+        );
     }
 }
 
@@ -309,7 +366,7 @@ fn admin_resolve_exactly_at_the_ruling_deadline_works_and_blocks_void_stale_disp
         // Still at the deadline: InvalidState and RulingTimeoutNotReached both apply (§7.1).
         let caller = s.env.funded_keypair();
         let before = s.env.pool_snap(&mk);
-        let r = s.env.try_void_stale(&mk, &caller, du);
+        let r = s.env.try_void_stale(&mk, &caller);
         assert_err_any(
             &r,
             &["InvalidState", "RulingTimeoutNotReached"],
@@ -318,7 +375,7 @@ fn admin_resolve_exactly_at_the_ruling_deadline_works_and_blocks_void_stale_disp
         assert_eq!(s.env.pool_snap(&mk), before);
         // Past the deadline only the status rule is broken.
         s.env.warp_to(ruling + 1);
-        let r = s.env.try_void_stale(&mk, &caller, du);
+        let r = s.env.try_void_stale(&mk, &caller);
         assert_err(
             &r,
             "InvalidState",
@@ -343,22 +400,29 @@ fn works_while_paused() {
     let (mk, du) = (s.mk, s.d.usdc);
     s.env.void_stale_ok(&mk, du);
     assert!(s.env.config().paused, "still paused");
-    // A disputed NO, paused before the dispute; afterwards LPs exit and holders redeem, still paused.
+    assert_eq!(s.env.market(&mk).outcome, Some(Outcome::Yes));
+    // A disputed NO, paused before the dispute; afterwards LPs exit and holders redeem at NO, still
+    // paused.
     let (mut env, mk, admin) = Env::resolution_market();
     let t = env.new_wallet(&mk, 20 * USDC);
     env.do_buy(&t, &mk, Side::No, 5 * USDC, 0);
     env.set_paused(true);
     env.propose_no_at_end(&mk);
-    let d = env.new_wallet(&mk, 10 * USDC);
+    let d = env.new_wallet(&mk, D0);
     env.dispute_ok(&d, &mk);
     let ruling = env.ruling_deadline(&mk);
     env.warp_to(ruling + 1);
+    let fv = env.fee_vault_balance();
     env.void_stale_ok(&mk, d.usdc);
+    assert_eq!(env.fee_vault_balance(), fv + DISPUTE_BOND);
+    assert_eq!(env.market(&mk).outcome, Some(Outcome::No));
     let lp = env.balance(&admin.lp);
     assert!(lp > 0);
     env.do_remove(&admin, &mk, lp, 0, 0);
     env.redeem_all(&admin, &mk);
-    env.redeem_all(&t, &mk);
+    let no = env.balance(&t.no);
+    assert!(no > 0);
+    assert_eq!(env.redeem_all(&t, &mk), no, "NO pays 1 USDC unit per token");
     assert!(env.config().paused);
     env.check_invariants();
 }
@@ -375,10 +439,9 @@ fn not_callable_on_created_trading_or_proposed() {
         env.propose_yes_now(&mk);
         mk
     };
-    let anyone = env.new_wallet(&trading, 0);
     let end = env.market(&trading).window_end;
-    // Undisputed: Market.disputer is unset and the bond escrow does not exist, so an account-level
-    // failure may come first (§7.1); the only custom error allowed is InvalidState.
+    // Undisputed: the bond escrow does not exist, so an account-level failure may come first
+    // (§7.1); the only custom error allowed is InvalidState.
     for t in [
         NOW,
         NOW + RULING_TIMEOUT + 1,
@@ -393,15 +456,10 @@ fn not_callable_on_created_trading_or_proposed() {
         ] {
             let caller = env.funded_keypair();
             let before = env.pool_snap(&mk);
-            for du in [
-                anyone.usdc,
-                env.create_token_account(env.usdc_mint, Address::default(), 0),
-            ] {
-                let r = env.try_void_stale(&mk, &caller, du);
-                assert_fails_with_one_of(&r, &["InvalidState"], &ctx(&format!("{name} at {t}")));
-                assert_eq!(env.pool_snap(&mk), before, "{name}: unchanged");
-                assert!(!env.exists(&mk.bond_escrow), "{name}: no escrow created");
-            }
+            let r = env.try_void_stale(&mk, &caller);
+            assert_fails_with_one_of(&r, &["InvalidState"], &ctx(&format!("{name} at {t}")));
+            assert_eq!(env.pool_snap(&mk), before, "{name}: unchanged");
+            assert!(!env.exists(&mk.bond_escrow), "{name}: no escrow created");
         }
         env.check_invariants();
     }
@@ -418,7 +476,6 @@ fn not_callable_on_markets_finalized_by_finalize_or_void_market() {
     let end = env.market(&voided).window_end;
     env.warp_to(end + NO_DATA_TIMEOUT);
     env.void_ok(&voided);
-    let anyone = env.new_wallet(&fin, 0);
     for t in [
         end + NO_DATA_TIMEOUT,
         NOW + RULING_TIMEOUT + 1,
@@ -431,7 +488,7 @@ fn not_callable_on_markets_finalized_by_finalize_or_void_market() {
         ] {
             let caller = env.funded_keypair();
             let before = env.pool_snap(&mk);
-            let r = env.try_void_stale(&mk, &caller, anyone.usdc);
+            let r = env.try_void_stale(&mk, &caller);
             assert_fails_with_one_of(&r, &["InvalidState"], &ctx(name));
             assert_eq!(env.pool_snap(&mk), before, "{name}: unchanged");
         }
@@ -453,7 +510,7 @@ fn not_callable_on_a_market_finalized_by_admin_resolve() {
         // Before the ruling deadline two rules are broken (either error, §7.1).
         let caller = s.env.funded_keypair();
         let before = s.env.pool_snap(&mk);
-        let r = s.env.try_void_stale(&mk, &caller, du);
+        let r = s.env.try_void_stale(&mk, &caller);
         assert_err_any(
             &r,
             &["InvalidState", "RulingTimeoutNotReached"],
@@ -465,7 +522,7 @@ fn not_callable_on_a_market_finalized_by_admin_resolve() {
         // After it only InvalidState.
         for t in [ruling + 1, ruling + 30 * DAY] {
             s.env.warp_to(t);
-            let r = s.env.try_void_stale(&mk, &caller, du);
+            let r = s.env.try_void_stale(&mk, &caller);
             assert_err(
                 &r,
                 "InvalidState",
@@ -486,7 +543,7 @@ fn not_callable_on_a_market_finalized_by_admin_resolve() {
 // ---- anyone may call ----
 
 #[test]
-fn any_signer_can_call() {
+fn any_signer_can_call_and_gets_nothing() {
     for who in ["stranger", "admin", "disputer", "trader", "attacker"] {
         let mut s = disputed_yes();
         let trader = s.env.new_wallet(&s.mk, 10 * USDC);
@@ -504,20 +561,16 @@ fn any_signer_can_call() {
             let ix = system_transfer_ix(funder.pubkey(), caller.pubkey(), 1_000_000_000);
             assert_ok(&s.env.send(&[ix], &[&funder]), "fund attacker");
         }
-        let caller_usdc_before = if who == "trader" {
-            Some(s.env.balance(&trader.usdc))
-        } else {
-            None
-        };
+        let trader_before = s.env.balance(&trader.usdc);
         let (mk, du) = (s.mk, s.d.usdc);
+        // void_stale_ok_by checks the disputer's account is unchanged (also when it calls).
         s.env.void_stale_ok_by(&mk, &caller, du);
-        if let Some(b) = caller_usdc_before {
-            assert_eq!(
-                s.env.balance(&trader.usdc),
-                b,
-                "{who}: the caller gets nothing"
-            );
-        }
+        assert_eq!(
+            s.env.balance(&trader.usdc),
+            trader_before,
+            "{who}: the trader gets nothing"
+        );
+        assert_eq!(s.env.market(&mk).outcome, Some(Outcome::Yes), "{who}");
     }
 }
 
@@ -537,39 +590,47 @@ fn caller_must_sign() {
     s.env.void_stale_ok(&mk, d);
 }
 
-// ---- bond destination ----
+// ---- bond destination: the treasury PDA only ----
 
 #[test]
-fn bond_goes_to_the_disputer_in_full() {
-    let mut s = disputed_yes();
-    s.env.warp_to(s.ruling() + 1);
-    let du0 = s.env.balance(&s.d.usdc);
-    let fv0 = s.env.fee_vault_balance();
-    let (mk, du) = (s.mk, s.d.usdc);
-    s.env.void_stale_ok(&mk, du);
-    assert_eq!(s.env.balance(&du), du0 + DISPUTE_BOND);
-    assert_eq!(s.env.balance(&mk.bond_escrow), 0);
-    assert_eq!(
-        s.env.fee_vault_balance(),
-        fv0,
-        "§8.12: never touches the treasury"
-    );
+fn bond_goes_to_the_treasury_not_to_the_disputer() {
+    for (name, setup) in [
+        ("disputed early YES", disputed_yes as fn() -> S),
+        ("disputed NO", disputed_no),
+    ] {
+        let mut s = setup();
+        s.env.warp_to(s.ruling() + 1);
+        let du0 = s.env.balance(&s.d.usdc);
+        let fv0 = s.env.fee_vault_balance();
+        let (mk, du) = (s.mk, s.d.usdc);
+        s.env.void_stale_ok(&mk, du);
+        assert_eq!(
+            s.env.balance(&du),
+            du0,
+            "{name}: nothing back to the disputer"
+        );
+        assert_eq!(s.env.balance(&mk.bond_escrow), 0);
+        assert_eq!(
+            s.env.fee_vault_balance(),
+            fv0 + DISPUTE_BOND,
+            "{name}: §8.12 the treasury gains exactly the bond"
+        );
+        // The treasury can then withdraw it like any other forfeited bond.
+        let dest = s
+            .env
+            .create_token_account(s.env.usdc_mint, s.env.admin.pubkey(), 0);
+        let all = s.env.fee_vault_balance();
+        assert_ok(
+            &s.env.try_withdraw(all, dest),
+            "withdraw the forfeited bond",
+        );
+        assert_eq!(s.env.balance(&dest), all);
+        assert!(all >= DISPUTE_BOND);
+    }
 }
 
 #[test]
-fn bond_returned_to_any_usdc_account_of_the_disputer() {
-    let mut s = disputed_yes();
-    let second = s.env.create_token_account(s.env.usdc_mint, s.d.key(), 0);
-    s.env.warp_to(s.ruling() + 1);
-    let main = s.env.balance(&s.d.usdc);
-    let mk = s.mk;
-    s.env.void_stale_ok(&mk, second);
-    assert_eq!(s.env.balance(&second), DISPUTE_BOND);
-    assert_eq!(s.env.balance(&s.d.usdc), main);
-}
-
-#[test]
-fn wrong_disputer_usdc_fails() {
+fn wrong_fee_vault_fails() {
     let mut s = disputed_yes();
     s.env.warp_to(s.ruling() + 1);
     let caller = s.env.funded_keypair();
@@ -581,34 +642,57 @@ fn wrong_disputer_usdc_fails() {
         .create_token_account(s.env.usdc_mint, s.env.admin.pubkey(), 0);
     let attacker = s.env.new_wallet(&s.mk, 0);
     let other_mint = s.env.create_mint(TOKEN_PROGRAM_ID, 6);
-    let wrong_mint = s.env.create_token_account(other_mint, s.d.key(), 0);
-    let fake_mint = s.env.create_token_account(s.mk.yes_mint, s.d.key(), 0);
+    let wrong_mint = s.env.create_token_account(other_mint, config_pda().0, 0);
+    let yes_acc = s.env.create_token_account(s.mk.yes_mint, config_pda().0, 0);
+    // A fake treasury: a USDC account whose authority is the Config PDA, but not at ["fees"].
+    let fake_treasury = s
+        .env
+        .create_token_account(s.env.usdc_mint, config_pda().0, 0);
+    let disputer_second = s.env.create_token_account(s.env.usdc_mint, s.d.key(), 0);
     let watched = [
         caller_usdc,
         admin_usdc,
         attacker.usdc,
         wrong_mint,
-        fake_mint,
+        yes_acc,
+        fake_treasury,
+        disputer_second,
     ];
+    let du = s.d.usdc;
+    let vault = s.mk.vault;
+    let escrow = s.mk.bond_escrow;
     for (name, acc) in [
         ("the caller's own USDC", caller_usdc),
+        ("the disputer's own USDC", du),
+        ("a second USDC account of the disputer", disputer_second),
         ("admin's USDC", admin_usdc),
         ("attacker's USDC", attacker.usdc),
-        ("disputer's account of another mint", wrong_mint),
-        ("disputer's YES account", fake_mint),
-        ("fee vault", fee_vault_pda().0),
-        ("market vault", s.mk.vault),
-        ("bond escrow itself", s.mk.bond_escrow),
+        (
+            "fake treasury (USDC, authority Config, not the PDA)",
+            fake_treasury,
+        ),
+        ("Config-owned account of another mint", wrong_mint),
+        ("Config-owned YES account", yes_acc),
+        ("market vault", vault),
+        ("bond escrow itself", escrow),
+        ("Config account (not a token account)", config_pda().0),
+        ("a random empty address", Keypair::new().pubkey()),
     ] {
         let mut a = s.accounts(caller.pubkey());
-        a.disputer_usdc = acc;
+        a.fee_vault = acc;
         let before = s.env.pool_snap(&s.mk);
-        let du = s.env.balance(&s.d.usdc);
+        let du_before = s.env.balance(&du);
+        let vault_before = s.env.balance(&vault);
         let res = s.send(&a, &[&caller]);
-        s.rejected(res, None, name, &before, du);
+        s.rejected(res, None, name, &before, du_before);
         for x in watched {
             assert_eq!(s.env.balance(&x), 0, "{name}: nothing paid to {x}");
         }
+        assert_eq!(
+            s.env.balance(&vault),
+            vault_before,
+            "{name}: vault unchanged"
+        );
     }
     let (mk, du) = (s.mk, s.d.usdc);
     s.env.void_stale_ok_by(&mk, &caller, du);
@@ -622,7 +706,7 @@ fn other_account_checks() {
         let mk2 = s.env.create_market_default();
         s.env.seed_market(&mk2, 10 * USDC);
         s.env.propose_yes_now(&mk2);
-        let d2 = s.env.new_wallet(&mk2, 20 * USDC);
+        let d2 = s.env.new_wallet(&mk2, D0);
         s.env.dispute_ok(&d2, &mk2);
         (mk2, d2)
     };
@@ -634,7 +718,6 @@ fn other_account_checks() {
         .create_token_account(s.env.usdc_mint, s.mk.market, DISPUTE_BOND);
     let caller = s.env.funded_keypair();
     let mk = s.mk;
-    let od = other_d.usdc;
     type Edit = Box<dyn Fn(&mut VoidStaleAccounts)>;
     let cases: Vec<(&str, Edit)> = vec![
         (
@@ -650,12 +733,16 @@ fn other_account_checks() {
             Box::new(move |a| a.bond_escrow = mk.vault),
         ),
         (
-            "market = other disputed market, our disputer's account",
+            "bond_escrow = fee vault",
+            Box::new(|a| a.bond_escrow = fee_vault_pda().0),
+        ),
+        (
+            "market = other disputed market, our escrow",
             Box::new(move |a| a.market = other.market),
         ),
         (
-            "our market, other market's disputer account",
-            Box::new(move |a| a.disputer_usdc = od),
+            "fee_vault = the other market's bond escrow",
+            Box::new(move |a| a.fee_vault = other.bond_escrow),
         ),
         ("config = forged copy", Box::new(move |a| a.config = forged)),
         (
@@ -688,14 +775,16 @@ fn other_account_checks() {
     }
     let du = s.d.usdc;
     s.env.void_stale_ok_by(&mk, &caller, du);
-    // The other market is still disputed and voids on its own.
+    // The other market is still disputed and settles on its own.
     assert_eq!(s.env.market(&other).status, MarketStatus::Disputed);
-    s.env.void_stale_ok(&other, od);
+    s.env.void_stale_ok(&other, other_d.usdc);
+    assert_eq!(s.env.market(&other).outcome, Some(Outcome::Yes));
 }
 
 #[test]
-fn disputer_closed_usdc_account_can_be_recreated_by_anyone() {
-    // §7.5: "If the disputer closed their USDC account, anyone can create one for them first."
+fn works_even_if_the_disputer_closed_its_usdc_account() {
+    // v0.13: no disputer account is involved any more, so a closed disputer account cannot block
+    // the settlement (v0.6 needed one to be re-created first).
     let mut s = disputed_yes();
     let mk = s.mk;
     let kp = s.d.kp.insecure_clone();
@@ -709,27 +798,23 @@ fn disputer_closed_usdc_account_can_be_recreated_by_anyone() {
         &s.env.send(&[close], &[&kp]),
         "disputer closes its USDC account",
     );
+    assert!(!s.env.exists(&s.d.usdc));
     s.env.warp_to(s.ruling() + 1);
     let caller = s.env.funded_keypair();
-    let a = s.accounts(caller.pubkey());
-    let before = s.env.pool_snap(&mk);
-    let res = s.send(&a, &[&caller]);
-    assert_fails(&res, &ctx("closed disputer_usdc"));
-    assert_eq!(s.env.pool_snap(&mk), before);
-    assert_eq!(s.env.balance(&mk.bond_escrow), DISPUTE_BOND);
-    let helper = s.env.funded_keypair();
-    let fresh = Keypair::new();
-    let rent = token_account_rent(&s.env);
-    let ixs = [
-        system_create_account_ix(helper.pubkey(), fresh.pubkey(), rent, 165, TOKEN_PROGRAM_ID),
-        spl_initialize_account3_ix(fresh.pubkey(), s.env.usdc_mint, s.d.key()),
-    ];
+    let fv = s.env.fee_vault_balance();
     assert_ok(
-        &s.env.send(&ixs, &[&helper, &fresh]),
-        "third party creates the account",
+        &s.env.try_void_stale(&mk, &caller),
+        "closed disputer account",
     );
-    s.env.void_stale_ok_by(&mk, &caller, fresh.pubkey());
-    assert_eq!(s.env.balance(&fresh.pubkey()), DISPUTE_BOND);
+    assert_eq!(s.env.fee_vault_balance(), fv + DISPUTE_BOND);
+    assert_eq!(s.env.balance(&mk.bond_escrow), 0);
+    assert_eq!(s.env.market(&mk).outcome, Some(Outcome::Yes));
+    assert_eq!(s.env.market(&mk).status, MarketStatus::Finalized);
+    assert!(
+        !s.env.exists(&s.d.usdc),
+        "nothing re-created for the disputer"
+    );
+    s.env.check_invariants();
 }
 
 #[test]
@@ -751,85 +836,87 @@ fn donation_into_the_bond_escrow_stays_and_exactly_the_bond_moves() {
         3 * USDC,
         "the donation stays"
     );
-    assert_eq!(s.env.balance(&du), 20 * USDC);
-    assert_eq!(s.env.fee_vault_balance(), fv);
+    assert_eq!(s.env.balance(&du), D0 - DISPUTE_BOND);
+    assert_eq!(
+        s.env.fee_vault_balance(),
+        fv + DISPUTE_BOND,
+        "exactly the bond, not the donation"
+    );
     s.env.check_solvency_relaxed();
 }
 
-// ---- solvency and VOID payouts (§8.1, §8.4) ----
+// ---- solvency and payouts at the proposed outcome (§8.1, §8.4) ----
 
 #[test]
-fn solvent_afterwards_and_redeem_pays_half_per_token_and_drains_correctly() {
-    let (mut env, mk, admin) = Env::resolution_market();
-    let a = env.new_wallet(&mk, 50 * USDC);
-    let b = env.new_wallet(&mk, 50 * USDC);
-    let c = env.new_wallet(&mk, 50 * USDC);
-    env.do_buy(&a, &mk, Side::Yes, 7 * USDC + 3, 0);
-    env.do_buy(&b, &mk, Side::No, 11 * USDC + 1, 0);
-    env.do_mint_set(&c, &mk, 5 * USDC + 1);
-    env.do_buy(&c, &mk, Side::Yes, 1_234_567, 0);
-    // An odd YES-only and an odd NO-only balance, plus a mixed one (floor per side, §2).
-    let lp_user = env.new_wallet(&mk, 30 * USDC);
-    env.do_add(&lp_user, &mk, 9 * USDC + 7, 0, u64::MAX, u64::MAX);
-    env.propose_yes_now(&mk);
-    let d = env.new_wallet(&mk, 10 * USDC);
-    env.dispute_ok(&d, &mk);
-    let vault_before = env.balance(&mk.vault);
-    let yes_before = env.supply(&mk.yes_mint);
-    let no_before = env.supply(&mk.no_mint);
-    let ruling = env.ruling_deadline(&mk);
-    env.warp_to(ruling + 1);
-    env.void_stale_ok(&mk, d.usdc);
-    // §8.1 (v0.6): vault == outstanding sets right after it; nothing moved.
-    let vault = env.balance(&mk.vault);
-    assert_eq!(vault, vault_before, "no vault USDC moves");
-    assert_eq!(env.supply(&mk.yes_mint), yes_before, "no YES moves");
-    assert_eq!(env.supply(&mk.no_mint), no_before, "no NO moves");
-    assert_eq!(vault, env.supply(&mk.yes_mint));
-    assert_eq!(vault, env.supply(&mk.no_mint));
-    env.check_invariants();
-    // LPs exit (allowed in every status but Created), then everyone redeems at VOID.
-    for w in [&lp_user, &admin] {
-        let lp = env.balance(&w.lp);
-        if lp > 0 && env.quote_remove_now(&mk, lp).is_some() {
-            env.do_remove(w, &mk, lp, 0, 0);
+fn solvent_afterwards_and_redeem_pays_the_proposed_outcome_not_50_50() {
+    for proposal in [Outcome::Yes, Outcome::No] {
+        let (mut env, mk, admin) = Env::resolution_market();
+        let a = env.new_wallet(&mk, 50 * USDC);
+        let b = env.new_wallet(&mk, 50 * USDC);
+        let c = env.new_wallet(&mk, 50 * USDC);
+        env.do_buy(&a, &mk, Side::Yes, 7 * USDC + 3, 0);
+        env.do_buy(&b, &mk, Side::No, 11 * USDC + 1, 0);
+        env.do_mint_set(&c, &mk, 5 * USDC + 1);
+        env.do_buy(&c, &mk, Side::Yes, 1_234_567, 0);
+        let lp_user = env.new_wallet(&mk, 30 * USDC);
+        env.do_add(&lp_user, &mk, 9 * USDC + 7, 0, u64::MAX, u64::MAX);
+        match proposal {
+            Outcome::Yes => {
+                env.propose_yes_now(&mk);
+            }
+            _ => {
+                env.propose_no_at_end(&mk);
+            }
         }
-    }
-    let mut paid = 0u64;
-    for w in [&a, &b, &c, &lp_user, &admin, &d] {
-        let (y, n) = (env.balance(&w.yes), env.balance(&w.no));
-        if y == 0 && n == 0 {
-            continue;
-        }
-        // Redeem in two parts with odd amounts where possible: each part pays floor/2 per side.
-        let (y1, n1) = ((y / 3) | 1, (n / 3) | 1);
-        let (y1, n1) = (y1.min(y), n1.min(n));
-        if y1 > 0 || n1 > 0 {
-            let p = env.redeem_ok(w, &mk, y1, n1);
-            assert_eq!(p, y1 / 2 + n1 / 2, "VOID payout floor(yes/2) + floor(no/2)");
-            paid += p;
-        }
-        let (y2, n2) = (env.balance(&w.yes), env.balance(&w.no));
-        if y2 > 0 || n2 > 0 {
-            let p = env.redeem_ok(w, &mk, y2, n2);
-            assert_eq!(p, y2 / 2 + n2 / 2);
-            paid += p;
-        }
+        let d = env.new_wallet(&mk, D0);
+        env.dispute_ok(&d, &mk);
+        let vault_before = env.balance(&mk.vault);
+        let yes_before = env.supply(&mk.yes_mint);
+        let no_before = env.supply(&mk.no_mint);
+        let ruling = env.ruling_deadline(&mk);
+        env.warp_to(ruling + 1);
+        env.void_stale_ok(&mk, d.usdc);
+        assert_eq!(env.market(&mk).outcome, Some(proposal));
+        // §8.1: vault == outstanding sets right after it; nothing moved.
+        let vault = env.balance(&mk.vault);
+        assert_eq!(vault, vault_before, "no vault USDC moves");
+        assert_eq!(env.supply(&mk.yes_mint), yes_before, "no YES moves");
+        assert_eq!(env.supply(&mk.no_mint), no_before, "no NO moves");
+        assert_eq!(vault, env.supply(&mk.yes_mint));
+        assert_eq!(vault, env.supply(&mk.no_mint));
         env.check_invariants();
-        assert_eq!(env.balance(&w.yes), 0);
-        assert_eq!(env.balance(&w.no), 0);
+        // LPs exit, then everyone redeems at the proposed outcome: winners 1 per token, losers 0.
+        for w in [&lp_user, &admin] {
+            let lp = env.balance(&w.lp);
+            if lp > 0 && env.quote_remove_now(&mk, lp).is_some() {
+                env.do_remove(w, &mk, lp, 0, 0);
+            }
+        }
+        let mut paid = 0u64;
+        for w in [&a, &b, &c, &lp_user, &admin, &d] {
+            let (y, n) = (env.balance(&w.yes), env.balance(&w.no));
+            if y == 0 && n == 0 {
+                continue;
+            }
+            let p = env.redeem_ok(w, &mk, y, n);
+            let expected = if proposal == Outcome::Yes { y } else { n };
+            assert_eq!(
+                p, expected,
+                "{proposal:?}: winner tokens pay 1, losers 0 (not 50/50)"
+            );
+            paid += p;
+            env.check_invariants();
+        }
+        let left = env.balance(&mk.vault);
+        assert_eq!(left, vault - paid);
+        let winning = if proposal == Outcome::Yes {
+            env.supply(&mk.yes_mint)
+        } else {
+            env.supply(&mk.no_mint)
+        };
+        assert_eq!(left, winning, "§8.4 vault == the winning supply still out");
+        env.check_invariants();
     }
-    // Drained correctly: the vault paid exactly the sum and still covers what remains (the locked
-    // pool share), §8.4.
-    let left = env.balance(&mk.vault);
-    assert_eq!(left, vault - paid);
-    let (ry, rn) = (env.supply(&mk.yes_mint), env.supply(&mk.no_mint));
-    assert!(
-        left >= (ry + rn) / 2,
-        "vault {left} covers floor(({ry} + {rn}) / 2)"
-    );
-    assert!(paid <= vault);
-    env.check_invariants();
 }
 
 // ---- check 2 arithmetic: MathError ----
@@ -849,7 +936,7 @@ fn ruling_deadline_overflow_fails_math_error() {
     let (mk, du) = (s.mk, s.d.usdc);
     let caller = s.env.funded_keypair();
     let before = s.env.pool_snap(&mk);
-    let r = s.env.try_void_stale(&mk, &caller, du);
+    let r = s.env.try_void_stale(&mk, &caller);
     assert_err(&r, "MathError", &ctx("disputed_at near i64::MAX"));
     assert_eq!(s.env.pool_snap(&mk), before);
     let r = s.env.try_admin_resolve(&mk, Outcome::Void, du);
@@ -871,9 +958,10 @@ fn every_second_around_the_deadline_has_exactly_one_way_out() {
         let (mk, du) = (s.mk, s.d.usdc);
         let caller = s.env.funded_keypair();
         if off <= 0 {
-            let r = s.env.try_void_stale(&mk, &caller, du);
+            let r = s.env.try_void_stale(&mk, &caller);
             assert_err(&r, "RulingTimeoutNotReached", &ctx(&format!("at {off:+}")));
             s.env.admin_resolve_ok(&mk, Outcome::Void, du);
+            assert_eq!(s.env.balance(&du), D0, "VOID overturns: bond back once");
         } else {
             let r = s.env.try_admin_resolve(&mk, Outcome::Void, du);
             assert_err(
@@ -882,13 +970,14 @@ fn every_second_around_the_deadline_has_exactly_one_way_out() {
                 &format!("admin_resolve at {off:+}"),
             );
             s.env.void_stale_ok_by(&mk, &caller, du);
+            assert_eq!(
+                s.env.balance(&du),
+                D0 - DISPUTE_BOND,
+                "stale settlement: the bond is forfeited"
+            );
+            assert_eq!(s.env.market(&mk).outcome, Some(Outcome::Yes));
         }
         assert_eq!(s.env.market(&mk).status, MarketStatus::Finalized);
-        assert_eq!(
-            s.env.balance(&du),
-            20 * USDC,
-            "bond back once (VOID overturns)"
-        );
     }
 }
 
@@ -902,7 +991,7 @@ fn disputed_at_last_second() -> (S, i64, i64) {
     env.propose_yes_now(&mk);
     let dd = env.market(&mk).dispute_deadline;
     env.warp_to(dd - 1);
-    let d = env.new_wallet(&mk, 20 * USDC);
+    let d = env.new_wallet(&mk, D0);
     env.dispute_ok(&d, &mk);
     let m = env.market(&mk);
     assert_eq!(m.dispute_deadline, m.proposed_at + DISPUTE_WINDOW);
@@ -972,8 +1061,10 @@ fn ruling_deadline_counts_from_disputed_at_not_from_proposed_at() {
         let (mut s, _, disputed_at) = disputed_at_last_second();
         s.env.warp_to(disputed_at + RULING_TIMEOUT + 1);
         let (mk, du) = (s.mk, s.d.usdc);
+        let fv = s.env.fee_vault_balance();
         s.env.void_stale_ok(&mk, du);
-        assert_eq!(s.env.balance(&du), 20 * USDC, "bond back in full");
+        assert_eq!(s.env.balance(&du), D0 - DISPUTE_BOND, "bond forfeited");
+        assert_eq!(s.env.fee_vault_balance(), fv + DISPUTE_BOND);
     }
     //     ... and admin_resolve is refused.
     for o in [Outcome::Yes, Outcome::No, Outcome::Void] {
@@ -995,16 +1086,67 @@ fn ruling_deadline_counts_from_disputed_at_not_from_proposed_at() {
     }
 }
 
-// ---- security regressions documenting current, approved behaviour (SPEC §5.5) ----
+// ---- old bonds: a market keeps the bond it copied at creation (§7.8) ----
 
 #[test]
-fn security_regression_documents_current_owner_approved_behaviour_profitable_stale_dispute() {
-    // SPEC §5.5 "Open risk: profitable stale disputes while the admin is absent". This is NOT a
-    // bug fix: it pins today's accepted behaviour so any change to it is a deliberate spec change
-    // (open decision D2). The admin never acts in this test.
+fn market_created_under_the_old_bond_settles_its_own_bond_to_the_treasury() {
+    let mut env = Env::ready();
+    env.set_dispute_bond(OLD_DISPUTE_BOND);
+    let old = env.create_market_default();
+    env.seed_market(&old, 100 * USDC);
+    env.set_dispute_bond(DISPUTE_BOND);
+    let new = env.create_market_default();
+    env.seed_market(&new, 100 * USDC);
+    assert_eq!(env.market(&old).dispute_bond, OLD_DISPUTE_BOND);
+    assert_eq!(env.market(&new).dispute_bond, DISPUTE_BOND);
+    env.propose_yes_now(&old);
+    env.propose_yes_now(&new);
+    let d_old = env.new_wallet(&old, D0);
+    let d_new = env.new_wallet(&new, D0);
+    env.dispute_ok(&d_old, &old);
+    env.dispute_ok(&d_new, &new);
+    assert_eq!(
+        env.balance(&old.bond_escrow),
+        OLD_DISPUTE_BOND,
+        "old market escrows 5"
+    );
+    assert_eq!(
+        env.balance(&new.bond_escrow),
+        DISPUTE_BOND,
+        "new market escrows 50"
+    );
+    assert_eq!(env.balance(&d_old.usdc), D0 - OLD_DISPUTE_BOND);
+    assert_eq!(env.balance(&d_new.usdc), D0 - DISPUTE_BOND);
+    env.warp_to(env.ruling_deadline(&old).max(env.ruling_deadline(&new)) + 1);
+    let fv = env.fee_vault_balance();
+    env.void_stale_ok(&old, d_old.usdc);
+    assert_eq!(
+        env.fee_vault_balance(),
+        fv + OLD_DISPUTE_BOND,
+        "exactly the old market's 5 USDC to the treasury"
+    );
+    assert_eq!(env.balance(&old.bond_escrow), 0);
+    env.void_stale_ok(&new, d_new.usdc);
+    assert_eq!(
+        env.fee_vault_balance(),
+        fv + OLD_DISPUTE_BOND + DISPUTE_BOND
+    );
+    assert_eq!(env.balance(&d_old.usdc), D0 - OLD_DISPUTE_BOND);
+    assert_eq!(env.balance(&d_new.usdc), D0 - DISPUTE_BOND);
+    env.check_invariants();
+}
+
+// ---- security regression: stale disputes no longer pay (SPEC §5.5 open risk, closed in v0.13) ----
+
+#[test]
+fn regression_stale_dispute_of_a_correct_proposal_is_not_profitable() {
+    // SPEC §5.5 "profitable stale disputes while the admin is absent": under v0.6 an attacker who
+    // held the losing side disputed a correct proposal, waited out RULING_TIMEOUT, voided the
+    // market, got the bond back and redeemed the losing tokens at 0.5. v0.13 closes it: the proposal
+    // stands and the bond is forfeited. This test fails on the v0.6 program. The admin never acts.
     let (mut env, mk, _seeder) = Env::resolution_market();
     let honest = env.new_wallet(&mk, 50 * USDC);
-    let attacker = env.new_wallet(&mk, 50 * USDC);
+    let attacker = env.new_wallet(&mk, 100 * USDC);
     env.do_buy(&honest, &mk, Side::Yes, 10 * USDC, 0);
     let start = env.balance(&attacker.usdc);
     // The attacker takes the side that will lose, before the proposal.
@@ -1014,52 +1156,47 @@ fn security_regression_documents_current_owner_approved_behaviour_profitable_sta
     let no = env.balance(&attacker.no);
     let yes = env.balance(&honest.yes);
     assert!(no > 0 && yes > 0);
-    assert_eq!(env.balance(&attacker.yes), 0);
-    assert_eq!(env.balance(&honest.no), 0);
-    // A correct early YES (value_mm = threshold_mm, observed now).
+    // A correct early YES.
     let report = env.propose_yes_now(&mk);
     assert!(report.value_mm >= env.market(&mk).threshold_mm);
     // The attacker disputes it.
     let before_dispute = env.balance(&attacker.usdc);
     env.dispute_ok(&attacker, &mk);
     assert_eq!(env.balance(&attacker.usdc), before_dispute - DISPUTE_BOND);
-    // Admin absent: 7 days and 1 second pass, the attacker voids the market itself.
+    // Admin absent: 7 days and 1 second pass, the attacker settles the market itself.
     let disputed_at = env.market(&mk).disputed_at;
     env.warp_to(disputed_at + RULING_TIMEOUT + 1);
     let fv = env.fee_vault_balance();
     let attacker_signer = attacker.kp.insecure_clone();
     env.void_stale_ok_by(&mk, &attacker_signer, attacker.usdc);
-    assert_eq!(env.market(&mk).outcome, Some(Outcome::Void));
-    // Bond refunded in full; nothing to the treasury.
+    assert_eq!(
+        env.market(&mk).outcome,
+        Some(Outcome::Yes),
+        "the correct proposal stands, not VOID"
+    );
     assert_eq!(
         env.balance(&attacker.usdc),
-        before_dispute,
-        "bond refunded in full"
+        before_dispute - DISPUTE_BOND,
+        "no refund: the bond is lost"
     );
-    assert_eq!(env.fee_vault_balance(), fv);
-    // The losing NO tokens redeem at 0.5 USDC each (floor), instead of 0 under the correct YES.
-    let before_redeem = env.balance(&attacker.usdc);
+    assert_eq!(
+        env.fee_vault_balance(),
+        fv + DISPUTE_BOND,
+        "bond to the treasury"
+    );
+    // The losing NO tokens pay nothing.
     let paid = env.redeem_ok(&attacker, &mk, 0, no);
-    assert_eq!(paid, no / 2);
-    assert_eq!(env.balance(&attacker.usdc), before_redeem + no / 2);
+    assert_eq!(paid, 0, "losing side pays 0");
     assert_eq!(
         env.balance(&attacker.usdc),
-        start - spent + no / 2,
-        "attacker: only the NO purchase was spent; the bond cost nothing"
+        start - spent - DISPUTE_BOND,
+        "attacker: lost the NO purchase and the bond"
     );
-    assert!(
-        no / 2 > 0,
-        "gain over the correct outcome (NO pays 0 and an upheld bond is forfeited)"
-    );
-    // The holders of the correct side get only half.
+    // The holders of the correct side get paid in full.
     let h0 = env.balance(&honest.usdc);
     let paid_yes = env.redeem_ok(&honest, &mk, yes, 0);
-    assert_eq!(paid_yes, yes / 2);
-    assert_eq!(env.balance(&honest.usdc), h0 + yes / 2);
-    assert!(
-        yes / 2 < yes,
-        "YES holders lose against the correct outcome"
-    );
+    assert_eq!(paid_yes, yes, "YES pays 1 per token");
+    assert_eq!(env.balance(&honest.usdc), h0 + yes);
     env.check_invariants();
 }
 
@@ -1074,7 +1211,7 @@ fn long_window_disputed_early_yes() -> S {
     let mk = env.create_market_args(&args);
     env.seed_market(&mk, 100 * USDC);
     env.propose_yes_now(&mk);
-    let d = env.new_wallet(&mk, 20 * USDC);
+    let d = env.new_wallet(&mk, D0);
     env.dispute_ok(&d, &mk);
     let m = env.market(&mk);
     assert_eq!(m.window_end, m.disputed_at + RULING_TIMEOUT + 86_400);
@@ -1105,7 +1242,8 @@ fn security_regression_documents_current_owner_approved_behaviour_no_unreachable
         assert_eq!(s.env.balance(&mk.bond_escrow), DISPUTE_BOND);
         s.env.check_invariants();
     }
-    // At window_end: NO is refused because the ruling deadline has passed; anyone then voids.
+    // At window_end: NO is refused because the ruling deadline has passed; anyone then settles
+    // at the proposed YES (v0.13).
     {
         let mut s = long_window_disputed_early_yes();
         let end = s.env.market(&s.mk).window_end;
@@ -1117,7 +1255,7 @@ fn security_regression_documents_current_owner_approved_behaviour_no_unreachable
         assert_eq!(s.env.pool_snap(&mk), before);
         assert_eq!(s.env.balance(&mk.bond_escrow), DISPUTE_BOND);
         s.env.void_stale_ok(&mk, du);
-        assert_eq!(s.env.market(&mk).outcome, Some(Outcome::Void));
+        assert_eq!(s.env.market(&mk).outcome, Some(Outcome::Yes));
     }
     // No second at which NO succeeds, around the deadline and around window_end.
     {

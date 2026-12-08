@@ -12,10 +12,17 @@ import {
   writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
+import { parserFor } from "../adapter.ts";
 import type { Archive } from "../archive.ts";
 import { wallSeconds, windowDays } from "../days.ts";
-import { lwdSmetFile, resolveAnchor, swobHourId } from "../depth-snapshots.ts";
+import {
+  lwdSmetFile,
+  meteofranceObsUrlDate,
+  resolveAnchor,
+  swobHourId,
+} from "../depth-snapshots.ts";
 import type { Snapshot } from "../depth-snapshots.ts";
+import { meteofranceObsRoundFor } from "../meteofrance-round.ts";
 import type { PinStore } from "../pins.ts";
 import { finalSeenAt, FINAL_KEEP_MS } from "../prune.ts";
 import { bcAswsExtract, decodeBody } from "../depth-readers.ts";
@@ -76,6 +83,10 @@ export function depthFileName(entry: SourceEntry, url: string): string | null {
   if (network === "avalanche-canada")
     return `avalanche-canada-${entry.station?.station_id ?? ""}.json`;
   if (network === "bc-asws") return `bc-asws-${entry.station?.station_id ?? ""}.csv`;
+  if (network === "meteofrance-obs") {
+    const hour = meteofranceObsUrlDate(url);
+    return hour === null ? null : `mfobs_${hour.replace(/[-:]/g, "").slice(0, 11)}.json`;
+  }
   if (network === "jma-amedas") {
     const id = /(\d{8}_\d{2})\.json/.exec(url)?.[1];
     return id === undefined ? null : `${id}.json`;
@@ -106,11 +117,41 @@ function writeDepthEvidence(
     l.push(r);
     rounds.set(r.slot_ms, l);
   }
+  if (i.entry.station?.network === "meteofrance-obs")
+    // §20.22 ruling 10: a slot whose every call failed with no response has an attempt but no row; its round is
+    // still the accepted answers of the day (finality follows the slot)
+    for (const slot of i.archive.attemptSlots(i.entry.id))
+      if (!rounds.has(slot) && slot >= i.sinceMs) rounds.set(slot, []);
   const snaps: Snapshot[] = [];
-  for (const [, rows] of [...rounds.entries()].sort((a, b) => a[0] - b[0])) {
-    const first = rows[0];
+  for (const [slot, slotRows] of [...rounds.entries()].sort((a, b) => a[0] - b[0])) {
+    // §20.22 ruling 12: a Meteo-France round is exactly the accepted answers it used (some from an earlier slot of
+    // the day, sss-null bodies included; failed or refused calls excluded), not the rows of its slot
+    let rows = slotRows;
+    let first = slotRows[0];
+    if (i.entry.station?.network === "meteofrance-obs") {
+      const urls = (parserFor(i.entry)?.requests(i.entry, "", "", slot) ?? []).map((q) => q.url);
+      const round = meteofranceObsRoundFor(
+        i.archive,
+        i.entry.id,
+        i.entry.station.station_id,
+        i.entry.day.tz,
+        slot,
+        urls,
+      );
+      rows = round.members.map((m) => m.row);
+      first = round.first?.row;
+    }
     const depth = first?.parse?.ok === true ? first.parse.depth : undefined;
-    if (first === undefined || depth === undefined || rows.some((r) => r.clock_ok === false))
+    // defence in depth: a slot with a bad clock check (the row that carries the parse, or any member) is never a
+    // snapshot. For Meteo-France a slot whose clock check failed at any read, including the reads after the last call
+    // (the service writes it to the slot's attempts, round 5), gets no `first` from meteofranceObsRoundFor, so the
+    // line above already skipped it; these checks protect the other depth networks (§20.22 rounds 3 and 5)
+    if (
+      first === undefined ||
+      first.clock_ok === false ||
+      depth === undefined ||
+      rows.some((r) => r.clock_ok === false)
+    )
       continue;
     for (const r of rows) {
       const name = depthFileName(i.entry, r.url);

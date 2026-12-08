@@ -5,6 +5,12 @@
 import { chmodSync, existsSync, readdirSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { isParserDrift, parserFor } from "../adapter.ts";
+import { meteofranceObsRoundFor, meteofranceObsRoundInput } from "../meteofrance-round.ts";
+import {
+  meteofranceObsClassify,
+  meteofranceObsSlotIsFinal,
+  meteofranceObsUrlHour,
+} from "../depth-snapshots.ts";
 import type { Parser, RawResponse } from "../adapter.ts";
 import type { Archive } from "../archive.ts";
 import type { Fetcher } from "../fetch.ts";
@@ -20,6 +26,7 @@ import {
   nwacLatestSlotToday,
   tawesLatestSlot,
   NO_DATA_TIMEOUT_MS,
+  usesTwoSlots,
 } from "../schedule.ts";
 import type { ScheduleCtx, UpdateWindow } from "../schedule.ts";
 import { BACKUP_GRACE_MS, lockTimeMs, observe } from "../settle.ts";
@@ -37,6 +44,7 @@ import type { SignerSettings } from "./settings.ts";
 import { judgeProposal, mismatchAlert } from "./watcher.ts";
 
 const DAY_MS = 86_400_000;
+const HOUR_MS = 3_600_000;
 const MISSED_SLOT_MS = 900_000; // 15 min
 const WATCH_EVERY_MS = 600_000;
 const CONFIRM_MS = 600_000; // pins.ts CONFIRM_MS: a rolling value needs 10 min of slot time
@@ -114,6 +122,8 @@ export interface ServiceDeps {
   ownPubkey: PublicKey;
   wallNow: () => number;
   log: (msg: string, fields?: Record<string, unknown>) => void;
+  /** §20.22 ruling 11 (tests): a uniform number in [0, 1) for the random start delay of a Meteo-France slot. */
+  random?: () => number;
 }
 export interface SignerService {
   handlers: IpcHandlers;
@@ -130,10 +140,25 @@ export interface SignerService {
 interface SrcState {
   src: SourceEntry;
   parser: Parser;
-  lastSlot: number | null; // the last slot that was processed (fetched, failed or marked as a gap)
+  /**
+   * The last slot that was decided: fetched, failed or marked as a gap. For a Meteo-France source it is set when the
+   * slot is DECIDED, before its round has run (the round waits for its random start in mfoPending, inside the lane).
+   */
+  lastSlot: number | null;
   consecutiveFailures: number;
   lastOkMs: number | null;
   failing: boolean;
+  /**
+   * §20.22 ruling 11: a Meteo-France round waiting for its random start (slot + 0-60 s). `prev` is the slot before it
+   * (the start of the gap if every call of the round fails), null at a first start.
+   */
+  mfoPending?: { slot: number; startAt: number; prev: number | null } | null;
+  /** The UTC day of the last final round whose every asked hour answered `early` (station_silent), else null. */
+  mfoEarlyDay?: string | null;
+  /** True once the restart check of an interrupted round has run for this source in this process. */
+  mfoResumed?: boolean;
+  /** Decided ONCE per process (§20.22 round 4): the slot a restart can still complete, and the older interrupted slots. */
+  mfoStart?: { open: number | null; late: number[] };
 }
 interface CachedMarket {
   address: PublicKey;
@@ -148,6 +173,14 @@ export const NWAC_CAP_MAX = 2;
 export const NWAC_CAP_WINDOW_MS = 3_600_000;
 /** §20.20: at most this many geosphere-tawes attempts per source in that window (one round an hour, 1 request). */
 export const TAWES_CAP_MAX = 3;
+
+/**
+ * §20.22: at most this many Meteo-France calls per source in this window (one rolling hour), per client. A round is at
+ * most 5 calls (one per hour of the anchor window, each URL once per slot), so the cap leaves room for a restart
+ * inside the hour and still ends a restart loop. The two slots are two hours apart, so each has its own window.
+ */
+export const MFO_CAP_MAX = 10;
+export const MFO_CAP_WINDOW_MS = 3_600_000;
 
 const isoDay = (ms: number): string => new Date(ms).toISOString().slice(0, 10);
 
@@ -171,6 +204,8 @@ export function createSignerService(d: ServiceDeps): SignerService {
     for (const r of archive.listFetches(src.id))
       last = Math.max(last ?? 0, r.slot_ms ?? r.fetched_at_ms);
     for (const g of archive.gaps(src.id)) last = Math.max(last ?? 0, g.to_ms);
+    // a slot that left only an attempt (every call failed, no row) is decided too: a restart must not run it again
+    for (const s of archive.attemptSlots(src.id)) last = Math.max(last ?? 0, s);
     states.push({
       src,
       parser,
@@ -259,7 +294,11 @@ export function createSignerService(d: ServiceDeps): SignerService {
     for (const st of states) {
       if (!isDepth(st.src)) continue;
       try {
-        const r = pins.reingestDepth(st.src, archive, { cover: coverFor(st.src.id) });
+        const open = isMfo(st) ? mfoStartup(st, d.wallNow()).open : null;
+        const r = pins.reingestDepth(st.src, archive, {
+          cover: coverFor(st.src.id),
+          ...(open === null ? {} : { skipSlots: new Set([open]) }),
+        });
         for (const s of r.skipped)
           d.log("depth_reingest_skipped", { source_id: st.src.id, slot_ms: s.slot_ms, why: s.why });
         for (const a of r.alerts) alert(a.kind, a.subject);
@@ -273,7 +312,333 @@ export function createSignerService(d: ServiceDeps): SignerService {
   }
 
   // ---- fetching
+  const isMfo = (s: SrcState): boolean => s.src.station?.network === "meteofrance-obs";
+  /** §20.22 ruling 11: the random 0-60 s delay of a slot's calls; ticks run it, never a sleep. */
+  const startDelay = (): number => Math.floor((d.random ?? Math.random)() * 60_000);
   const sharedAsws = createRoundShare<Awaited<ReturnType<Fetcher["get"]>>>();
+
+  /**
+   * §20.22: what a slot's round still needs. `urls` are the engine's requests for the slot, `have` the round as it
+   * stands in the archive, `need` the URLs with no accepted reading that were never attempted in this slot (a
+   * restart inside a slot asks only these, so no URL is asked twice; an attempt without a URL, from an older
+   * archive, counts for every URL).
+   */
+  function mfoNeeds(st: SrcState, slotMs: number, wall: number) {
+    const src = st.src;
+    const stationId = src.station?.station_id ?? "";
+    const urls = st.parser
+      .requests(src, isoDay(wall - 14 * DAY_MS), isoDay(wall), slotMs)
+      .map((q) => q.url);
+    const have = meteofranceObsRoundFor(archive, src.id, stationId, src.day.tz, slotMs, urls);
+    const att = archive.attemptedUrls(src.id, slotMs);
+    const need = att.all
+      ? []
+      : urls.filter(
+          (u) =>
+            have.members.find((m) => m.response.url === u)?.kind !== "reading" &&
+            !att.urls.includes(u),
+        );
+    return { urls, have, need };
+  }
+
+  /**
+   * §20.22 restarts, decided ONCE per source at startup from one reading of the clock (the re-ingest and the resume
+   * must agree): the slots of the last two days that a stop (or a full attempt log) interrupted, i.e. that have an
+   * attempt and an hour never attempted. `open` is the newest of them still inside its 15 minutes (a restart
+   * completes it, and the re-ingest leaves it alone); `late` are the others (nothing is asked; the re-ingest pins what
+   * is held and a `stopped` gap records the missing hours).
+   */
+  /**
+   * Round 8: the slot's round was already ingested live: a row carries the parse of a round captured in this slot
+   * (a row fetched in the slot, or a member of an earlier slot whose parse holds this slot's capture). Asking another
+   * hour then would make a round the pin was not made from, and the evidence bundle would rebuild a different one.
+   * Round 9: a parse with ok:false counts as ingested too (the round was built and refused: no pin either way), and a
+   * restart gives such a slot no `stopped` gap.
+   */
+  function mfoIngested(st: SrcState, slot: number): boolean {
+    return archive.listFetches(st.src.id).some((r) => {
+      const p = r.parse;
+      if (p === null) return false;
+      if (r.slot_ms === slot) return true;
+      return (
+        p.ok &&
+        p.depth !== undefined &&
+        p.depth.capture_ms >= slot &&
+        p.depth.capture_ms < slot + 2 * HOUR_MS
+      );
+    });
+  }
+
+  function mfoStartup(st: SrcState, now: number): { open: number | null; late: number[] } {
+    if (st.mfoStart !== undefined) return st.mfoStart;
+    let open: number | null = null;
+    const late: number[] = [];
+    for (const slot of archive.attemptSlots(st.src.id)) {
+      if (slot > now || now - slot > 2 * DAY_MS) continue;
+      if (mfoNeeds(st, slot, now).need.length === 0) continue;
+      // a slot already ingested live (round 9) is neither `open` nor `late`: no further hour is asked for it and no
+      // `stopped` gap or archive_gap alert is written for it, so the `after_gap` of the next pin does not depend on
+      // when the process restarted
+      if (mfoIngested(st, slot)) continue;
+      if (now - slot <= MISSED_SLOT_MS) open = Math.max(open ?? slot, slot);
+      else late.push(slot);
+    }
+    st.mfoStart = { open, late };
+    return st.mfoStart;
+  }
+
+  /**
+   * §20.22 restarts: once per process, the interrupted slots found at startup. The open one asks only the hours never
+   * attempted (a pending round, as a first start does); every late one, whatever day it was, gets a `stopped` gap.
+   */
+  function resumeMfo(st: SrcState, now: number): void {
+    const start = mfoStartup(st, now);
+    if (start.open !== null && (st.mfoPending === undefined || st.mfoPending === null))
+      st.mfoPending = { slot: start.open, startAt: now + startDelay(), prev: null };
+    for (const slot of start.late) {
+      if (archive.gaps(st.src.id).some((g) => g.reason === "stopped" && g.to_ms === slot)) continue;
+      archive.markGap({ source_id: st.src.id, from_ms: slot - 1, to_ms: slot, reason: "stopped" });
+      alert("archive_gap", `archive_gap:${letter}:${st.src.id}:${isoDay(slot)}:stopped`);
+    }
+  }
+
+  /**
+   * §20.22: one Meteo-France round (11:00 or 13:00 local). One call per hour of the day's anchor window that has no
+   * accepted reading yet (an accepted reading of an earlier slot of the same local day counts), each URL at most once
+   * per slot (also across a restart: the attempt names its URL), no retry inside the slot. A failed call, a 429 or a
+   * refused body for one hour never voids the others: the round handed to the engine is made of the accepted answer
+   * of each hour (earlier slot or this one; a reading, else a null / [] / other-time answer), and is ingested as one
+   * round whose first row is a row fetched now. The engine lets it pin only if it is complete (five hours) or final
+   * (13:00 local on), ruling 10. A stop part-way through leaves the round to the restart (no pin, no failure, no gap).
+   */
+  async function runSlotMfo(st: SrcState, slotMs: number, prevSlot: number | null): Promise<void> {
+    const src = st.src;
+    const wall = d.wallNow();
+    const clockOk = clock.clockOk();
+    const stationId = src.station?.station_id ?? "";
+    const tz = src.day.tz;
+    const atFinal = meteofranceObsSlotIsFinal(tz, slotMs);
+    // the round as it stands from the archive (the same function the crash re-ingest and the evidence bundle use):
+    // an hour with an accepted reading is not asked again; a row whose clock check failed is not a member
+    const { urls, need } = mfoNeeds(st, slotMs, wall);
+    if (need.length === 0) {
+      if (atFinal) st.mfoEarlyDay = null;
+      return;
+    }
+    let answered = 0;
+    let early = 0;
+    let attempted = 0;
+    let driftSeen = false;
+    let interrupted = false;
+    let unwritable = false;
+    // the clock check is read again before each attempt and each row, and the round keeps the AND of the readings
+    // (a round can take a minute); once bad it stays bad for the rest of the round
+    let clockAll = clockOk;
+    // a clock check that fails after the last row was written is persisted for the slot (its attempts say clock_ok =
+    // 0) BEFORE anything is parsed, so the live round, the crash re-ingest and the evidence bundle all see a tainted
+    // slot (audit M2)
+    const readClock = (): void => {
+      clockAll = clockAll && clock.clockOk();
+      if (clockAll) return;
+      try {
+        archive.markSlotClockBad(src.id, slotMs);
+      } catch (e) {
+        // the slot could not be marked: say so loudly, and leave a clock_bad gap behind (meteofranceObsRoundFor treats
+        // it as a tainted slot, so the live round, the re-ingest and the evidence agree). One gap and one alert per
+        // slot, however many reads follow. If the gap cannot be written either the alert is the only trace and an
+        // operator must look.
+        d.log("clock_mark_failed", {
+          source_id: src.id,
+          error: e instanceof Error ? e.message : "unknown",
+        });
+        alert("clock_mark_failed", `clock_mark_failed:${letter}:${src.id}:${isoDay(wall)}`);
+        try {
+          const have = archive
+            .gaps(src.id)
+            .some((g) => g.reason === "clock_bad" && g.from_ms < slotMs && g.to_ms >= slotMs);
+          if (!have)
+            archive.markGap({
+              source_id: src.id,
+              from_ms: slotMs - 1,
+              to_ms: slotMs,
+              reason: "clock_bad",
+            });
+        } catch {
+          // nothing more can be written; the alert stands
+        }
+      }
+    };
+    for (const url of need) {
+      // a stop (SIGTERM) between two calls: no further request; the restart finishes the slot
+      if (stopping) {
+        interrupted = true;
+        break;
+      }
+      // hard cap: the attempt is written BEFORE sending, with its URL and the clock check; no record, no request
+      // (also what a restart reads)
+      let ok: boolean;
+      clockAll = clockAll && clock.clockOk();
+      try {
+        ok = archive.tryAttempt(src.id, slotMs, wall, MFO_CAP_WINDOW_MS, MFO_CAP_MAX, {
+          url,
+          clockOk: clockAll,
+        });
+      } catch (e) {
+        d.log("attempt_unwritable", {
+          source_id: src.id,
+          error: e instanceof Error ? e.message : "unknown",
+        });
+        unwritable = true;
+        break;
+      }
+      if (!ok) {
+        d.log("rate_cap", { source_id: src.id, slot_ms: slotMs });
+        break;
+      }
+      attempted += 1;
+      const out = await d.fetcher.get({ url }, src.allowed_hosts, { cancelled: () => stopping });
+      if (!out.ok) {
+        if (out.error === "cancelled") {
+          // queued behind the host pacer when the stop came: nothing was sent, so it was not attempted
+          try {
+            archive.dropAttempt(src.id, slotMs, url);
+          } catch (e) {
+            // the attempt stays on file: the restart will not ask that hour again until the cap window passes
+            d.log("attempt_drop_failed", {
+              source_id: src.id,
+              error: e instanceof Error ? e.message : "unknown",
+            });
+          }
+          attempted -= 1;
+          interrupted = true;
+          break;
+        }
+        if (out.error === "robots") alert("robots_disallow", `robots_disallow:${letter}:${src.id}`);
+        continue;
+      }
+      // Archive before parse (O11): every answer is stored as received, with its row, even a 429
+      clockAll = clockAll && clock.clockOk();
+      archive.recordFetch({
+        source_id: src.id,
+        response: out.response,
+        slot_ms: slotMs,
+        clock_ok: clockAll,
+      });
+      const kind = meteofranceObsClassify(stationId, out.response, atFinal);
+      if (kind === "drift") driftSeen = true;
+      if (kind === "reading" || kind === "empty") answered += 1;
+      if (kind === "early") early += 1;
+    }
+    if (driftSeen) alert("parser_drift", `parser_drift:${letter}:${src.id}:${isoDay(wall)}`);
+    readClock();
+    if (!clockAll) alert("clock_skew", `clock_skew:${letter}:${isoDay(wall)}`);
+    // an attempt log that cannot be written is not the provider's fault: its own alert, no failure count, no
+    // fetch_failed gap. The round is still built and ingested from what the archive holds (a final slot with its
+    // readings from earlier slots still pins); a best-effort `unwritable` gap follows the ingest
+    if (unwritable) {
+      alert("archive_unwritable", `archive_unwritable:${letter}:${src.id}:${isoDay(wall)}`);
+      // the gap comes BEFORE any ingest, as fetch_failed does, so after_gap is the same whether the live ingest or a
+      // later re-ingest builds the pin (best effort: a log that cannot take an attempt may not take a gap either)
+      try {
+        archive.markGap({
+          source_id: src.id,
+          from_ms: slotMs - 1,
+          to_ms: slotMs,
+          reason: "unwritable",
+        });
+      } catch (e) {
+        d.log("gap_unwritable", {
+          source_id: src.id,
+          error: e instanceof Error ? e.message : "unknown",
+        });
+      }
+      // the first attempt of the slot could not be written: nothing is on file for the slot, so the re-ingest and the
+      // evidence bundle could not rebuild a round made now. No ingest then (a pin they cannot back); the `unwritable`
+      // gap is written above. A later throw leaves the earlier attempts on file: the round is ingested.
+      if (!archive.hasAttempt(src.id, slotMs)) return;
+    }
+    // a stop that interrupted the round is neither a failed round nor a gap, and nothing is pinned from it now: the
+    // restart (inside the slot) asks the hours never attempted, else the re-ingest pins what is held
+    if (interrupted) return;
+    if (answered > 0) {
+      st.consecutiveFailures = 0;
+      st.failing = false;
+      st.lastOkMs = wall;
+    } else if (!unwritable && !(attempted > 0 && early === attempted)) {
+      // no hour was answered usefully (every hour answered `early` is not a failure: the API was up, the hours are
+      // not published yet): a failed slot round (two in a row make the source_down alert)
+      st.consecutiveFailures += 1;
+      if (st.consecutiveFailures >= 2) {
+        st.failing = true;
+        alert("source_down", `source_down:${letter}:${src.id}:${isoDay(wall)}`);
+      }
+      // the gap starts at the slot before this one (lastSlot is already this slot: the round waited for its start)
+      const from_ms = Math.min(prevSlot ?? slotMs - 1, slotMs - 1);
+      archive.markGap({ source_id: src.id, from_ms, to_ms: slotMs, reason: "fetch_failed" });
+    }
+    // the round: the accepted answers of both slots, selected by the one shared function (member rows, the row that
+    // carries the parse, the capture). It is ingested from a row of this slot (a refused or failed-http row will do),
+    // else from a stored member that carries no parse yet, so the final 13:00 round can still pin from the earlier
+    // readings when this slot added nothing (§20.22 ruling 10)
+    readClock(); // the read just before the ingest: a bad one taints the slot before the round is built
+    const round = meteofranceObsRoundFor(archive, src.id, stationId, tz, slotMs, urls);
+    // station_silent: a day counts only when NO hour of the whole day has a reading (the final round answered only
+    // `early` and no earlier slot of the day brought a reading), so a station that runs late is not silent. Two such
+    // days in a row alert. Kept in memory: a restart starts the count again.
+    if (atFinal) {
+      if (
+        attempted > 0 &&
+        early === attempted &&
+        answered === 0 &&
+        !round.members.some((m) => m.kind === "reading")
+      ) {
+        if (st.mfoEarlyDay === isoDay(slotMs - DAY_MS))
+          alert("station_silent", `station_silent:${letter}:${src.id}:${isoDay(slotMs)}`);
+        st.mfoEarlyDay = isoDay(slotMs);
+      } else st.mfoEarlyDay = null;
+    }
+    const first = round.first;
+    if (first === undefined || round.members.length === 0) return;
+    const result = st.parser.parse(
+      src,
+      meteofranceObsRoundInput(
+        round.members.map((m) => m.response),
+        round.capture_ms,
+      ),
+    );
+    archive.setParse(
+      first.id,
+      result,
+      result.ok && typeof result.stamp === "string" ? result.stamp : null,
+    );
+    if (isParserDrift(result))
+      alert("parser_drift", `parser_drift:${letter}:${src.id}:${isoDay(wall)}`);
+    if (!result.ok) return;
+    readClock();
+    if (result.depth !== undefined && clockAll) {
+      // depth_stale (R12): measured from the LAST anchor hour (a + 120 min, the newest hour a round can hold), so a
+      // late catch-up is not called stale and a slot that cannot have a later hour is not either
+      const maxHs = src.max_hs_mm ?? 0;
+      const staleRef = meteofranceObsUrlHour(urls[urls.length - 1] ?? "") ?? slotMs;
+      let newest: number | null = null;
+      for (const [at, mm] of result.depth.rows)
+        if (mm >= -50 && mm <= maxHs && (newest === null || at > newest)) newest = at;
+      if (
+        (newest === null || staleRef - newest > 3 * 3_600_000) &&
+        coverFor(src.id)(result.depth.capture_ms)
+      )
+        alert("depth_stale", `depth_stale:${letter}:${src.id}:${isoDay(wall)}`);
+    }
+    const ing = pins.ingest(src, archive, first.id, {
+      clockOk: clockAll,
+      learned: learned(st, wall),
+      with: round.members.filter((m) => m.id !== first.id).map((m) => m.id),
+      cover: coverFor(src.id),
+      slotMs,
+    });
+    for (const a of ing.alerts) alert(a.kind, a.subject);
+  }
+
   async function runSlot(st: SrcState, slotMs: number): Promise<void> {
     const src = st.src;
     const wall = d.wallNow();
@@ -419,9 +784,15 @@ export function createSignerService(d: ServiceDeps): SignerService {
         } finally {
           st.lastSlot = now;
         }
+        await runMfoPending(st);
         return;
       }
+      if (isMfo(st) && st.mfoResumed !== true) {
+        st.mfoResumed = true;
+        resumeMfo(st, now);
+      }
       await dueSlots(st, now);
+      await runMfoPending(st);
     } catch (e) {
       d.log("source_failed", {
         source_id: st.src.id,
@@ -430,17 +801,30 @@ export function createSignerService(d: ServiceDeps): SignerService {
     }
   }
 
+  /**
+   * §20.22 ruling 11: a Meteo-France round whose random start has come runs now, inside its host lane (the lane is
+   * detached from the tick, so a slow API delays only the sources of its own host).
+   */
+  async function runMfoPending(st: SrcState): Promise<void> {
+    const p = st.mfoPending;
+    if (p === undefined || p === null || stopping || d.wallNow() < p.startAt) return;
+    st.mfoPending = null;
+    await runSlotMfo(st, p.slot, p.prev);
+  }
+
   async function firstStart(st: SrcState, now: number): Promise<void> {
-    if (isSlotCapped(st.src)) {
-      // §20.18 restarts: no round at a time that is not a slot; only the most recent slot of the local day,
+    if (usesTwoSlots(st.src)) {
+      // §20.18, §20.22 restarts: no round at a time that is not a slot; only the most recent slot of the local day,
       // once, if it has no archived round for this source (catch-up)
       const slot = nwacLatestSlotToday(st.src, now);
       if (
         slot !== null &&
         !archive.hasAttempt(st.src.id, slot) &&
         !archive.listFetches(st.src.id).some((r) => r.slot_ms === slot)
-      )
-        await runSlot(st, slot);
+      ) {
+        if (isMfo(st)) st.mfoPending = { slot, startAt: now + startDelay(), prev: null };
+        else await runSlot(st, slot);
+      }
       return;
     }
     if (st.src.station?.network === "geosphere-tawes") {
@@ -477,6 +861,24 @@ export function createSignerService(d: ServiceDeps): SignerService {
         continue;
       }
       const slot = next.at_ms;
+      if (isMfo(st)) {
+        // the round starts at slot + a random 0-60 s (a later pass of this lane runs it); an earlier slot still
+        // waiting is replaced by this one, the gap of a failed round starting at the slot before the earlier one
+        const replaced = st.mfoPending;
+        if (replaced !== undefined && replaced !== null) {
+          // the earlier slot never ran (its lane was busy): it is a gap of its own, not hidden in this one's
+          archive.markGap({
+            source_id: st.src.id,
+            from_ms: replaced.prev ?? replaced.slot - 1,
+            to_ms: replaced.slot,
+            reason: "lane_busy",
+          });
+          alert("archive_gap", `archive_gap:${letter}:${st.src.id}:${isoDay(now)}:lane_busy`);
+        }
+        st.mfoPending = { slot, startAt: slot + startDelay(), prev: st.lastSlot };
+        st.lastSlot = slot;
+        continue;
+      }
       try {
         await runSlot(st, slot);
       } finally {

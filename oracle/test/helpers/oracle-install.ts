@@ -169,6 +169,7 @@ const STUBS: Record<string, string> = {
   "systemd-run": "systemd-run.sh",
   nsenter: "nsenter.sh",
   curl: "curl.sh",
+  busctl: "busctl.sh",
 };
 for (const n of [
   "npm",
@@ -248,7 +249,7 @@ export interface OracleRepo {
   run(
     args: string[],
     extraEnv?: Record<string, string | undefined>,
-    opts?: { trace?: boolean; timeoutMs?: number },
+    opts?: { trace?: boolean; timeoutMs?: number; cwd?: string },
   ): RunResult;
   /** Runs one stub directly (e.g. systemctl restart ...) in the same fake world. */
   stub(name: string, args: string[], extraEnv?: Record<string, string>): string;
@@ -681,7 +682,7 @@ export function buildOracleRepo(opts: BuildOptions = {}): OracleRepo {
           ]
         : [join(root, SCRIPT), ...args];
       const r = spawnSync(cmd, argv, {
-        cwd: root,
+        cwd: o.cwd ?? root,
         encoding: "utf8",
         timeout: o.timeoutMs ?? (o.trace ? 600_000 : 300_000),
         env,

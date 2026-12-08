@@ -802,7 +802,7 @@ describe("A27.6: completeness - NETWORK_PLANS covers exactly the oracle's depth 
       "a plan for a network the oracle does not read",
     );
   });
-  it("today's oracle list holds the thirteen depth networks (A27 adds the new ones; geosphere-tawes in A27.8, lwd-smet in §20.23, lwd-bayern in §20.24, arpav in §20.25, bc-asws and swob-bc-tran in §20.26/§20.27, avalanche-canada in §20.30)", () => {
+  it("today's oracle list holds the fourteen depth networks (A27 adds the new ones; geosphere-tawes in A27.8, lwd-smet in §20.23, lwd-bayern in §20.24, arpav in §20.25, bc-asws and swob-bc-tran in §20.26/§20.27, avalanche-canada in §20.30, meteofrance-obs in §20.22)", () => {
     assert.deepEqual([...DEPTH_ONLY_NETWORKS].sort(), [
       "arpav",
       "avalanche-canada",
@@ -812,6 +812,7 @@ describe("A27.6: completeness - NETWORK_PLANS covers exactly the oracle's depth 
       "jma-amedas",
       "lwd-bayern",
       "lwd-smet",
+      "meteofrance-obs",
       "nrcs-snotel",
       "nwac",
       "slf-imis",
@@ -2353,9 +2354,18 @@ describe("A27 review 5: attach dispatches on the plan's check like price (each o
     // lwd-bayern (docs/oracle.md §20.24) and arpav (§20.25) are consent-gated and behind the request ledger, and
     // bc-asws and swob-bc-tran (§20.26, §20.27) use the same generic round check as eccc-swob: their plans, URLs,
     // readers, ledger and round checks on real bodies are covered in a27-lwd-bayern.test.ts, arpav.test.ts and
-    // a27-bc.test.ts; a full priced file of them is not built here (open gap, see docs/pricing.md)
+    // a27-bc.test.ts; a full priced file of them is not built here (open gap, see docs/pricing.md). meteofrance-obs
+    // (§20.22) is keyed and in metres: its plan has no units, so the pricing tool refuses it and no priced file exists
     assert.deepEqual(
-      [...done, "lwd-bayern", "arpav", "bc-asws", "swob-bc-tran", "avalanche-canada"].sort(),
+      [
+        ...done,
+        "lwd-bayern",
+        "arpav",
+        "bc-asws",
+        "swob-bc-tran",
+        "avalanche-canada",
+        "meteofrance-obs",
+      ].sort(),
       Object.keys(NETWORK_PLANS).sort(),
       "every plan covered",
     );

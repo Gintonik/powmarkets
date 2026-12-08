@@ -4031,3 +4031,413 @@ sources:
     parser: { engine: "jma-amedas-point@1", extract: { field: "snow" } }
     publish_lag_min: 150
     notes: "Hybrid (auto, hand_fallback, rules v4.1 10 mm floor). JMA AMeDAS point JSON in 3-hour blocks (file name YYYYMMDD_HH, HH = 00, 03, ..., 21 JST); keys YYYYMMDDHHmmss JST; 'snow' = [depth cm, quality flag], hourly at :00 only; flag 0 = valid, anything else or null = invalid. The site keeps about 9 days; files are rewritten 1-2 days later, and the first readings we saved count. Depth-gain market (rules v4): 08:00 JST anchors, lower median of readings 06:00-10:00. Station 174 m (AMeDAS table alt 174) in Furano town, inside the band (resort base 235 m - 300 = -65 m .. top 1064 m + 300), below the base; 4.95 km east of the resort point (POW Map resorts.geojson, Furano ski resort), no waiver. Series check 2026-12-06 (06 and 09 JST blocks of 12-03..12-06): 24 hourly readings, flag 0, no gaps, 0-22 cm; 08:00 anchors 0, 18, 22, 16 cm (12-03..12-06: rose 0->18 cm on 12-04). Honest UA; robots.txt is an HTML 404 (checked 2026-12-05)."
+  - id: 520
+    key: snotel-palisades-tahoe-depth
+    status: enabled
+    settlement: auto
+    hand_fallback: true
+    depth_floor_mm: 10
+    kind: station
+    resort: "Palisades Tahoe"
+    region: "California"
+    name: "NRCS SNOTEL Palisades Tahoe (784:CA:SNTL), hourly snow depth"
+    publisher: "USDA Natural Resources Conservation Service (NRCS) SNOTEL"
+    url: "https://wcc.sc.egov.usda.gov/nwcc/site?sitenum=784"
+    named_by_resort: false
+    resort_lat: 39.19191
+    resort_lon: -120.25513
+    resort_base_m: 1890
+    resort_top_m: 2665
+    station:
+      name: "Palisades Tahoe SNOTEL 784"
+      network: nrcs-snotel
+      station_id: "784:CA:SNTL"
+      data_tz: "Etc/GMT+8"
+      lat: 39.18986
+      lon: -120.26576
+      elevation_m: 2441
+      distance_km: 0.94
+    history: true
+    metric: DEPTH_GAIN
+    tz: "America/Los_Angeles"
+    day: { tz: "America/Los_Angeles", ends_at: "08:00", label: end }
+    units: in
+    decimal_comma: false
+    encoding: utf8
+    markers: { zero: [], trace: [], missing: [""], not_final: [] }
+    max_daily_mm: 1000
+    max_hs_mm: 6000
+    allowed_hosts: ["wcc.sc.egov.usda.gov"]
+    endpoint: "https://wcc.sc.egov.usda.gov/reportGenerator/view_csv/customSingleStationReport/hourly/start_of_period/784:CA:SNTL%7Cid=%22%22%7Cname/-48,0/SNWD::value"
+    parser: { engine: "snotel-hourly-depth@1", extract: { field: "SNWD" } }
+    publish_lag_min: 180
+    notes: "NRCS Report Generator hourly CSV, element SNWD (snow depth, whole inches), rows 'YYYY-MM-DD HH:MM,<value>' in Pacific standard time, fixed UTC-8 with no DST (08:00 local in winter is 08:00 in the data) (NRCS metadata dataTimeZone -8.0); an empty value is missing. Provisional data, may be revised; the first readings we saved count. Depth-gain market (rules v4.1, 10 mm floor): 08:00 local anchors, lower median of readings 06:00-10:00. Hybrid (devnet): checkers settle, settle-manual --fallback with the owner's OK. Station 8010 ft = 2441 m (NRCS AWDB metadata), 0.94 km west of the resort point (POW Map resorts.geojson; base 1890 m, top 2665 m, band 1590-2965 m), at the resort, upper mountain. Series check 2026-12-07 (hourly CSV, last 7 days): 184 rows (2026-11-29 00:00 to 12-06 15:00 PST), 0 gaps; 08:00 PST anchors (lower median of the 06:00-10:00 PST rows) 23, 26, 26, 25, 25, 36, 34, 33 in (11-29..12-06); depth 23-36 in over the week. Honest UA; robots.txt is 404 (checked 2026-12-07)."
+  - id: 521
+    key: snotel-kirkwood-depth
+    status: enabled
+    settlement: auto
+    hand_fallback: true
+    depth_floor_mm: 10
+    kind: station
+    resort: "Kirkwood"
+    region: "California"
+    name: "NRCS SNOTEL Carson Pass (1067:CA:SNTL), hourly snow depth"
+    publisher: "USDA Natural Resources Conservation Service (NRCS) SNOTEL"
+    url: "https://wcc.sc.egov.usda.gov/nwcc/site?sitenum=1067"
+    named_by_resort: false
+    resort_lat: 38.67586
+    resort_lon: -120.06496
+    resort_base_m: 2382
+    resort_top_m: 2884
+    station:
+      name: "Carson Pass SNOTEL 1067"
+      network: nrcs-snotel
+      station_id: "1067:CA:SNTL"
+      data_tz: "Etc/GMT+8"
+      lat: 38.6927
+      lon: -120.0022
+      elevation_m: 2548
+      distance_km: 5.76
+    history: true
+    metric: DEPTH_GAIN
+    tz: "America/Los_Angeles"
+    day: { tz: "America/Los_Angeles", ends_at: "08:00", label: end }
+    units: in
+    decimal_comma: false
+    encoding: utf8
+    markers: { zero: [], trace: [], missing: [""], not_final: [] }
+    max_daily_mm: 1000
+    max_hs_mm: 6000
+    allowed_hosts: ["wcc.sc.egov.usda.gov"]
+    endpoint: "https://wcc.sc.egov.usda.gov/reportGenerator/view_csv/customSingleStationReport/hourly/start_of_period/1067:CA:SNTL%7Cid=%22%22%7Cname/-48,0/SNWD::value"
+    parser: { engine: "snotel-hourly-depth@1", extract: { field: "SNWD" } }
+    publish_lag_min: 180
+    notes: "NRCS Report Generator hourly CSV, element SNWD (snow depth, whole inches), rows 'YYYY-MM-DD HH:MM,<value>' in Pacific standard time, fixed UTC-8 with no DST (08:00 local in winter is 08:00 in the data) (NRCS metadata dataTimeZone -8.0); an empty value is missing. Provisional data, may be revised; the first readings we saved count. Depth-gain market (rules v4.1, 10 mm floor): 08:00 local anchors, lower median of readings 06:00-10:00. Hybrid (devnet): checkers settle, settle-manual --fallback with the owner's OK. Station 8360 ft = 2548 m (NRCS AWDB metadata), 5.76 km east of the resort point (POW Map resorts.geojson; base 2382 m, top 2884 m, band 2082-3184 m), mid-mountain height; not on the resort. Series check 2026-12-07 (hourly CSV, last 7 days): 184 rows (2026-11-29 00:00 to 12-06 15:00 PST), 0 gaps; 08:00 PST anchors (lower median of the 06:00-10:00 PST rows) 24, 24, 24, 26, 25, 29, 28, 27 in (11-29..12-06); depth 24-30 in over the week. Honest UA; robots.txt is 404 (checked 2026-12-07)."
+  - id: 522
+    key: snotel-big-sky-depth
+    status: enabled
+    settlement: auto
+    hand_fallback: true
+    depth_floor_mm: 10
+    kind: station
+    resort: "Big Sky"
+    region: "Rockies"
+    name: "NRCS SNOTEL Lone Mountain (590:MT:SNTL), hourly snow depth"
+    publisher: "USDA Natural Resources Conservation Service (NRCS) SNOTEL"
+    url: "https://wcc.sc.egov.usda.gov/nwcc/site?sitenum=590"
+    named_by_resort: false
+    resort_lat: 45.28175
+    resort_lon: -111.41594
+    resort_base_m: 2078
+    resort_top_m: 3402
+    station:
+      name: "Lone Mountain SNOTEL 590"
+      network: nrcs-snotel
+      station_id: "590:MT:SNTL"
+      data_tz: "Etc/GMT+8"
+      lat: 45.27412
+      lon: -111.42692
+      elevation_m: 2688
+      distance_km: 1.21
+    history: true
+    metric: DEPTH_GAIN
+    tz: "America/Denver"
+    day: { tz: "America/Denver", ends_at: "08:00", label: end }
+    units: in
+    decimal_comma: false
+    encoding: utf8
+    markers: { zero: [], trace: [], missing: [""], not_final: [] }
+    max_daily_mm: 1000
+    max_hs_mm: 6000
+    allowed_hosts: ["wcc.sc.egov.usda.gov"]
+    endpoint: "https://wcc.sc.egov.usda.gov/reportGenerator/view_csv/customSingleStationReport/hourly/start_of_period/590:MT:SNTL%7Cid=%22%22%7Cname/-48,0/SNWD::value"
+    parser: { engine: "snotel-hourly-depth@1", extract: { field: "SNWD" } }
+    publish_lag_min: 180
+    notes: "NRCS Report Generator hourly CSV, element SNWD (snow depth, whole inches), rows 'YYYY-MM-DD HH:MM,<value>' in the NRCS data time zone, fixed UTC-8 (Pacific standard time, also for this station) with no DST, so 08:00 Mountain time is 07:00 in the data (NRCS metadata dataTimeZone -8.0); an empty value is missing. Provisional data, may be revised; the first readings we saved count. Depth-gain market (rules v4.1, 10 mm floor): 08:00 local anchors, lower median of readings 06:00-10:00. Hybrid (devnet): checkers settle, settle-manual --fallback with the owner's OK. Station 8820 ft = 2688 m (NRCS AWDB metadata), 1.21 km south-west of the resort point (POW Map resorts.geojson; base 2078 m, top 3402 m, band 1778-3702 m), at the resort, mid-mountain height. Series check 2026-12-07 (hourly CSV, last 7 days): 180 rows (2026-11-29 00:00 to 12-06 16:00 PST), 4 gaps (5 hours missing, longest 2 h, whole rows absent); none in an anchor window; 08:00 MST anchors (lower median of the 05:00-09:00 PST rows) 14, 16, 16, 16, 15, 16, 16, 18 in (11-29..12-06); depth 14-19 in over the week. Honest UA; robots.txt is 404 (checked 2026-12-07)."
+  - id: 523
+    key: snotel-taos-depth
+    status: enabled
+    settlement: auto
+    hand_fallback: true
+    depth_floor_mm: 10
+    kind: station
+    resort: "Taos"
+    region: "Rockies"
+    name: "NRCS SNOTEL Taos Powderhorn (1168:NM:SNTL), hourly snow depth"
+    publisher: "USDA Natural Resources Conservation Service (NRCS) SNOTEL"
+    url: "https://wcc.sc.egov.usda.gov/nwcc/site?sitenum=1168"
+    named_by_resort: false
+    resort_lat: 36.58053
+    resort_lon: -105.45101
+    resort_base_m: 2850
+    resort_top_m: 3602
+    station:
+      name: "Taos Powderhorn SNOTEL 1168"
+      network: nrcs-snotel
+      station_id: "1168:NM:SNTL"
+      data_tz: "Etc/GMT+8"
+      lat: 36.58195
+      lon: -105.45617
+      elevation_m: 3359
+      distance_km: 0.49
+    history: true
+    metric: DEPTH_GAIN
+    tz: "America/Denver"
+    day: { tz: "America/Denver", ends_at: "08:00", label: end }
+    units: in
+    decimal_comma: false
+    encoding: utf8
+    markers: { zero: [], trace: [], missing: [""], not_final: [] }
+    max_daily_mm: 1000
+    max_hs_mm: 6000
+    allowed_hosts: ["wcc.sc.egov.usda.gov"]
+    endpoint: "https://wcc.sc.egov.usda.gov/reportGenerator/view_csv/customSingleStationReport/hourly/start_of_period/1168:NM:SNTL%7Cid=%22%22%7Cname/-48,0/SNWD::value"
+    parser: { engine: "snotel-hourly-depth@1", extract: { field: "SNWD" } }
+    publish_lag_min: 180
+    notes: "NRCS Report Generator hourly CSV, element SNWD (snow depth, whole inches), rows 'YYYY-MM-DD HH:MM,<value>' in the NRCS data time zone, fixed UTC-8 (Pacific standard time, also for this station) with no DST, so 08:00 Mountain time is 07:00 in the data (NRCS metadata dataTimeZone -8.0); an empty value is missing. Provisional data, may be revised; the first readings we saved count. Depth-gain market (rules v4.1, 10 mm floor): 08:00 local anchors, lower median of readings 06:00-10:00. Hybrid (devnet): checkers settle, settle-manual --fallback with the owner's OK. Station 11020 ft = 3359 m (NRCS AWDB metadata), 0.49 km west of the resort point (POW Map resorts.geojson; base 2850 m, top 3602 m, band 2550-3902 m), at the resort, upper mountain. Series check 2026-12-07 (hourly CSV, last 7 days): 184 rows (2026-11-29 00:00 to 12-06 16:00 PST), 1 gap (1 hour missing, longest 1 h, whole rows absent); anchor window short on 12-02 (4 of 5 rows) (still enough, 3 readings suffice); 08:00 MST anchors (lower median of the 05:00-09:00 PST rows) 14, 14, 14, 14, 17, 17, 17, 18 in (11-29..12-06); depth 14-19 in over the week. Honest UA; robots.txt is 404 (checked 2026-12-07)."
+  - id: 524
+    key: snotel-sugar-bowl-depth
+    status: enabled
+    settlement: auto
+    hand_fallback: true
+    depth_floor_mm: 10
+    kind: station
+    resort: "Sugar Bowl"
+    region: "California"
+    name: "NRCS SNOTEL CSS Lab (428:CA:SNTL), hourly snow depth"
+    publisher: "USDA Natural Resources Conservation Service (NRCS) SNOTEL"
+    url: "https://wcc.sc.egov.usda.gov/nwcc/site?sitenum=428"
+    named_by_resort: false
+    resort_lat: 39.29942
+    resort_lon: -120.3325
+    resort_base_m: 2108
+    resort_top_m: 2550
+    station:
+      name: "CSS Lab SNOTEL 428"
+      network: nrcs-snotel
+      station_id: "428:CA:SNTL"
+      data_tz: "Etc/GMT+8"
+      lat: 39.32565
+      lon: -120.36807
+      elevation_m: 2100
+      distance_km: 4.23
+    history: true
+    metric: DEPTH_GAIN
+    tz: "America/Los_Angeles"
+    day: { tz: "America/Los_Angeles", ends_at: "08:00", label: end }
+    units: in
+    decimal_comma: false
+    encoding: utf8
+    markers: { zero: [], trace: [], missing: [""], not_final: [] }
+    max_daily_mm: 1000
+    max_hs_mm: 6000
+    allowed_hosts: ["wcc.sc.egov.usda.gov"]
+    endpoint: "https://wcc.sc.egov.usda.gov/reportGenerator/view_csv/customSingleStationReport/hourly/start_of_period/428:CA:SNTL%7Cid=%22%22%7Cname/-48,0/SNWD::value"
+    parser: { engine: "snotel-hourly-depth@1", extract: { field: "SNWD" } }
+    publish_lag_min: 180
+    notes: "NRCS Report Generator hourly CSV, element SNWD (snow depth, whole inches), rows 'YYYY-MM-DD HH:MM,<value>' in Pacific standard time, fixed UTC-8 with no DST (08:00 local in winter is 08:00 in the data) (NRCS metadata dataTimeZone -8.0); an empty value is missing. Provisional data, may be revised; the first readings we saved count. Depth-gain market (rules v4.1, 10 mm floor): 08:00 local anchors, lower median of readings 06:00-10:00. Hybrid (devnet): checkers settle, settle-manual --fallback with the owner's OK. Station 6890 ft = 2100 m (NRCS AWDB metadata), 4.23 km north-west of the resort point (POW Map resorts.geojson; base 2108 m, top 2550 m, band 1808-2850 m), below the base; not on the resort. Series check 2026-12-07 (hourly CSV, last 7 days): 185 rows (2026-11-29 00:00 to 12-06 16:00 PST), 0 gaps; 08:00 PST anchors (lower median of the 06:00-10:00 PST rows) 25, 23, 21, 21, 20, 33, 31, 29 in (11-29..12-06); depth 19-34 in over the week. Honest UA; robots.txt is 404 (checked 2026-12-07)."
+  - id: 525
+    key: snotel-mt-rose-depth
+    status: enabled
+    settlement: auto
+    hand_fallback: true
+    depth_floor_mm: 10
+    kind: station
+    resort: "Mt Rose"
+    region: "California"
+    name: "NRCS SNOTEL Mt Rose Ski Area (652:NV:SNTL), hourly snow depth"
+    publisher: "USDA Natural Resources Conservation Service (NRCS) SNOTEL"
+    url: "https://wcc.sc.egov.usda.gov/nwcc/site?sitenum=652"
+    named_by_resort: false
+    resort_lat: 39.31844
+    resort_lon: -119.88258
+    resort_base_m: 2419
+    resort_top_m: 2916
+    station:
+      name: "Mt Rose Ski Area SNOTEL 652"
+      network: nrcs-snotel
+      station_id: "652:NV:SNTL"
+      data_tz: "Etc/GMT+8"
+      lat: 39.31573
+      lon: -119.89473
+      elevation_m: 2685
+      distance_km: 1.09
+    history: true
+    metric: DEPTH_GAIN
+    tz: "America/Los_Angeles"
+    day: { tz: "America/Los_Angeles", ends_at: "08:00", label: end }
+    units: in
+    decimal_comma: false
+    encoding: utf8
+    markers: { zero: [], trace: [], missing: [""], not_final: [] }
+    max_daily_mm: 1000
+    max_hs_mm: 6000
+    allowed_hosts: ["wcc.sc.egov.usda.gov"]
+    endpoint: "https://wcc.sc.egov.usda.gov/reportGenerator/view_csv/customSingleStationReport/hourly/start_of_period/652:NV:SNTL%7Cid=%22%22%7Cname/-48,0/SNWD::value"
+    parser: { engine: "snotel-hourly-depth@1", extract: { field: "SNWD" } }
+    publish_lag_min: 180
+    notes: "NRCS Report Generator hourly CSV, element SNWD (snow depth, whole inches), rows 'YYYY-MM-DD HH:MM,<value>' in Pacific standard time, fixed UTC-8 with no DST (08:00 local in winter is 08:00 in the data) (NRCS metadata dataTimeZone -8.0); an empty value is missing. Provisional data, may be revised; the first readings we saved count. Depth-gain market (rules v4.1, 10 mm floor): 08:00 local anchors, lower median of readings 06:00-10:00. Hybrid (devnet): checkers settle, settle-manual --fallback with the owner's OK. Station 8810 ft = 2685 m (NRCS AWDB metadata), 1.09 km west of the resort point (POW Map resorts.geojson; base 2419 m, top 2916 m, band 2119-3216 m), at the resort, mid-mountain height. Series check 2026-12-07 (hourly CSV, last 7 days): 185 rows (2026-11-29 00:00 to 12-06 16:00 PST), 0 gaps; 08:00 PST anchors (lower median of the 06:00-10:00 PST rows) 34, 37, 36, 39, 37, 39, 38, 38 in (11-29..12-06); depth 34-40 in over the week. Honest UA; robots.txt is 404 (checked 2026-12-07)."
+  - id: 526
+    key: snotel-arapahoe-basin-depth
+    status: enabled
+    settlement: auto
+    hand_fallback: true
+    depth_floor_mm: 10
+    kind: station
+    resort: "Arapahoe Basin"
+    region: "Rockies"
+    name: "NRCS SNOTEL Grizzly Peak (505:CO:SNTL), hourly snow depth"
+    publisher: "USDA Natural Resources Conservation Service (NRCS) SNOTEL"
+    url: "https://wcc.sc.egov.usda.gov/nwcc/site?sitenum=505"
+    named_by_resort: false
+    resort_lat: 39.6287
+    resort_lon: -105.87581
+    resort_base_m: 3289
+    resort_top_m: 3802
+    station:
+      name: "Grizzly Peak SNOTEL 505"
+      network: nrcs-snotel
+      station_id: "505:CO:SNTL"
+      data_tz: "Etc/GMT+8"
+      lat: 39.64646
+      lon: -105.8694
+      elevation_m: 3386
+      distance_km: 2.05
+    history: true
+    metric: DEPTH_GAIN
+    tz: "America/Denver"
+    day: { tz: "America/Denver", ends_at: "08:00", label: end }
+    units: in
+    decimal_comma: false
+    encoding: utf8
+    markers: { zero: [], trace: [], missing: [""], not_final: [] }
+    max_daily_mm: 1000
+    max_hs_mm: 6000
+    allowed_hosts: ["wcc.sc.egov.usda.gov"]
+    endpoint: "https://wcc.sc.egov.usda.gov/reportGenerator/view_csv/customSingleStationReport/hourly/start_of_period/505:CO:SNTL%7Cid=%22%22%7Cname/-48,0/SNWD::value"
+    parser: { engine: "snotel-hourly-depth@1", extract: { field: "SNWD" } }
+    publish_lag_min: 180
+    notes: "NRCS Report Generator hourly CSV, element SNWD (snow depth, whole inches), rows 'YYYY-MM-DD HH:MM,<value>' in the NRCS data time zone, fixed UTC-8 (Pacific standard time, also for this station) with no DST, so 08:00 Mountain time is 07:00 in the data (NRCS metadata dataTimeZone -8.0); an empty value is missing. Provisional data, may be revised; the first readings we saved count. Depth-gain market (rules v4.1, 10 mm floor): 08:00 local anchors, lower median of readings 06:00-10:00. Hybrid (devnet): checkers settle, settle-manual --fallback with the owner's OK. Station 11110 ft = 3386 m (NRCS AWDB metadata), 2.05 km north of the resort point (POW Map resorts.geojson; base 3289 m, top 3802 m, band 2989-4102 m), at the resort, lower mountain. Series check 2026-12-07 (hourly CSV, last 7 days): 185 rows (2026-11-29 00:00 to 12-06 16:00 PST), 0 gaps; 08:00 MST anchors (lower median of the 05:00-09:00 PST rows) 16, 13, 12, 11, 13, 12, 14, 15 in (11-29..12-06); depth 10-16 in over the week. Honest UA; robots.txt is 404 (checked 2026-12-07)."
+  - id: 527
+    key: snotel-steamboat-depth
+    status: enabled
+    settlement: auto
+    hand_fallback: true
+    depth_floor_mm: 10
+    kind: station
+    resort: "Steamboat"
+    region: "Rockies"
+    name: "NRCS SNOTEL Dry Lake (457:CO:SNTL), hourly snow depth"
+    publisher: "USDA Natural Resources Conservation Service (NRCS) SNOTEL"
+    url: "https://wcc.sc.egov.usda.gov/nwcc/site?sitenum=457"
+    named_by_resort: false
+    resort_lat: 40.45649
+    resort_lon: -106.76281
+    resort_base_m: 2102
+    resort_top_m: 3213
+    station:
+      name: "Dry Lake SNOTEL 457"
+      network: nrcs-snotel
+      station_id: "457:CO:SNTL"
+      data_tz: "Etc/GMT+8"
+      lat: 40.5337
+      lon: -106.7814
+      elevation_m: 2512
+      distance_km: 8.73
+    history: true
+    metric: DEPTH_GAIN
+    tz: "America/Denver"
+    day: { tz: "America/Denver", ends_at: "08:00", label: end }
+    units: in
+    decimal_comma: false
+    encoding: utf8
+    markers: { zero: [], trace: [], missing: [""], not_final: [] }
+    max_daily_mm: 1000
+    max_hs_mm: 6000
+    allowed_hosts: ["wcc.sc.egov.usda.gov"]
+    endpoint: "https://wcc.sc.egov.usda.gov/reportGenerator/view_csv/customSingleStationReport/hourly/start_of_period/457:CO:SNTL%7Cid=%22%22%7Cname/-48,0/SNWD::value"
+    parser: { engine: "snotel-hourly-depth@1", extract: { field: "SNWD" } }
+    publish_lag_min: 180
+    notes: "NRCS Report Generator hourly CSV, element SNWD (snow depth, whole inches), rows 'YYYY-MM-DD HH:MM,<value>' in the NRCS data time zone, fixed UTC-8 (Pacific standard time, also for this station) with no DST, so 08:00 Mountain time is 07:00 in the data (NRCS metadata dataTimeZone -8.0); an empty value is missing. Provisional data, may be revised; the first readings we saved count. Depth-gain market (rules v4.1, 10 mm floor): 08:00 local anchors, lower median of readings 06:00-10:00. Hybrid (devnet): checkers settle, settle-manual --fallback with the owner's OK. Station 8240 ft = 2512 m (NRCS AWDB metadata), 8.73 km north of the resort point (POW Map resorts.geojson; base 2102 m, top 3213 m, band 1802-3513 m), mid-mountain height; not on the resort. Series check 2026-12-07 (hourly CSV, last 7 days): 185 rows (2026-11-29 00:00 to 12-06 16:00 PST), 0 gaps; 08:00 MST anchors (lower median of the 05:00-09:00 PST rows) 12, 10, 10, 9, 10, 9, 11, 11 in (11-29..12-06); depth 8-13 in over the week. Honest UA; robots.txt is 404 (checked 2026-12-07)."
+  - id: 529
+    key: snotel-bogus-basin-depth
+    status: enabled
+    settlement: auto
+    hand_fallback: true
+    depth_floor_mm: 10
+    kind: station
+    resort: "Bogus Basin"
+    region: "Rockies"
+    name: "NRCS SNOTEL Bogus Basin (978:ID:SNTL), hourly snow depth"
+    publisher: "USDA Natural Resources Conservation Service (NRCS) SNOTEL"
+    url: "https://wcc.sc.egov.usda.gov/nwcc/site?sitenum=978"
+    named_by_resort: false
+    resort_lat: 43.76903
+    resort_lon: -116.09322
+    resort_base_m: 1758
+    resort_top_m: 2304
+    station:
+      name: "Bogus Basin SNOTEL 978"
+      network: nrcs-snotel
+      station_id: "978:ID:SNTL"
+      data_tz: "Etc/GMT+8"
+      lat: 43.76377
+      lon: -116.09685
+      elevation_m: 1942
+      distance_km: 0.65
+    history: true
+    metric: DEPTH_GAIN
+    tz: "America/Boise"
+    day: { tz: "America/Boise", ends_at: "08:00", label: end }
+    units: in
+    decimal_comma: false
+    encoding: utf8
+    markers: { zero: [], trace: [], missing: [""], not_final: [] }
+    max_daily_mm: 1000
+    max_hs_mm: 6000
+    allowed_hosts: ["wcc.sc.egov.usda.gov"]
+    endpoint: "https://wcc.sc.egov.usda.gov/reportGenerator/view_csv/customSingleStationReport/hourly/start_of_period/978:ID:SNTL%7Cid=%22%22%7Cname/-48,0/SNWD::value"
+    parser: { engine: "snotel-hourly-depth@1", extract: { field: "SNWD" } }
+    publish_lag_min: 180
+    notes: "NRCS Report Generator hourly CSV, element SNWD (snow depth, whole inches), rows 'YYYY-MM-DD HH:MM,<value>' in the NRCS data time zone, fixed UTC-8 (Pacific standard time, also for this station) with no DST, so 08:00 Mountain time is 07:00 in the data (NRCS metadata dataTimeZone -8.0); an empty value is missing. Provisional data, may be revised; the first readings we saved count. Depth-gain market (rules v4.1, 10 mm floor): 08:00 local anchors, lower median of readings 06:00-10:00. Hybrid (devnet): checkers settle, settle-manual --fallback with the owner's OK. Station 6370 ft = 1942 m (NRCS AWDB metadata), 0.65 km south-west of the resort point (POW Map resorts.geojson; base 1758 m, top 2304 m, band 1458-2604 m), at the resort, mid-mountain height. Series check 2026-12-07 (hourly CSV, last 7 days): 185 rows (2026-11-29 00:00 to 12-06 16:00 PST), 0 gaps; 08:00 MST anchors (lower median of the 05:00-09:00 PST rows) 10, 10, 10, 10, 10, 12, 14, 13 in (11-29..12-06); depth 10-23 in over the week. Honest UA; robots.txt is 404 (checked 2026-12-07)."
+  - id: 530
+    key: snotel-grand-targhee-depth
+    status: enabled
+    settlement: auto
+    hand_fallback: true
+    depth_floor_mm: 10
+    kind: station
+    resort: "Grand Targhee"
+    region: "Rockies"
+    name: "NRCS SNOTEL Grand Targhee (1082:WY:SNTL), hourly snow depth"
+    publisher: "USDA Natural Resources Conservation Service (NRCS) SNOTEL"
+    url: "https://wcc.sc.egov.usda.gov/nwcc/site?sitenum=1082"
+    named_by_resort: false
+    resort_lat: 43.78253
+    resort_lon: -110.94526
+    resort_base_m: 2318
+    resort_top_m: 2999
+    station:
+      name: "Grand Targhee SNOTEL 1082"
+      network: nrcs-snotel
+      station_id: "1082:WY:SNTL"
+      data_tz: "Etc/GMT+8"
+      lat: 43.77933
+      lon: -110.92783
+      elevation_m: 2822
+      distance_km: 1.44
+    history: true
+    metric: DEPTH_GAIN
+    tz: "America/Denver"
+    day: { tz: "America/Denver", ends_at: "08:00", label: end }
+    units: in
+    decimal_comma: false
+    encoding: utf8
+    markers: { zero: [], trace: [], missing: [""], not_final: [] }
+    max_daily_mm: 1000
+    max_hs_mm: 6000
+    allowed_hosts: ["wcc.sc.egov.usda.gov"]
+    endpoint: "https://wcc.sc.egov.usda.gov/reportGenerator/view_csv/customSingleStationReport/hourly/start_of_period/1082:WY:SNTL%7Cid=%22%22%7Cname/-48,0/SNWD::value"
+    parser: { engine: "snotel-hourly-depth@1", extract: { field: "SNWD" } }
+    publish_lag_min: 180
+    notes: "NRCS Report Generator hourly CSV, element SNWD (snow depth, whole inches), rows 'YYYY-MM-DD HH:MM,<value>' in the NRCS data time zone, fixed UTC-8 (Pacific standard time, also for this station) with no DST, so 08:00 Mountain time is 07:00 in the data (NRCS metadata dataTimeZone -8.0); an empty value is missing. Provisional data, may be revised; the first readings we saved count. Depth-gain market (rules v4.1, 10 mm floor): 08:00 local anchors, lower median of readings 06:00-10:00. Hybrid (devnet): checkers settle, settle-manual --fallback with the owner's OK. Station 9260 ft = 2822 m (NRCS AWDB metadata), 1.44 km east of the resort point (POW Map resorts.geojson; base 2318 m, top 2999 m, band 2018-3299 m), at the resort, upper mountain. Series check 2026-12-07 (hourly CSV, last 7 days): 185 rows (2026-11-29 00:00 to 12-06 16:00 PST), 0 gaps; 08:00 MST anchors (lower median of the 05:00-09:00 PST rows) 33, 34, 36, 38, 37, 38, 38, 40 in (11-29..12-06); depth 32-41 in over the week. Honest UA; robots.txt is 404 (checked 2026-12-07)."

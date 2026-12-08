@@ -683,7 +683,7 @@ describe("72 h VOID and 7-day stale-dispute VOID stay the keeper's (decide, serv
     assert.equal(decide(m, MARKET.window_end + 259_200n - 1n), "try_propose");
     assert.equal(decide(m, MARKET.window_end + 259_200n), "void_market");
   });
-  it("Disputed: disputed_at + 7 d → nothing; + 7 d + 1 s → void_stale_dispute (bond back, 50/50)", () => {
+  it("Disputed: disputed_at + 7 d → nothing; + 7 d + 1 s → void_stale_dispute (proposal stands, bond to treasury)", () => {
     const m = makeMarket({ status: "Disputed", disputed_at: 1_797_000_000n });
     assert.equal(decide(m, 1_797_000_000n + 604_800n), null);
     assert.equal(decide(m, 1_797_000_000n + 604_801n), "void_stale_dispute");

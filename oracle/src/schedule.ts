@@ -194,6 +194,10 @@ export function depthBoundaries(src: SourceEntry, fromMs: number, toMs: number):
  * True for a source of a slot-capped (consent) network. */
 export const isSlotCapped = (src: SourceEntry): boolean => needsConsent(src.station?.network);
 
+/** §20.18, §20.22: the networks fetched at the two daily slots (11:00 and 13:00 local) and nothing else: the consent networks and Meteo-France. */
+export const usesTwoSlots = (src: SourceEntry): boolean =>
+  isSlotCapped(src) || src.station?.network === "meteofrance-obs";
+
 /** §20.18: the two daily rounds of a consent-network source, local seconds of day (11:00 and 13:00 in the entry's tz). */
 export const NWAC_SLOT_SECONDS: readonly number[] = [11 * 3600, 13 * 3600];
 
@@ -249,7 +253,7 @@ function nextNwac(src: SourceEntry, afterMs: number): Slot {
  * one slot (kind "anchor"). `fetch_at` is not used (forbidden for depth entries).
  */
 function nextDepth(src: SourceEntry, ctx: ScheduleCtx, afterMs: number): Slot {
-  if (isSlotCapped(src)) return nextNwac(src, afterMs);
+  if (usesTwoSlots(src)) return nextNwac(src, afterMs);
   if (src.station?.network === "geosphere-tawes") return nextTawes(afterMs);
   const recording = src.status === "recording";
   const hour = (Math.floor(afterMs / HOUR_MS) + 1) * HOUR_MS;

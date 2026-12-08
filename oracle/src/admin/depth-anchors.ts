@@ -6,12 +6,19 @@
 import { readFileSync, statSync } from "node:fs";
 import { basename } from "node:path";
 import { ANCHOR_WINDOW_MS } from "../depth.ts";
-import { buildSnapshots, resolveAnchor, type SnapshotFile } from "../depth-snapshots.ts";
+import {
+  buildSnapshots,
+  meteofranceObsFileDate,
+  meteofranceObsRoundParses,
+  resolveAnchor,
+  type SnapshotFile,
+} from "../depth-snapshots.ts";
 import { parseEvidenceBody } from "../evidence-bodies.ts";
 import {
   bcAswsDepth,
   decodeBody,
   jmaAmedasPoint,
+  meteofranceObsDepth,
   nwacDepth,
   slfImisDepth,
   snotelHourlyCsv,
@@ -157,6 +164,14 @@ function parseBody(
       throw new Error("the file name must end with its UTC hour: <capture>_<YYYYMMDD>_<HH>.xml");
     return swobBcTranDepth(text, { stationId: entry.station?.station_id ?? "", hour });
   }
+  if (network === "meteofrance-obs") {
+    const date = meteofranceObsFileDate(name);
+    if (date === null)
+      throw new Error(
+        "the file name must end with its UTC hour: <capture>_mfobs_<YYYYMMDD>T<HH>.json",
+      );
+    return meteofranceObsDepth(text, { stationId: entry.station?.station_id ?? "", date });
+  }
   if (network === "eccc-swob") {
     const hour = swobFileHour(name);
     if (hour === null)
@@ -247,6 +262,27 @@ export function runDepthAnchors(io: AdminIo): number {
       seenHours.add(key);
     }
     parsed.push({ path: p, file: { name: basename(p), stamp, captured, parse } });
+  }
+  if (entry.station?.network === "meteofrance-obs") {
+    // §20.22 ruling 10: only a complete (five hours) or final (13:00 local on) round can reach the anchor
+    const byStamp = new Map<string, SnapshotFile[]>();
+    for (const f of parsed.map((x) => x.file))
+      byStamp.set(f.stamp, [...(byStamp.get(f.stamp) ?? []), f]);
+    for (const group of byStamp.values()) {
+      const items = group.map((f) => ({
+        hourMs: Date.parse(meteofranceObsFileDate(f.name) ?? ""),
+        parse: f.parse,
+      }));
+      const adj = meteofranceObsRoundParses(
+        items,
+        group.reduce((m, f) => Math.max(m, f.captured), 0),
+        entry.day.tz,
+        entry.day.ends_at,
+      );
+      group.forEach((f, k) => {
+        f.parse = adj[k] ?? f.parse;
+      });
+    }
   }
   const { snapshots: snaps, duplicates, notes } = buildSnapshots(parsed.map((x) => x.file));
 

@@ -2072,3 +2072,85 @@ export function swobBcTranDepth(
   }
   return { readings, through_ms: wall, stamps: [wall] };
 }
+// ---------------------------------------------------------------- Meteo-France DPObs v2 horaire (docs/oracle.md §20.22)
+
+/** One body is a single record of about 1 KiB; a body over this is refused before it is looked at. */
+export const METEOFRANCE_OBS_MAX_BYTES = 65_536;
+const MF_OBS_TIME = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})Z$/;
+const MF_OBS_DATE = /^\d{4}-\d{2}-\d{2}T\d{2}:00:00Z$/;
+const MF_OBS_SSS = /^(-?)(\d{1,2})(?:\.(\d{1,4}))?$/;
+
+/**
+ * An `sss` token (metres, as written in the response) as whole millimetres: the magnitude of m x 1000 cut toward
+ * zero, then the sign (`0.87` -> 870, `1.2345` -> 1234, `-0.004` -> -4; `-0.0009` -> 0). Integer arithmetic on the
+ * decimal string only (never a float: `1.001 * 1000` is not 1001 in binary floating point). Any other token shape
+ * (an exponent, a sign other than `-`, more than 2 integer or 4 decimal digits) throws.
+ */
+export function meteofranceObsSssToMm(token: string): number {
+  const m = MF_OBS_SSS.exec(token);
+  if (m === null) return bad(`the sss token ${shown(token)} is not -?d{1,2}(.d{1,4})?`);
+  const whole = digitsValue(m[2] ?? "");
+  const thousandths = digitsValue((m[3] ?? "").padEnd(3, "0").slice(0, 3));
+  const mm = whole * 1000 + thousandths;
+  return m[1] === "-" && mm !== 0 ? 0 - mm : mm;
+}
+
+/**
+ * One Meteo-France DPObs v2 `station/horaire` body (§20.22): a JSON array, `[]` (no record: a missing hour, no
+ * reading) or exactly ONE object with `geo_id_insee` (text, must equal `stationId`), `validity_time`
+ * (`YYYY-MM-DDTHH:MM:SSZ`, UTC) and `sss` (snow depth in metres: a number or `null`); every other key is ignored.
+ * `date` is the request's `date` parameter (`YYYY-MM-DDTHH:00:00Z`) or null for the recorder's no-date call (the
+ * newest record, whatever its time). A record whose `validity_time` is not the requested `date` ("nearest
+ * available") gives no reading for that hour. `sss` is read from the raw token (never a float): mm = metres x 1000
+ * cut toward zero on the digits, then the sign. `null` gives no reading (the hour's time still counts for
+ * `through_ms`). More than one object, a missing key, a wrong type, a duplicate key, a non-UTC time, another
+ * station or a bad token refuses the whole body.
+ */
+export function meteofranceObsDepth(
+  text: string,
+  expect: { stationId: string; date: string | null },
+): DepthParse {
+  if (!/^[0-9]{8}$/.test(expect.stationId)) bad("the expected station id is not 8 digits");
+  if (expect.date !== null && !MF_OBS_DATE.test(expect.date))
+    bad("the requested date is not YYYY-MM-DDTHH:00:00Z");
+  if (Buffer.byteLength(text, "utf8") > METEOFRANCE_OBS_MAX_BYTES)
+    bad("the DPObs body is larger than 64 KiB");
+  const top = rawJson(text);
+  if (top.k !== "arr") return bad("the body is not a JSON array");
+  if (top.v.length === 0) return { readings: [], through_ms: null, stamps: [] };
+  if (top.v.length > 1) bad("the body holds more than one record");
+  const rec = top.v[0];
+  if (rec?.k !== "obj") return bad("the record is not an object");
+  const geo = rec.v.get("geo_id_insee");
+  if (geo?.k !== "str") return bad("the record has no geo_id_insee text");
+  if (geo.v !== expect.stationId) bad("the record is not from the expected station (geo_id_insee)");
+  const vt = rec.v.get("validity_time");
+  if (vt?.k !== "str") return bad("the record has no validity_time text");
+  const tm = MF_OBS_TIME.exec(vt.v);
+  if (tm === null) return bad("validity_time is not UTC YYYY-MM-DDTHH:MM:SSZ");
+  const y = digitsValue(tm[1] ?? "");
+  const mo = digitsValue(tm[2] ?? "");
+  const d = digitsValue(tm[3] ?? "");
+  const h = digitsValue(tm[4] ?? "");
+  const mi = digitsValue(tm[5] ?? "");
+  const s = digitsValue(tm[6] ?? "");
+  if (h > 23 || mi > 59 || s > 59) bad("validity_time is not a real time");
+  const at_ms = Date.UTC(y, mo - 1, d, h, mi, s);
+  const back = new Date(at_ms);
+  if (back.getUTCFullYear() !== y || back.getUTCMonth() !== mo - 1 || back.getUTCDate() !== d)
+    bad("validity_time is not a real date");
+  // a record for another time is "the nearest available": no reading for the hour asked for, and not a failure
+  // (§20.22 ruling 15: decided BEFORE its sss token is looked at)
+  if (expect.date !== null && vt.v !== expect.date)
+    return { readings: [], through_ms: null, stamps: [] };
+  const sss = rec.v.get("sss");
+  if (sss === undefined) return bad("the record has no sss key");
+  let mm: number | null = null;
+  if (sss.k === "num") mm = meteofranceObsSssToMm(sss.raw);
+  else if (!(sss.k === "lit" && sss.v === null)) return bad("sss is neither a number nor null");
+  return {
+    readings: mm === null ? [] : [{ at_ms, mm }],
+    through_ms: at_ms,
+    stamps: [at_ms],
+  };
+}

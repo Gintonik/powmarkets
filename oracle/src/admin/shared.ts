@@ -144,6 +144,11 @@ export interface SetDisputeWindowArgs extends CommonArgs {
   /** The new `Config.dispute_window` in seconds, 1..MAX_DISPUTE_WINDOW. */
   seconds: bigint;
 }
+export interface SetDisputeBondArgs extends CommonArgs {
+  adminKey: string;
+  /** The new `Config.dispute_bond` in USDC base units (6 decimals), 1..2^64-1. */
+  amount: bigint;
+}
 export interface DayArg {
   date: string;
   typed: string;
@@ -213,6 +218,11 @@ const SET_PRICE_SPEC: FlagSpec = {
 };
 const SET_DISPUTE_WINDOW_SPEC: FlagSpec = {
   single: [...COMMON_SINGLE, "--admin-key", "--seconds"],
+  multi: [],
+  bare: COMMON_BARE,
+};
+const SET_DISPUTE_BOND_SPEC: FlagSpec = {
+  single: [...COMMON_SINGLE, "--admin-key", "--amount"],
   multi: [],
   bare: COMMON_BARE,
 };
@@ -403,6 +413,23 @@ export function parseSetDisputeWindowArgs(
   return { ...base, adminKey: one(m, "--admin-key"), seconds };
 }
 
+/** `set-dispute-bond` flags: --amount <1..2^64-1 base units> --admin-key <path>. */
+export function parseSetDisputeBondArgs(
+  argv: string[],
+  io: { isTTY: boolean },
+): SetDisputeBondArgs {
+  const m = tokenize(argv, SET_DISPUTE_BOND_SPEC);
+  const base = common(m, io);
+  const text = one(m, "--amount");
+  const bad = (): never => {
+    throw flagRefusal("--amount must be a whole number of base units, 1..18446744073709551615");
+  };
+  if (!/^\d{1,20}$/.test(text)) bad();
+  const amount = BigInt(text);
+  if (amount < 1n || amount > 18_446_744_073_709_551_615n) bad();
+  return { ...base, adminKey: one(m, "--admin-key"), amount };
+}
+
 const DAY_RE = /^(\d{4})-(\d{2})-(\d{2})=(\d{1,6}(?:\.\d{1,3})?)(mm|cm|m|in)(?:@(\d+))?$/;
 
 function realDate(y: number, mo: number, d: number): boolean {
@@ -535,7 +562,7 @@ export function utcStamp(sec: bigint): string {
 export { seriesText } from "../series.ts";
 
 // The rules-text builders live in ../rules-input.ts (the signers' checkers use them too).
-export { rulesInputFor, rulesResort } from "../rules-input.ts";
+export { DISPUTE_RULES, rulesInputFor, rulesResort } from "../rules-input.ts";
 
 /** Powusd base units (6 decimals) as plain text, e.g. 100000000 -> "100". */
 export function formatPowusd(base: bigint): string {

@@ -1,0 +1,15 @@
+pow.markets rules v3
+market_id: 123
+question: Will Zermatt (MeteoSwiss Zermatt ZER, valley measurement) get at least 25.0 cm of new snow between 2026-12-03 07:00 and 2026-12-06 07:00 (Europe/Zurich)?
+source_id: 7
+source: MeteoSwiss manual station Zermatt (ZER), daily fresh snow hns000d0 (https://data.geo.admin.ch/ch.meteoschweiz.ogd-nime/zer/ogd-nime_zer_d_recent.csv)
+backup_source: Example backup station (https://example.org/backup.csv), source_id 8; used for a day only when the source above has not published that day within 12 hours after its usual publication time; values are never averaged or mixed within a day
+metric: sum of the daily new-snow values published by the source for each day of the window; snow-depth changes are not used
+window_utc: 2026-12-03T06:00:00Z to 2026-12-06T06:00:00Z
+time_zone: Europe/Zurich
+threshold_mm: 250
+rounding: each daily value is converted to whole millimetres, rounding down; YES if the sum is at least threshold_mm
+early_yes: the market resolves YES as soon as the values published for the window reach the threshold
+finality: otherwise it resolves only after the source has published every day of the window; the first complete publication counts and later corrections are ignored
+void: if the source has not published the whole window within 72 hours after the window end, the market is VOID and each YES and each NO pays 0.5 USDC
+disputes: anyone may dispute a proposed result within 43200 seconds by posting 5000000 USDC base units; the dispute is then reviewed and decided; if no decision is made within 604800 seconds after the dispute, the proposed result stands and the deposit goes to the treasury

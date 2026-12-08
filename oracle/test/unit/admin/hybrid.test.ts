@@ -119,7 +119,7 @@ describe("§20.15 create-market: pure-auto and hybrid sources are accepted; pure
       assert.ok(!r.all.includes("settled by hand only"), r.all);
       assert.equal(
         e.record()["rules_sha256"] ?? hex(e.chain.getMarket(pdas.market(123n)[0]).rules_hash),
-        D40.hash(),
+        D40.hashStands(),
       );
     });
   it("pure manual source 40: exit 2 with the exact §20.14 text, nothing sent", async () => {

@@ -68,3 +68,9 @@ body with its result; checked by `test/unit/stations/format-seasons.test.ts`).
   (robots.txt answers 404). Credit: Environment and Climate Change Canada / BC Ministry of Transportation. The Datamart
   keeps about 30 days, so no earlier season can be recorded. Expected values: snw_dpth 71, 70, 72, 71, 70 cm -> 710,
   700, 720, 710, 700 mm.
+- `meteofrance-obs/`: Meteo-France DPObs v2 `station/horaire` bodies of AIGUILLES ROUGES-NIVOSE (74056405), the REAL
+  responses recorded on 2026-12-04 (`test/fixtures/depth/meteofrance-obs/RECORDED-*`, no key in them): the hours
+  06:00Z, 07:00Z and 08:00Z (requested with `date`) and the no-date call (12:00Z). The API keeps only 24 h, so no
+  earlier season can ever be recorded; the display format reads the no-date form (`date` null, any validity_time).
+  sss is in metres (0.41 -> 410 mm, 0.4 -> 400 mm). The bookmark position is the station record's; the resort
+  point and the elevation are illustrative (fixture only). Licence Ouverte / Etalab 2.0, "Source : Meteo-France".

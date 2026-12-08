@@ -118,7 +118,7 @@ const OVERVIEW: DocPageData = {
           <li>Sign in with email, Google or a Solana wallet. A new wallet receives 100 powUSD.</li>
           <li>Open a market and pick YES or NO. The panel shows the payout, the new price and the fee before you confirm.</li>
           <li>Sell at the current price any time while the market trades, or hold until it settles.</li>
-          <li>After settlement, Claim pays out winning shares at $1 each (50¢ per share if the market is called off).</li>
+          <li>After settlement, a banner at the top of the site says what you won; Collect pays out every finished market in one go. Winning shares pay $1 each; a called-off market resolves 50/50, each share pays 50¢.</li>
         </ol>
       ),
     },
@@ -134,16 +134,15 @@ const OVERVIEW: DocPageData = {
               [<><StateDot k="counting" />Counting</>, "The window is running and the station's readings are added up. Trading goes on until the window ends, or until a result is proposed.", "Buy, sell, add or remove liquidity"],
               [<><StateDot k="paused" />Trading paused</>, "Trading is paused. Removing liquidity, results and payouts can never be paused.", "Remove liquidity"],
               [<><StateDot k="closed" />Closed</>, "The window has ended; the result is not posted yet.", "Remove liquidity"],
-              [<><StateDot k="result" />Result posted</>, "A result is posted with its evidence hash. A 2-hour challenge window starts.", "Challenge (bond $5)"],
-              [<><StateDot k="challenged" />Challenged</>, "The challenge is reviewed against the station data and ruled YES, NO or called off within 7 days.", "Wait"],
+              [<><StateDot k="result" />Result posted</>, "A result is posted with its evidence hash. A 2-hour challenge window starts.", "Challenge (bond $50)"],
+              [<><StateDot k="challenged" />Challenged</>, "The challenge is reviewed against the station data and ruled YES, NO or called off within 7 days. With no ruling by then, the posted result stands.", "Wait"],
               [<><StateDot k="settled_yes" /><StateDot k="settled_no" />Settled YES / Settled NO</>, "Final. Each winning share pays $1.", "Claim"],
               [<><StateDot k="called_off" />Called off (resolves 50/50)</>, "Final. Each YES and each NO share pays 50¢.", "Claim"],
             ]}
           />
           <p>
             A market is called off when the station has not published every day of the window 72 hours after it ends (and the
-            line wasn&apos;t already reached), when a challenge is ruled that way, or when a challenge goes unruled for 7
-            days. Details in {D("settlement/#called-off", "Settlement")}.
+            line wasn&apos;t already reached), or when a challenge is ruled that way. Details in {D("settlement/#called-off", "Settlement")}.
           </p>
         </>
       ),
@@ -305,7 +304,8 @@ const TRADING: DocPageData = {
         <>
           <p>
             Once a market is final, Claim burns your shares for powUSD: each winning share pays $1, losing shares pay nothing. If
-            you still provide liquidity in that market, Claim removes it first. Claim all does this for every finished market.
+            you still provide liquidity in that market, Claim removes it first. Claim all in My bets, or Collect on the banner that shows at
+            the top of the site when a win is ready, does this for every finished market at once.
           </p>
           <p>
             Called off: resolves 50/50: each YES and each NO share pays 50¢. Depending on your entry price this is more or less
@@ -423,7 +423,7 @@ const MARKETS: DocPageData = {
       body: (
         <ol>
           <li>
-            <b>Scan.</b> PowScout, a scouting bot, reports storms 5 to 7 days out with ranked resorts, the models&apos; totals and
+            <b>Scan.</b> PowScout, our storm scout, reports storms 5 to 7 days out with ranked resorts, the models&apos; totals and
             candidate stations. It only scouts: nothing it outputs settles a market.
           </li>
           <li>
@@ -431,8 +431,8 @@ const MARKETS: DocPageData = {
             {D("settlement/#sources", "Settlement")}, a reader for the source, and an opening-odds quote.
           </li>
           <li>
-            <b>Approval.</b> The owner approves resort, window, line, opening price and seed liquidity; the market is then created
-            and seeded on-chain.
+            <b>Approval.</b> Resort, window, line, opening price and seed liquidity are approved; the market is then
+            created and seeded on-chain.
           </li>
         </ol>
       ),
@@ -445,7 +445,7 @@ const MARKETS: DocPageData = {
           <T
             head={["Limit", "Value"]}
             rows={[
-              ["Open markets overall", "at most 8"],
+              ["Open markets overall", "at most 12"],
               ["Open markets per storm", "at most 2"],
               ["Open markets within 150 km of a resort", "at most 2"],
               ["Spacing between open markets", "at least 15 km, never the same station"],
@@ -453,7 +453,7 @@ const MARKETS: DocPageData = {
               ["Window length", "at most 7 days"],
             ]}
           />
-          <p>The owner can override the limits above; every override is recorded.</p>
+          <p>A limit can be overridden for a single market; every override is recorded.</p>
         </>
       ),
     },
@@ -491,7 +491,7 @@ const MARKETS: DocPageData = {
           <ul>
             <li>it is warm at the station (+0.5 °C or more);</li>
             <li>the four-model mean is under 10 cm;</li>
-            <li>the station missed anchor readings in the last 14 days, or had under 90% anchor success last winter;</li>
+            <li>the station missed an anchor reading in the last 3 mornings;</li>
             <li>the snow depth is within 30 cm of the sensor&apos;s maximum.</li>
           </ul>
           <p>After each settlement the measured ratio joins the history; the tables are refit monthly.</p>
@@ -643,7 +643,7 @@ const SETTLEMENT: DocPageData = {
             rows={[
               ["Distance from the resort", "at most 25 km"],
               ["Elevation", "from resort base − 300 m to top + 300 m"],
-              ["Exceptions", "an owner waiver naming the check it covers (distance, elevation or both); never beyond 100 km, or base − 1,000 m to top + 1,000 m"],
+              ["Exceptions", "a recorded waiver naming the check it covers (distance, elevation or both); never beyond 100 km, or base − 1,000 m to top + 1,000 m"],
             ]}
           />
         </>
@@ -677,7 +677,7 @@ const SETTLEMENT: DocPageData = {
       body: (
         <>
           <p>
-            A result is posted with its evidence hash, which opens a 2-hour challenge window. Anyone can challenge within it by posting a $5 bond; a challenge needs about 0.0021 SOL for the bond account, the
+            A result is posted with its evidence hash, which opens a 2-hour challenge window. Anyone can challenge within it by posting a $50 bond; a challenge needs about 0.0021 SOL for the bond account, the
             one action that does. One challenge per market; the challenger gets the full rules and data on request, and the challenge
             is reviewed against the market's source data and ruled YES, NO or called off.
           </p>
@@ -686,7 +686,7 @@ const SETTLEMENT: DocPageData = {
             rows={[
               ["The ruling differs from the proposal", "returned to the challenger"],
               ["The ruling confirms the proposal", "kept by the protocol treasury"],
-              ["No ruling within 7 days", "anyone can call the market off (the keeper does); the bond is returned"],
+              ["No ruling within 7 days", "the posted result stands (the keeper makes it final); the bond is kept by the protocol treasury"],
             ]}
           />
           <p>Unchallenged, the result becomes final when the challenge window ends.</p>
@@ -700,9 +700,8 @@ const SETTLEMENT: DocPageData = {
         <>
           <p>A market is called off when:</p>
           <ul>
-            <li>some day of the window still has no value 72 hours after the window ends, and the line wasn&apos;t already reached;</li>
-            <li>a challenge is ruled that way; or</li>
-            <li>a challenge goes unruled for 7 days.</li>
+            <li>some day of the window still has no value 72 hours after the window ends, and the line wasn&apos;t already reached; or</li>
+            <li>a challenge is ruled that way.</li>
           </ul>
           <p>It resolves 50/50: each YES and each NO share pays 50¢. Outside these cases a market can&apos;t be called off.</p>
         </>
@@ -768,7 +767,7 @@ const ARCHITECTURE: DocPageData = {
             ["Fee relay", "Pays network fees and token-account rent, so trading needs no SOL. Your wallet still signs every transaction; the relay only accepts this program's, associated-token-account and compute-budget instructions for your own accounts, and refuses guards looser than 5%."],
             ["Keeper", "Checks every market every 2 minutes; finalizes results and calls off markets when their deadlines pass."],
             ["Faucet", "Mints 100 powUSD per claim: one claim per wallet per 24 h, not above a 500 powUSD balance."],
-            ["Web API", "Serves markets, forecasts, nicknames and the leaderboard, rebuilt from the chain. It holds no signing keys."],
+            ["Web API", "Serves markets, forecasts, nicknames, pictures and the leaderboard, rebuilt from the chain. It holds no signing keys."],
           ]}
         />
       ),
@@ -778,7 +777,7 @@ const ARCHITECTURE: DocPageData = {
       title: "Wallets",
       body: (
         <p>
-          Email and Google sign-in create an embedded Solana wallet through Privy; you can export its key. Phantom, Solflare,
+          Email and Google sign-in create an embedded Solana wallet through Privy. Phantom, Solflare,
           Backpack, Jupiter and Ledger connect directly. POW Markets never holds your keys or your tokens: the app builds each
           transaction, your wallet signs it, and the app sends it.
         </p>
@@ -836,8 +835,9 @@ const ACCOUNT: DocPageData = {
       title: "Nickname and picture",
       body: (
         <p>
-          A nickname is 3 to 20 letters, digits or underscores, unique (look-alikes count as taken) and can change once a day. A
-          picture is PNG, JPEG or WebP up to 2 MB, stored as 256 × 256. Both are set by signing a message, which costs nothing.
+          A nickname is 3 to 20 letters, digits or underscores, unique (look-alikes count as taken) and can change once a day. For a
+          picture, any photo your browser can open works: it is cropped square, shrunk on your device and stored as 256 × 256,
+          and it saves as soon as you pick it. Both are set by signing a message, which costs nothing.
           Wallets that can&apos;t sign messages (often Ledger) can&apos;t set them.
         </p>
       ),

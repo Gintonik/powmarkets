@@ -137,8 +137,9 @@ describe("§20.12 create-market prints the placement_waiver in its summary", () 
   it("the rules text and its hash are those of the unwaived golden (the waiver is not in the rules text)", async () => {
     const r = await env(waivedDoc()).run(OK);
     assert.equal(r.code, 0, r.all);
-    for (const line of D40.text().trimEnd().split("\n")) assert.ok(r.all.includes(line), line);
-    assert.ok(r.all.includes(D40.hash()), "rules SHA-256 unchanged");
+    for (const line of D40.textStands().trimEnd().split("\n"))
+      assert.ok(r.all.includes(line), line);
+    assert.ok(r.all.includes(D40.hashStands()), "rules SHA-256 unchanged");
   });
   it("an entry without a waiver prints no waiver (at most a line saying there is none)", async () => {
     const r = await env(depthDoc()).run();
@@ -161,7 +162,8 @@ describe("§20.12 create-market accepts an entry whose region is an open label",
       !r.all.includes("warning: storm_id code"),
       "an open label never gets the code warning",
     );
-    for (const line of D40.text().trimEnd().split("\n")) assert.ok(r.all.includes(line), line);
+    for (const line of D40.textStands().trimEnd().split("\n"))
+      assert.ok(r.all.includes(line), line);
   });
 });
 

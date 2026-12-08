@@ -2,8 +2,9 @@
 // StandardWalletAdapter calls solana:signTransaction with no `chain`, and some wallets (Otta) take a missing chain
 // as mainnet: "This site is requesting a Mainnet transaction, but your wallet is set to Devnet", and Approve stays
 // off. So for every standard wallet the app calls the wallet's own features with chain = solana:<cluster>. Wallets
-// that are not Wallet Standard (Ledger) keep the adapter's path. The app never uses signAndSendTransaction or
-// signIn (the relay sends; sign-in is a plain connect), so these two are the only signing calls.
+// that are not Wallet Standard (Ledger) keep the adapter's path. The app never uses signIn (sign-in is a plain
+// connect), and signAndSendTransaction only on /approve-update/ (standardSender): everything else is sent by the relay
+// or /api/rpc.
 // Plain structural types: no adapter import, so it runs in node tests with a mock wallet.
 import { VersionedTransaction } from "@solana/web3.js";
 import type { ConnectedWallet } from "./connected.ts";
@@ -26,6 +27,7 @@ export interface StdWallet {
 
 const SIGN_TX = "solana:signTransaction";
 const SIGN_MSG = "solana:signMessage";
+const SIGN_AND_SEND = "solana:signAndSendTransaction";
 
 type SignTxFeature = {
   signTransaction(...inputs: { account: StdAccount; transaction: Uint8Array; chain: string }[]): Promise<
@@ -36,6 +38,12 @@ type SignMsgFeature = {
   signMessage(...inputs: { account: StdAccount; message: Uint8Array }[]): Promise<
     readonly { signedMessage?: Uint8Array; signature: Uint8Array }[]
   >;
+};
+
+type SendFeature = {
+  signAndSendTransaction(
+    ...inputs: { account: StdAccount; transaction: Uint8Array; chain: string; options?: { preflightCommitment?: string } }[]
+  ): Promise<readonly { signature: Uint8Array }[]>;
 };
 
 /** An error with the wallet adapter's class names, so walletErrorText words it the same way. */
@@ -151,6 +159,40 @@ export function withWalletTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
   return Promise.race([p, late]).finally(() => {
     clearTimeout(timer);
   });
+}
+
+/**
+ * Sign and send through the wallet itself, with the chain named; resolves to the 64-byte signature. Only
+ * /approve-update/ uses it (2026-12-07): /api/rpc relays transactions for this site's own program only, and the
+ * loader's Upgrade instruction is not one. null when the wallet or the connected account can't.
+ */
+export function standardSender(
+  wallet: StdWallet,
+  address: string,
+  chain: SolanaChain,
+): ((tx: Uint8Array) => Promise<Uint8Array>) | null {
+  const feature = wallet.features[SIGN_AND_SEND];
+  if (!hasFn(feature, "signAndSendTransaction")) return null;
+  if (!(wallet.accounts.find((x) => x.address === address)?.features.includes(SIGN_AND_SEND) ?? false)) return null;
+  return async (tx) => {
+    const a = wallet.accounts.find((x) => x.address === address);
+    if (!a) throw new StdWalletError("WalletNotConnectedError", "The wallet's account changed.");
+    let out: readonly { signature: unknown }[];
+    try {
+      out = await (feature as SendFeature).signAndSendTransaction({
+        account: a,
+        transaction: tx,
+        chain,
+        options: { preflightCommitment: "confirmed" },
+      });
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      throw new StdWalletError(chainRefusal(msg, a.chains, chain) ? "WalletChainError" : "WalletSendTransactionError", msg, e);
+    }
+    const sig = Array.isArray(out) ? toBytes(out[0]?.signature) : null;
+    if (!sig || sig.length !== 64) throw new StdWalletError("WalletSendTransactionError", "The wallet returned no signature.");
+    return sig;
+  };
 }
 
 /** The connected wallet for a standard wallet: the app's ConnectedWallet, signing with the chain named. */

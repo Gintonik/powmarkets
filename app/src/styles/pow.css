@@ -644,3 +644,19 @@ a.docs-card span{font-size:var(--fs-sm);color:var(--pow-text-2)}
   .collect-go{padding:6px 12px}
   .collect-x{width:28px;height:28px;margin-right:-6px}
 }
+
+/* /approve-update/ (unlisted) */
+.approve{max-width:720px;margin:24px auto;display:grid;gap:16px}
+.approve h1{margin:0}
+.approve-facts{display:grid;grid-template-columns:max-content 1fr;gap:8px 16px;margin:0;padding:16px;background:var(--pow-surface);border:1px solid var(--pow-border-strong);border-radius:var(--pow-radius)}
+.approve-facts dt{color:var(--fog)}
+.approve-facts dd{margin:0;overflow-wrap:anywhere}
+.approve-act{display:grid;gap:12px;justify-items:start}
+.approve-msg{margin:0}
+.approve-bad{color:var(--pow-no-text)}
+.approve-ok{color:var(--pow-yes-text);overflow-wrap:anywhere}
+.approve-check{font-weight:500}
+@media (max-width:560px){
+  .approve-facts{grid-template-columns:1fr;gap:2px}
+  .approve-facts dt{margin-top:8px}
+}

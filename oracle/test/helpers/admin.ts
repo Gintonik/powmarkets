@@ -73,6 +73,11 @@ export const G1 = {
   hash: () => readFileSync(join(RULES_GOLDEN, "g1-v2.sha256"), "utf8").slice(0, 64),
   textV3: () => readFileSync(join(RULES_GOLDEN, "g2-v3.txt"), "utf8"),
   hashV3: () => readFileSync(join(RULES_GOLDEN, "g2-v3.sha256"), "utf8").slice(0, 64),
+  /** The same two markets with the "stands" dispute line (what create-market writes for a NEW market). */
+  textStands: () => readFileSync(join(RULES_GOLDEN, "g1-v2-stands.txt"), "utf8"),
+  hashStands: () => readFileSync(join(RULES_GOLDEN, "g1-v2-stands.sha256"), "utf8").slice(0, 64),
+  textV3Stands: () => readFileSync(join(RULES_GOLDEN, "g2-v3-stands.txt"), "utf8"),
+  hashV3Stands: () => readFileSync(join(RULES_GOLDEN, "g2-v3-stands.sha256"), "utf8").slice(0, 64),
 };
 /** End of measuring day `date` for source 7 (`{tz: UTC, ends_at: 06:00, label: start}`). */
 export const zerDayEnd = (date: string): bigint =>

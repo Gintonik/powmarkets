@@ -22,6 +22,7 @@ import {
   systemLookup,
 } from "../fetch.ts";
 import type { FetchFn, LookupFn } from "../fetch.ts";
+import { loadMeteofranceKey } from "../meteofrance-key.ts";
 import { openPinStore } from "../pins.ts";
 import { loadSources } from "../sources.ts";
 import { createChainClock, createChainReader } from "./chain.ts";
@@ -142,6 +143,9 @@ export async function runSigner(env: Record<string, string | undefined>): Promis
       keydDown = true;
       say({ msg: "keyd_down", index: s.letter });
     }
+    // 8a: the Meteo-France API key (§20.22), read once from $CREDENTIALS_DIRECTORY/meteofrance-apikey. Never logged:
+    // a missing or invalid credential only turns the network off in this process (no request is ever sent)
+    const mfKey = loadMeteofranceKey(env);
     // 8: the fetcher (production passes no test knobs)
     const lookup: LookupFn =
       s.fetchFixtures === null ? systemLookup : () => Promise.resolve(["93.184.216.34"]);
@@ -152,6 +156,7 @@ export async function runSigner(env: Record<string, string | undefined>): Promis
       robots: memoryRobotsCache(),
       now: Date.now,
       timeoutMs: s.httpTimeoutMs,
+      meteofranceKey: mfKey.ok ? mfKey.key : null,
     });
     const offset = s.testNowOffsetMs ?? 0;
     const wallNow = (): number => Date.now() + offset;
@@ -172,6 +177,14 @@ export async function runSigner(env: Record<string, string | undefined>): Promis
         say({ msg, ...fields });
       },
     });
+    if (!mfKey.ok && [...sources.values()].some((e) => e.station?.network === "meteofrance-obs")) {
+      say({ msg: mfKey.error });
+      if (mfKey.error === "meteofrance_key_invalid")
+        service.alert(
+          "meteofrance_key_invalid",
+          `meteofrance_key_invalid:${s.letter}:${new Date().toISOString().slice(0, 10)}`,
+        );
+    }
     if (keydDown)
       service.alert("keyd_down", `keyd_down:${s.letter}:${new Date().toISOString().slice(0, 10)}`);
     // 9: listen
