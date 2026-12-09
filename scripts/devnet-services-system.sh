@@ -45,7 +45,7 @@ ORIG_HOME="$HOME"
 readonly SYS ORIG_HOME
 
 # Values must come from the guarded .env only (F8), never from the caller's environment.
-unset RPC_URL KEEPER_RPC_URL FAUCET_TRUST_PROXY FAUCET_ALLOWED_ORIGIN
+unset RPC_URL KEEPER_RPC_URL FAUCET_TRUST_PROXY FAUCET_ALLOWED_ORIGIN FAUCET_DAILY_CAP
 # shellcheck source=devnet/lib.sh
 . "$(dirname "$0")/devnet/lib.sh"
 
@@ -161,6 +161,9 @@ check_env_values() {
   fi
   if [ -n "${FAUCET_TRUST_PROXY:-}" ]; then
     [[ $FAUCET_TRUST_PROXY =~ ^[01]$ ]] || die "FAUCET_TRUST_PROXY in .env must be 0 or 1, refusing"
+  fi
+  if [ -n "${FAUCET_DAILY_CAP:-}" ]; then
+    [[ $FAUCET_DAILY_CAP =~ ^[1-9][0-9]{0,4}$ ]] && [ "$FAUCET_DAILY_CAP" -le 10000 ] || die "FAUCET_DAILY_CAP in .env must be an integer 1..10000, refusing"
   fi
   if [ -n "${FAUCET_ALLOWED_ORIGIN:-}" ]; then
     local re='^https?://[A-Za-z0-9.:-]+$'
@@ -284,6 +287,7 @@ faucet_env() {
   printf 'LOG_LEVEL=info\n'
   [ -z "${FAUCET_TRUST_PROXY:-}" ] || printf 'FAUCET_TRUST_PROXY=%s\n' "$FAUCET_TRUST_PROXY"
   [ -z "${FAUCET_ALLOWED_ORIGIN:-}" ] || printf 'FAUCET_ALLOWED_ORIGIN=%s\n' "$FAUCET_ALLOWED_ORIGIN"
+  [ -z "${FAUCET_DAILY_CAP:-}" ] || printf 'FAUCET_DAILY_CAP=%s\n' "$FAUCET_DAILY_CAP"
 }
 
 # write_env <name> <content>: never 0644, not even briefly; atomic replace (F9). The temp name is
